@@ -1,0 +1,272 @@
+"""Build HF datasets for Task 0 prompts (MP-20 train/val, optional WBM OOD)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import random
+from typing import Any
+
+from datasets import Dataset, load_dataset
+from pymatgen.core import Structure
+
+from matrl.wyckoff.serialize import structure_to_wyckoff_text
+
+logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = """You are a materials scientist proposing inorganic crystal structures.
+
+Output structures in Wyckoff text representation with the following fields:
+spacegroup: <int>
+a=<float> b=<float> c=<float> alpha=<float> beta=<float> gamma=<float>
+<element> <multiplicity><letter> <x> <y> <z>
+... (one line per unique Wyckoff site)
+"""
+
+ELEMENT_SET_TEMPLATE = (
+    "Propose a thermodynamically stable inorganic crystal structure "
+    "containing the elements: {elements}. Maximum 20 atoms per primitive cell."
+)
+FORMULA_TEMPLATE = (
+    "Propose a thermodynamically stable inorganic crystal structure with "
+    "the formula {formula}."
+)
+
+# Default HF dataset; override via MATRL_MP20_DATASET if the canonical ID changes.
+DEFAULT_MP20_DATASET = "Materials-Project/MP-20"
+
+# OOD eval: Matbench Discovery WBM parquet (see README). Set MATRL_WBM_PARQUET to enable.
+DEFAULT_WBM_MAX_ATOMS = 20
+
+
+def row_to_structure(item: dict[str, Any]) -> Structure:
+    """Resolve structure from an HF row (handles common MP-20 column layouts)."""
+    if item.get("cif"):
+        return Structure.from_str(str(item["cif"]), fmt="cif")
+    s = item.get("structure")
+    if s is None:
+        raise KeyError("Row has neither 'cif' nor 'structure'")
+    if isinstance(s, str):
+        return Structure.from_str(s, fmt="json")
+    if isinstance(s, dict):
+        return Structure.from_dict(s)
+    raise TypeError(f"Unsupported structure column type: {type(s)}")
+
+
+def wbm_steps_from_env(env_var: str = "MATRL_WBM_STEPS") -> list[int] | None:
+    """Parse ``\"4,5\"`` or ``\"3-5\"`` (inclusive range) from an environment variable."""
+    raw = os.environ.get(env_var, "").strip()
+    if not raw:
+        return None
+    out: list[int] = []
+    for part in raw.replace(" ", "").split(","):
+        if not part:
+            continue
+        if "-" in part and part[0].isdigit():
+            a, _, b = part.partition("-")
+            if a.isdigit() and b.isdigit():
+                lo, hi = int(a), int(b)
+                if lo > hi:
+                    lo, hi = hi, lo
+                out.extend(range(lo, hi + 1))
+                continue
+        out.append(int(part))
+    return out or None
+
+
+def wbm_substitution_step(material_id: Any) -> int | None:
+    """Parse WBM substitution round from id like ``wbm-3-70804`` -> ``3``."""
+    if material_id is None:
+        return None
+    s = str(material_id).strip()
+    if not s.startswith("wbm-"):
+        return None
+    parts = s.split("-")
+    if len(parts) >= 3 and parts[1].isdigit():
+        return int(parts[1])
+    return None
+
+
+def wbm_row_to_structure(row: dict[str, Any]) -> Structure | None:
+    """Extract initial pymatgen Structure from a WBM / Matbench-style table row."""
+    for key in ("initial_structure", "structure"):
+        val = row.get(key)
+        if val is None:
+            continue
+        if isinstance(val, dict):
+            if "lattice" in val and ("sites" in val or "species" in val):
+                return Structure.from_dict(val)
+            if "structure" in val and isinstance(val["structure"], dict):
+                return Structure.from_dict(val["structure"])
+        if isinstance(val, str) and val.strip().startswith("{"):
+            return Structure.from_str(val, fmt="json")
+    cse = row.get("computed_structure_entry")
+    if isinstance(cse, dict) and "structure" in cse:
+        return Structure.from_dict(cse["structure"])
+    return None
+
+
+def make_row(structure: Structure, mode: str, split_source: str) -> dict[str, Any] | None:
+    """Build one dataset row. mode ∈ {'element_set', 'formula'}."""
+    elements = sorted({str(el) for el in structure.composition.elements})
+    formula = structure.composition.reduced_formula
+    try:
+        wyckoff = structure_to_wyckoff_text(structure)
+    except Exception as e:
+        logger.debug("Wyckoff serialization failed: %s", e)
+        return None
+
+    if mode == "element_set":
+        user = ELEMENT_SET_TEMPLATE.format(elements=", ".join(elements))
+    elif mode == "formula":
+        user = FORMULA_TEMPLATE.format(formula=formula)
+    else:
+        raise ValueError(f"Unknown mode {mode!r}")
+
+    info = {
+        "elements": elements,
+        "formula": formula,
+        "target_type": mode,
+        "split_source": split_source,
+        "max_atoms": 20,
+    }
+    # User-only messages: SingleTurnEnv prepends `system_prompt` (avoids duplicate system).
+    return {
+        "prompt": [{"role": "user", "content": user}],
+        "answer": wyckoff,
+        "info": json.dumps(info),
+    }
+
+
+def build_mp20_dataset(
+    split: str = "train",
+    formula_frac: float = 0.2,
+    seed: int = 0,
+    dataset_id: str | None = None,
+    max_rows: int | None = None,
+) -> Dataset:
+    """Build prompts from MP-20 (canonical HF dataset; CDVAE-style splits if present)."""
+    rng = random.Random(seed)
+    ds_id = dataset_id or DEFAULT_MP20_DATASET
+    env_ds = os.environ.get("MATRL_MP20_DATASET")
+    if env_ds:
+        ds_id = env_ds
+
+    try:
+        mp20 = load_dataset(ds_id, split=split, trust_remote_code=False)
+    except Exception:
+        # Some mirrors expose only a single split name (e.g. "train"); retry full then select.
+        full = load_dataset(ds_id, trust_remote_code=False)
+        if isinstance(full, dict) and split in full:
+            mp20 = full[split]
+        elif hasattr(full, "keys") and split in full.keys():
+            mp20 = full[split]  # type: ignore[index]
+        else:
+            # DatasetDict: pick first available if requested split missing
+            keys = list(full.keys())  # type: ignore[union-attr]
+            logger.warning("Split %r not found on %s; using %r", split, ds_id, keys[0])
+            mp20 = full[keys[0]]  # type: ignore[index]
+
+    rows: list[dict[str, Any]] = []
+    n_fail = 0
+    n_ok = 0
+    for i, item in enumerate(mp20):
+        if max_rows is not None and i >= max_rows:
+            break
+        try:
+            struct = row_to_structure(item)
+        except Exception as e:
+            logger.debug("Skipping row %s: %s", i, e)
+            n_fail += 1
+            continue
+        if len(struct) > 20:
+            continue
+        mode = "formula" if rng.random() < formula_frac else "element_set"
+        row = make_row(struct, mode=mode, split_source=f"mp20_{split}")
+        if row is None:
+            n_fail += 1
+            continue
+        rows.append(row)
+        n_ok += 1
+    total = n_ok + n_fail
+    rate = (n_fail / total) if total else 0.0
+    logger.info(
+        "build_mp20_dataset: serialization failures ~%.2f%% (%s / %s rows)",
+        100.0 * rate,
+        n_fail,
+        total,
+    )
+    rng.shuffle(rows)
+    return Dataset.from_list(rows)
+
+
+def build_wbm_test_set(
+    parquet_path: str,
+    n: int = 1000,
+    seed: int = 0,
+    max_atoms: int = DEFAULT_WBM_MAX_ATOMS,
+    wbm_steps: list[int] | None = None,
+) -> Dataset:
+    """OOD test set from Matbench Discovery WBM (or compatible) parquet.
+
+    Expected columns (any one path to structure is enough):
+    - ``initial_structure`` (pymatgen dict or JSON string) — Matbench standard
+    - ``structure`` — fallback
+    - ``computed_structure_entry`` with nested ``structure`` — CSE-style rows
+
+    ``wbm_steps`` optionally restricts to substitution rounds parsed from ``material_id``
+    (e.g. ``[4, 5]`` for harder OOD). ``None`` keeps all rows that pass filters.
+    """
+    import pandas as pd
+
+    if not parquet_path:
+        raise ValueError("parquet_path must be a non-empty path to a WBM parquet file")
+    path = os.path.expanduser(os.path.expandvars(parquet_path))
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"WBM parquet not found: {path}")
+
+    rng = random.Random(seed)
+    df = pd.read_parquet(path)
+    if wbm_steps is not None:
+        allowed = set(wbm_steps)
+
+        def _keep(mid: Any) -> bool:
+            step = wbm_substitution_step(mid)
+            return step is not None and step in allowed
+
+        if "material_id" in df.columns:
+            df = df[df["material_id"].map(_keep)]
+        else:
+            logger.warning(
+                "wbm_steps=%s set but no material_id column; skipping step filter",
+                wbm_steps,
+            )
+    pool: list[Structure] = []
+    for rec in df.to_dict(orient="records"):
+        struct = wbm_row_to_structure(rec)
+        if struct is None or len(struct) > max_atoms:
+            continue
+        pool.append(struct)
+    if not pool:
+        raise ValueError(
+            f"No usable WBM rows in {path!r} (check columns and max_atoms={max_atoms})"
+        )
+    rng.shuffle(pool)
+    take = pool[: min(n, len(pool))]
+    rows: list[dict[str, Any]] = []
+    n_fail = 0
+    for struct in take:
+        mode = "formula" if rng.random() < 0.2 else "element_set"
+        row = make_row(struct, mode=mode, split_source="wbm_ood")
+        if row is None:
+            n_fail += 1
+            continue
+        rows.append(row)
+    logger.info(
+        "build_wbm_test_set: %s prompts from %s (serialization failures: %s)",
+        len(rows),
+        path,
+        n_fail,
+    )
+    return Dataset.from_list(rows)

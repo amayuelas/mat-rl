@@ -1,1 +1,91 @@
 # mat-rl
+
+MatRL Task 0: a [Prime Intellect `verifiers`](https://github.com/PrimeIntellect-ai/verifiers) **single-turn** environment for proposing inorganic crystal structures (Wyckoff text) with rewards from CHGNet, MACE consistency, and a Materials Project–backed novelty index.
+
+## Requirements
+
+- **Python 3.10–3.13** (verifiers constraint).
+- **CUDA** recommended for CHGNet and MACE (CPU may work but is slow).
+
+## Install
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -U pip
+pip install -e ".[dev]"
+```
+
+`verifiers` is pulled from GitHub in `pyproject.toml` (some PyPI indexes expose an unrelated `verifiers` stub).
+
+## Environment variables
+
+| Variable | Purpose |
+|----------|---------|
+| `MP_API_KEY` | [Materials Project](https://next-gen.materialsproject.org/) API key for convex-hull / formation energies (`pymatgen.ext.matproj.MPRester`) and `ReferenceDB` lookups. |
+| `MACE_MODEL_PATH` | Optional path or URL to a MACE checkpoint; defaults to **mace-mp-0b medium** (see [`matrl/evaluators/mace_wrapper.py`](matrl/evaluators/mace_wrapper.py)). |
+| `MACE_DEVICE` | Torch device for MACE (default `cuda`). |
+| `MATRL_MP20_DATASET` | Optional Hugging Face dataset id for MP-20 (default `Materials-Project/MP-20`). |
+| `MATRL_WBM_PARQUET` | Path to a **WBM** (Matbench-style) parquet file. When set, **`eval_dataset` is built from WBM** (OOD); when unset, eval uses MP-20 (`eval_split`). |
+| `MATRL_WBM_N` | Max number of WBM prompts to include after filtering (default `1000`). |
+| `MATRL_WBM_SEED` | RNG seed for shuffling / subsampling WBM (default `0`). |
+| `MATRL_WBM_MAX_ATOMS` | Skip structures with more than this many sites (default `20`, aligned with MP-20 cap). |
+| `MATRL_WBM_STEPS` | Optional substitution rounds to keep, e.g. `4,5` or inclusive range `3-5` (parsed from `material_id` like `wbm-4-…`). Unset = all rounds. |
+
+## Datasets
+
+- **Train:** MP-20 via Hugging Face (`build_mp20_dataset` in [`matrl/data/targets.py`](matrl/data/targets.py)).
+- **In-distribution eval:** MP-20 `val` (or another split) when **`MATRL_WBM_PARQUET` is unset**.
+- **OOD eval:** [WBM](https://matbench-discovery.materialsproject.org/data/wbm) initial structures compiled to **parquet** by [Matbench Discovery](https://github.com/janosh/matbench-discovery) (see `data/wbm/` in that repo for `compile_wbm_test_set.py` and download links). Point `MATRL_WBM_PARQUET` at the file, or pass `wbm_parquet="/path/to/wbm.parquet"` to `load_environment`.
+
+Programmatic example:
+
+```python
+from matrl.envs.stability_single_turn import load_environment
+
+env = load_environment(
+    wbm_parquet="/path/to/wbm-initial-structures.parquet",
+    wbm_n=2000,
+    wbm_steps=[4, 5],  # harder OOD slice; omit for all steps
+)
+```
+
+Supported structure columns per row: `initial_structure` (preferred), `structure`, or `computed_structure_entry["structure"]`.
+
+## Prime CLI
+
+The `verifiers` dependency does not install the **`prime`** CLI. Install it separately (see [Prime Intellect docs](https://docs.primeintellect.ai/)) if you want `prime env install` / `prime eval run`.
+
+After `pip install -e .`, the environment is importable as package **`matrl`** with `load_environment` in [`matrl/envs/stability_single_turn.py`](matrl/envs/stability_single_turn.py). Evaluation:
+
+```bash
+prime eval run matrl
+```
+
+Use `-n` / `-r` for example and rollout counts, `-m` for the model id, and `-t` or `-S` for max tokens (Wyckoff outputs can be long; **TODO(decision):** set a safe cap in config). Defaults for `num_examples` and `rollouts_per_example` live under `[tool.verifiers.eval]` in [`pyproject.toml`](pyproject.toml).
+
+For Hub-style layouts, `prime env install <name> -p ./environments` installs from a folder; this repo uses a **root** Python package instead, so local workflow is **`pip install -e ".[dev]"`** (or `uv pip install -e ".[dev]"`).
+
+Smoke without `prime`:
+
+```bash
+python -c "from matrl.envs.stability_single_turn import load_environment; e=load_environment(max_train_rows=2,max_eval_rows=2); print(e)"
+```
+
+(Loads real CHGNet/MACE weights — use the pytest smoke test with mocks for a lighter check.)
+
+## Tests
+
+```bash
+pytest -m "not integration" -q
+```
+
+Integration test (`test_roundtrip_mp20_train`) downloads MP-20 and needs network:
+
+```bash
+pytest -m integration -q
+```
+
+## Layout
+
+See [`plans/matrl_task0_spec.md`](plans/matrl_task0_spec.md) for the full Task 0 specification.
