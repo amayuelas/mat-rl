@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import math
 
-# TODO(decision): sweep τ on val after first training run (spec §9.2)
+# Calibration on 165 real MP-20 train structures (scripts/calibrate_rubric_thresholds.py):
+# CHGNet-predicted e_above_hull tracks MP-stored within ~0.01 eV/atom at the
+# median (CHGNet p50=0.031 vs MP p50=0.034), so 0.05 keeps stability_reward
+# ≈ 0.37 at the MP-20 mean and decays for clearly-unstable proposals. Re-sweep
+# during RL if early training shows no gradient signal.
 TAU_E_HULL = 0.05  # eV/atom
-# TODO(decision): calibrate δ from CHGNet–MACE gap distribution on MP-20 (spec §9.3)
-DELTA_MACE_EV_PER_ATOM = 0.1
+# Calibration also showed CHGNet and MACE genuinely disagree by ~0.23 eV/atom
+# (median) on real MP-20 structures. The original 0.1 threshold fired on 61 %
+# of MP-20; 0.5 fires on ~20 % — still flags the tail of disagreement without
+# false-positive flooding the reward. p95 of MP-20 gap is 0.89 eV/atom; consider
+# loosening to that if 0.5 turns out to over-penalize during RL.
+DELTA_MACE_EV_PER_ATOM = 0.5
 
 
 async def validity_reward(parser, completion, state, **kwargs) -> float:

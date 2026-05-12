@@ -31,9 +31,13 @@ def _chgnet_total_energy(model: Any, structure: "Structure") -> tuple[float, boo
     import numpy as np
 
     arr = np.asarray(e, dtype=float).ravel()
-    # CHGNet returns either a scalar total energy or one value per atom.
+    # CHGNet's `predict_structure` returns 'e' as energy PER ATOM (in eV/atom),
+    # not total. Multiplying by n_sites recovers the total energy that
+    # `pymatgen.PhaseDiagram` / `ComputedStructureEntry` expects. If a future
+    # CHGNet version emits per-site arrays (one entry per atom), `arr.sum()`
+    # is already the total — handled below.
     if arr.size == 1:
-        return float(arr[0]), True
+        return float(arr[0]) * len(structure), True
     if arr.size == len(structure):
         return float(arr.sum()), True
     return float(arr.sum()), True
