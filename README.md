@@ -18,6 +18,17 @@ pip install -e ".[dev]"
 
 `verifiers` is pulled from GitHub in `pyproject.toml` (some PyPI indexes expose an unrelated `verifiers` stub).
 
+## API keys / configuration (`.env`)
+
+Copy [`.env.example`](.env.example) to `.env` and fill in the values you need (at minimum, `MP_API_KEY`):
+
+```bash
+cp .env.example .env
+$EDITOR .env  # paste your Materials Project API key
+```
+
+`.env` is gitignored. The repo auto-loads it on `import matrl` (via `python-dotenv`), anchored to the repo root, so the keys are picked up regardless of which directory you run `vf-eval` / scripts from. An explicit shell `export MP_API_KEY=...` always wins over the file (override=False).
+
 ## Environment variables
 
 | Variable | Purpose |
