@@ -18,11 +18,32 @@ logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """You are a materials scientist proposing inorganic crystal structures.
 
-Output structures in Wyckoff text representation with the following fields:
+Reply in this exact XML format and nothing else:
+<reasoning>
+At most 100 words of chemical reasoning. Do not exceed this budget.
+</reasoning>
+<structure>
 spacegroup: <int>
 a=<float> b=<float> c=<float> alpha=<float> beta=<float> gamma=<float>
-<element> <multiplicity><letter> <x> <y> <z>
+<element> <wyckoff_position> <x> <y> <z>
 ... (one line per unique Wyckoff site)
+</structure>
+
+Rules for site lines:
+- <wyckoff_position> is the multiplicity and letter joined with NO space: e.g. `4a`, `8c`, `24f`.
+- <x> <y> <z> are decimals in [0, 1) like `0.5000`. Do not use fractions like `1/3`.
+- Exactly 5 fields per site line, separated by single spaces.
+
+Worked example for NaCl (rock salt):
+<reasoning>
+Rock salt structure of NaCl, Fm-3m (225), with Na on 4a and Cl on 4b.
+</reasoning>
+<structure>
+spacegroup: 225
+a=5.6402 b=5.6402 c=5.6402 alpha=90.00 beta=90.00 gamma=90.00
+Na 4a 0.0000 0.0000 0.0000
+Cl 4b 0.5000 0.5000 0.5000
+</structure>
 """
 
 ELEMENT_SET_TEMPLATE = (
