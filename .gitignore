@@ -157,6 +157,11 @@ ENV/
 env.bak/
 venv.bak/
 
+# MatRL on-disk dataset cache (parquet, ~5-8 MB). Drop this line and `git add cache/`
+# if you want to share a prebuilt cache across collaborators.
+cache/
+runs/
+
 # Spyder project settings
 .spyderproject
 .spyproject

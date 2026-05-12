@@ -42,7 +42,11 @@ def load_environment(
     mace = build_mace()
     ref_db = build_ref_db()
 
-    train_dataset = build_mp20_dataset(split=split, max_rows=max_train_rows)
+    # Pass train as a builder so verifiers defers the ~36k-CIF parse until
+    # something actually calls get_dataset() (i.e., SFT/RL). vf-eval only
+    # touches eval_dataset, so this skips minutes of init time on pure evals.
+    def _build_train_dataset():
+        return build_mp20_dataset(split=split, max_rows=max_train_rows)
 
     if wbm_parquet is not None:
         wbm_path = str(wbm_parquet).strip()
@@ -96,7 +100,7 @@ def load_environment(
     rubric.add_metric(parser.get_format_reward_func())
 
     return vf.SingleTurnEnv(
-        dataset=train_dataset,
+        dataset=_build_train_dataset,
         eval_dataset=eval_dataset,
         rubric=rubric,
         parser=parser,

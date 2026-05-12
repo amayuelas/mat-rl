@@ -25,7 +25,9 @@ pip install -e ".[dev]"
 | `MP_API_KEY` | [Materials Project](https://next-gen.materialsproject.org/) API key for convex-hull / formation energies (`pymatgen.ext.matproj.MPRester`) and `ReferenceDB` lookups. |
 | `MACE_MODEL_PATH` | Optional path or URL to a MACE checkpoint; defaults to **mace-mp-0b medium** (see [`matrl/evaluators/mace_wrapper.py`](matrl/evaluators/mace_wrapper.py)). |
 | `MACE_DEVICE` | Torch device for MACE (default `cuda`). |
-| `MATRL_MP20_DATASET` | Optional Hugging Face dataset id for MP-20 (default `Materials-Project/MP-20`). |
+| `MATRL_MP20_DATASET` | Optional Hugging Face dataset id for MP-20 (default `nimashoghi/mp20`; the canonical `Materials-Project/MP-20` is no longer on the Hub). |
+| `MATRL_CACHE_DIR` | Directory for the on-disk parquet cache of built `{prompt, answer}` rows (default `cache/mp20/`). First full build (~30 min) writes the cache; subsequent runs load in seconds. Drop `cache/` from `.gitignore` and commit if you want to share the cache. |
+| `MATRL_REBUILD_CACHE` | Set to `1` to ignore an existing cache and rebuild (use after the source dataset changes). |
 | `MATRL_WBM_PARQUET` | Path to a **WBM** (Matbench-style) parquet file. When set, **`eval_dataset` is built from WBM** (OOD); when unset, eval uses MP-20 (`eval_split`). |
 | `MATRL_WBM_N` | Max number of WBM prompts to include after filtering (default `1000`). |
 | `MATRL_WBM_SEED` | RNG seed for shuffling / subsampling WBM (default `0`). |

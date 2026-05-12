@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import random
+from pathlib import Path
 from typing import Any
 
 from datasets import Dataset, load_dataset
@@ -33,8 +34,18 @@ FORMULA_TEMPLATE = (
     "the formula {formula}."
 )
 
-# Default HF dataset; override via MATRL_MP20_DATASET if the canonical ID changes.
-DEFAULT_MP20_DATASET = "Materials-Project/MP-20"
+# Default HF dataset; override via MATRL_MP20_DATASET.
+# The canonical `Materials-Project/MP-20` is no longer published on the Hub;
+# `nimashoghi/mp20` is a faithful CDVAE-style mirror with train/val/test splits of
+# 27136/9047/9046 and a `cif` column matching the row_to_structure expectations.
+DEFAULT_MP20_DATASET = "nimashoghi/mp20"
+
+# On-disk cache for built (prompt, answer) rows. Building from scratch is
+# dominated by pyxtal symmetry analysis (~50-500ms/row × ~36k rows) and is
+# pure waste on every re-run. Cache is keyed by (dataset, split, seed,
+# formula_frac); override with MATRL_CACHE_DIR; force rebuild with
+# MATRL_REBUILD_CACHE=1.
+DEFAULT_CACHE_DIR = Path(__file__).resolve().parents[2] / "cache" / "mp20"
 
 # OOD eval: Matbench Discovery WBM parquet (see README). Set MATRL_WBM_PARQUET to enable.
 DEFAULT_WBM_MAX_ATOMS = 20
@@ -139,6 +150,12 @@ def make_row(structure: Structure, mode: str, split_source: str) -> dict[str, An
     }
 
 
+def _mp20_cache_path(ds_id: str, split: str, seed: int, formula_frac: float) -> Path:
+    cache_dir = Path(os.environ.get("MATRL_CACHE_DIR", str(DEFAULT_CACHE_DIR)))
+    key = f"{ds_id.replace('/', '_')}__{split}__seed{seed}__ff{int(formula_frac * 100)}"
+    return cache_dir / f"{key}.parquet"
+
+
 def build_mp20_dataset(
     split: str = "train",
     formula_frac: float = 0.2,
@@ -152,6 +169,15 @@ def build_mp20_dataset(
     env_ds = os.environ.get("MATRL_MP20_DATASET")
     if env_ds:
         ds_id = env_ds
+
+    cache_path = _mp20_cache_path(ds_id, split, seed, formula_frac)
+    force_rebuild = os.environ.get("MATRL_REBUILD_CACHE", "").strip() not in ("", "0", "false", "False")
+    if not force_rebuild and cache_path.is_file():
+        logger.info("build_mp20_dataset: cache hit %s", cache_path)
+        ds = Dataset.from_parquet(str(cache_path))
+        if max_rows is not None and max_rows < len(ds):
+            ds = ds.select(range(max_rows))
+        return ds
 
     try:
         mp20 = load_dataset(ds_id, split=split, trust_remote_code=False)
@@ -198,7 +224,19 @@ def build_mp20_dataset(
         total,
     )
     rng.shuffle(rows)
-    return Dataset.from_list(rows)
+    ds = Dataset.from_list(rows)
+
+    # Only persist a "full" build to the cache; partial smoke builds (max_rows
+    # set) would poison future cache hits.
+    if max_rows is None:
+        try:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            ds.to_parquet(str(cache_path))
+            logger.info("build_mp20_dataset: cached %d rows -> %s", len(ds), cache_path)
+        except Exception as e:
+            logger.warning("build_mp20_dataset: cache write failed (%s): %s", cache_path, e)
+
+    return ds
 
 
 def build_wbm_test_set(
