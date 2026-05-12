@@ -162,6 +162,10 @@ venv.bak/
 cache/
 runs/
 
+# Downloaded datasets (WBM parquet ~48 MB; reproducible via scripts/download_wbm.py).
+# Root-anchored so this does NOT match `matrl/data/` (the Python package).
+/data/
+
 # Spyder project settings
 .spyderproject
 .spyproject

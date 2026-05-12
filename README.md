@@ -49,7 +49,12 @@ $EDITOR .env  # paste your Materials Project API key
 
 - **Train:** MP-20 via Hugging Face (`build_mp20_dataset` in [`matrl/data/targets.py`](matrl/data/targets.py)).
 - **In-distribution eval:** MP-20 `val` (or another split) when **`MATRL_WBM_PARQUET` is unset**.
-- **OOD eval:** [WBM](https://matbench-discovery.materialsproject.org/data/wbm) initial structures compiled to **parquet** by [Matbench Discovery](https://github.com/janosh/matbench-discovery) (see `data/wbm/` in that repo for `compile_wbm_test_set.py` and download links). Point `MATRL_WBM_PARQUET` at the file, or pass `wbm_parquet="/path/to/wbm.parquet"` to `load_environment`.
+- **OOD eval:** [WBM](https://matbench-discovery.materialsproject.org/data/wbm) initial structures. Download a slimmed parquet from the `nimashoghi/wbm` Hugging Face mirror with:
+  ```bash
+  python scripts/download_wbm.py
+  # writes data/wbm/wbm-initial-structures.parquet (~48 MB, 256,963 rows)
+  ```
+  Then set `MATRL_WBM_PARQUET=data/wbm/wbm-initial-structures.parquet` in `.env`, or pass `wbm_parquet="…"` directly to `load_environment`. Substitution-step distribution: round 1 (61k) / 2 (53k) / 3 (79k) / 4 (40k) / 5 (23k).
 
 Programmatic example:
 

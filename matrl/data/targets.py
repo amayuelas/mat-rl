@@ -120,6 +120,34 @@ def wbm_substitution_step(material_id: Any) -> int | None:
     return None
 
 
+def _coerce_struct_arrays(d: dict[str, Any]) -> dict[str, Any]:
+    """Coerce numpy object-arrays inside a pymatgen-dict to plain lists.
+
+    Some WBM-compatible parquets (e.g. ``nimashoghi/wbm``) store
+    ``lattice.matrix`` and per-site ``xyz``/``abc`` as numpy object-arrays of
+    1-D arrays. pymatgen ``Lattice.__init__`` calls
+    ``np.array(matrix, dtype=float64).reshape(3, 3)`` which fails on that
+    shape (``setting an array element with a sequence``). Normalize so
+    ``Structure.from_dict`` can ingest the row.
+    """
+    import numpy as _np
+
+    lat = d.get("lattice")
+    if isinstance(lat, dict):
+        m = lat.get("matrix")
+        if isinstance(m, _np.ndarray) and m.dtype == object:
+            lat["matrix"] = [list(map(float, row)) for row in m]
+    sites = d.get("sites")
+    if isinstance(sites, (list, _np.ndarray)):
+        for site in sites:
+            if isinstance(site, dict):
+                for k in ("xyz", "abc"):
+                    v = site.get(k)
+                    if isinstance(v, _np.ndarray):
+                        site[k] = [float(x) for x in v]
+    return d
+
+
 def wbm_row_to_structure(row: dict[str, Any]) -> Structure | None:
     """Extract initial pymatgen Structure from a WBM / Matbench-style table row."""
     for key in ("initial_structure", "structure"):
@@ -128,9 +156,9 @@ def wbm_row_to_structure(row: dict[str, Any]) -> Structure | None:
             continue
         if isinstance(val, dict):
             if "lattice" in val and ("sites" in val or "species" in val):
-                return Structure.from_dict(val)
+                return Structure.from_dict(_coerce_struct_arrays(val))
             if "structure" in val and isinstance(val["structure"], dict):
-                return Structure.from_dict(val["structure"])
+                return Structure.from_dict(_coerce_struct_arrays(val["structure"]))
         if isinstance(val, str) and val.strip().startswith("{"):
             return Structure.from_str(val, fmt="json")
     cse = row.get("computed_structure_entry")
