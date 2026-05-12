@@ -159,8 +159,10 @@ venv.bak/
 
 # MatRL on-disk dataset cache (parquet, ~5-8 MB). Drop this line and `git add cache/`
 # if you want to share a prebuilt cache across collaborators.
-cache/
-runs/
+# Root-anchored so report-results/runs/ (the symlinks pointing into runs/)
+# is NOT ignored.
+/cache/
+/runs/
 
 # Downloaded datasets (WBM parquet ~48 MB; reproducible via scripts/download_wbm.py).
 # Root-anchored so this does NOT match `matrl/data/` (the Python package).
