@@ -39,7 +39,7 @@ class MPConvexHullCache:
 
             with MPRester(api_key=api_key) as m:
                 ents = m.get_entries_in_chemsys(
-                    list(structure.composition.elements),
+                    [str(el) for el in structure.composition.elements],
                     compatible_only=True,
                 )
         except Exception as e:
@@ -64,14 +64,22 @@ class MPConvexHullCache:
         if pd is None:
             return float("nan")
         entry = ComputedStructureEntry(structure, e_tot)
-        return float(pd.get_form_energy_per_atom(entry))
+        try:
+            return float(pd.get_form_energy_per_atom(entry))
+        except Exception as e:
+            logger.warning("get_form_energy_per_atom failed for %s: %s", structure.composition.reduced_formula, e)
+            return float("nan")
 
     def e_above_hull(self, structure: "Structure", e_tot: float) -> float:
         pd = self.phase_diagram(structure)
         if pd is None:
             return float("nan")
         entry = ComputedStructureEntry(structure, e_tot)
-        return float(pd.get_e_above_hull(entry, allow_negative=False))
+        try:
+            return float(pd.get_e_above_hull(entry, allow_negative=False))
+        except Exception as e:
+            logger.warning("get_e_above_hull failed for %s: %s", structure.composition.reduced_formula, e)
+            return float("nan")
 
 
 # Process-wide cache so CHGNet/MACE share MP hulls.

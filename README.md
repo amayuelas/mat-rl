@@ -92,6 +92,32 @@ python -c "from matrl.envs.stability_single_turn import load_environment; e=load
 
 (Loads real CHGNet/MACE weights — use the pytest smoke test with mocks for a lighter check.)
 
+## SFT data distillation (cold-start)
+
+Two-stage pipeline under `scripts/`:
+
+```bash
+# Stage 1: query an OpenAI model on the first N mp20:train prompts;
+# save every raw response (success or failure) to JSONL with full metadata.
+# Resumable: re-run to top up after partial completion.
+python scripts/distill_sft_traces.py \
+  --model gpt-5.4-mini --num-prompts 500 \
+  --output data/sft/raw_traces.jsonl
+
+# Stage 2: run the matrl rubric on each raw trace and write a
+# rejection-sampled subset in SFT chat-messages format.
+# Default filter requires the trace's e_above_hull to actually compute
+# (CHGNet energy not NaN AND MP hull built), so failed-scoring rows are
+# rejected. Override --filter to e.g. accept any validity==1 trace.
+python scripts/filter_sft_traces.py \
+  --input data/sft/raw_traces.jsonl \
+  --output data/sft/filtered_traces.jsonl
+```
+
+The filtered JSONL is ready for HF TRL `SFTTrainer` etc. (rows are
+`{"messages": [...], "metadata": {...}}`). Cost of Stage 1 with
+`gpt-5.4-mini` on 500 prompts is roughly **$0.50–1**.
+
 ## Tests
 
 ```bash
