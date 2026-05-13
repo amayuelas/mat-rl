@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "matrl"
+version = "0.1.0"
+description = "MatRL: verifiers environments for LLM crystal structure RL"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    # Prime Intellect verifiers (PyPI name may resolve to unrelated stubs on some indexes)
+    "verifiers @ git+https://github.com/PrimeIntellect-ai/verifiers.git",
+    "pymatgen>=2024.0.0",
+    "pyxtal>=1.0.0",
+    "chgnet>=0.3.0",
+    "mace-torch>=0.3.0",
+    "torch>=2.1.0",
+    "datasets>=2.16.0",
+    "mp-api>=0.40.0",
+    "pandas>=2.0.0",
+    "pyarrow>=14.0.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["matrl"]
+
+[tool.verifiers.eval]
+num_examples = 20
+rollouts_per_example = 4
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "integration: tests that need network / large downloads",
+]

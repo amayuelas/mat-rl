@@ -1,0 +1,195 @@
+"""Reference structures for novelty / lookup (MP-backed when API key present)."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import os
+from collections import defaultdict
+from typing import TYPE_CHECKING, Any
+
+from pymatgen.analysis.structure_matcher import StructureMatcher
+
+if TYPE_CHECKING:
+    from pymatgen.core import Structure
+
+logger = logging.getLogger(__name__)
+
+
+# Entry payload stored in the formula/chemsys caches:
+#   (mp_id, structure, e_above_hull_or_None, spacegroup_number_or_None)
+_RefEntry = tuple[str | None, Any, float | None, int | None]
+
+
+class ReferenceDB:
+    """Materials Project structure index for novelty checks."""
+
+    def __init__(self) -> None:
+        self._matcher = StructureMatcher(ltol=0.3, stol=0.3, angle_tol=5.0)
+        self._by_formula: dict[str, list[_RefEntry]] = defaultdict(list)
+        # Element-list lookups hit MP's chemsys endpoint, which we cache by a
+        # canonical (sorted) element-tuple key so repeated `lookup_similar`
+        # calls from the agent stay cheap.
+        self._by_chemsys: dict[tuple[str, ...], list[_RefEntry]] = defaultdict(list)
+        self._async_lock = asyncio.Lock()
+
+    @staticmethod
+    def _entry_metadata(e: Any) -> tuple[str | None, float | None, int | None]:
+        """Best-effort (mp_id, e_above_hull, spacegroup_number) from an MP entry."""
+        data = getattr(e, "data", {}) or {}
+        mp_id = data.get("material_id") if isinstance(data, dict) else None
+        if mp_id is None:
+            mp_id = getattr(e, "entry_id", None)
+        e_hull = None
+        if isinstance(data, dict):
+            for key in ("e_above_hull", "energy_above_hull"):
+                if data.get(key) is not None:
+                    try:
+                        e_hull = float(data[key])
+                        break
+                    except (TypeError, ValueError):
+                        pass
+        spg = None
+        try:
+            spg = int(e.structure.get_space_group_info()[1])
+        except Exception:
+            pass
+        return (str(mp_id) if mp_id is not None else None, e_hull, spg)
+
+    def _fetch_mp_ids(self, formula: str) -> list[_RefEntry]:
+        if formula in self._by_formula:
+            return self._by_formula[formula]
+        api_key = os.environ.get("MP_API_KEY")
+        if not api_key:
+            self._by_formula[formula] = []
+            return []
+        rows: list[_RefEntry] = []
+        try:
+            from pymatgen.core import Composition
+            from pymatgen.ext.matproj import MPRester
+
+            els = [str(el) for el in Composition(formula).elements]
+            with MPRester(api_key=api_key) as m:
+                ents = m.get_entries_in_chemsys(els, compatible_only=True)
+                for e in ents:
+                    if e.composition.reduced_formula != formula:
+                        continue
+                    sid, e_hull, spg = self._entry_metadata(e)
+                    rows.append((sid, e.structure, e_hull, spg))
+        except Exception as ex:
+            logger.warning("ReferenceDB MP fetch failed for %s: %s", formula, ex)
+        self._by_formula[formula] = rows
+        return rows
+
+    def _fetch_chemsys(self, elements: tuple[str, ...]) -> list[_RefEntry]:
+        """Fetch all MP entries whose composition is a subset of `elements`.
+
+        Cached by sorted element tuple. Returns rows sorted by e_above_hull asc.
+        """
+        if not elements:
+            return []
+        key = tuple(sorted(set(elements)))
+        if key in self._by_chemsys:
+            return self._by_chemsys[key]
+        api_key = os.environ.get("MP_API_KEY")
+        if not api_key:
+            self._by_chemsys[key] = []
+            return []
+        rows: list[_RefEntry] = []
+        try:
+            from pymatgen.ext.matproj import MPRester
+
+            with MPRester(api_key=api_key) as m:
+                ents = m.get_entries_in_chemsys(list(key), compatible_only=True)
+                for e in ents:
+                    sid, e_hull, spg = self._entry_metadata(e)
+                    rows.append((sid, e.structure, e_hull, spg))
+        except Exception as ex:
+            logger.warning("ReferenceDB MP chemsys fetch failed for %s: %s", key, ex)
+        # Stable sort by e_above_hull ascending; None last.
+        rows.sort(key=lambda r: (r[2] is None, r[2] if r[2] is not None else 0.0))
+        self._by_chemsys[key] = rows
+        return rows
+
+    async def max_similarity(self, structure: "Structure") -> tuple[float, str | None]:
+        """Return (similarity in [0,1], mp_id of nearest match or None)."""
+        async with self._async_lock:
+
+            def _run() -> tuple[float, str | None]:
+                formula = structure.composition.reduced_formula
+                refs = self._fetch_mp_ids(formula)
+                best_sim = 0.0
+                nearest: str | None = None
+                for sid, ref, _e_hull, _spg in refs:
+                    if ref is None:
+                        continue
+                    try:
+                        if not self._matcher.fit(structure, ref):
+                            continue
+                        rms = self._matcher.get_rms_dist(structure, ref)
+                        sim = min(1.0, math.exp(-float(rms)))
+                    except Exception:
+                        sim = 0.9 if self._matcher.fit(structure, ref) else 0.0
+                    if sim > best_sim:
+                        best_sim = sim
+                        nearest = sid
+                return min(1.0, best_sim), nearest
+
+            return await asyncio.to_thread(_run)
+
+    @staticmethod
+    def _parse_lookup_query(query: str) -> tuple[str, str | tuple[str, ...]]:
+        """Return ('formula', formula) or ('chemsys', element-tuple).
+
+        Element-list mode: comma-separated, e.g. "Li, Fe, O" or "Li,Fe,P,O".
+        Anything else is treated as a reduced formula.
+        """
+        q = (query or "").strip()
+        if "," in q:
+            els = tuple(p.strip() for p in q.split(",") if p.strip())
+            return "chemsys", els
+        return "formula", q
+
+    async def lookup(self, query: str) -> list[dict[str, Any]]:
+        """Look up known MP entries.
+
+        ``query`` may be either a reduced formula (e.g. ``"LiFePO4"``) or a
+        comma-separated element list (e.g. ``"Li, Fe, P, O"``). Formula mode
+        returns exact-composition matches; chemsys mode returns entries whose
+        composition is a subset of the queried elements, sorted by
+        ``e_above_hull`` ascending. Both modes return dicts with the same
+        shape: ``{mp_id, formula, e_above_hull, spacegroup_number, structure}``.
+        """
+        async with self._async_lock:
+
+            def _run() -> list[dict[str, Any]]:
+                kind, parsed = self._parse_lookup_query(query)
+                if kind == "chemsys":
+                    refs = self._fetch_chemsys(parsed)  # type: ignore[arg-type]
+                else:
+                    refs = self._fetch_mp_ids(parsed)  # type: ignore[arg-type]
+                out: list[dict[str, Any]] = []
+                for sid, struct, e_hull, spg in refs:
+                    if struct is None:
+                        continue
+                    try:
+                        formula = struct.composition.reduced_formula
+                    except Exception:
+                        formula = None
+                    out.append(
+                        {
+                            "mp_id": sid,
+                            "formula": formula,
+                            "e_above_hull": e_hull,
+                            "spacegroup_number": spg,
+                            "structure": struct,
+                        }
+                    )
+                return out
+
+            return await asyncio.to_thread(_run)
+
+
+def build_ref_db() -> ReferenceDB:
+    return ReferenceDB()
