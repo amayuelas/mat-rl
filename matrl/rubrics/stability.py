@@ -6,10 +6,20 @@ import math
 
 # Calibration on 165 real MP-20 train structures (scripts/calibrate_rubric_thresholds.py):
 # CHGNet-predicted e_above_hull tracks MP-stored within ~0.01 eV/atom at the
-# median (CHGNet p50=0.031 vs MP p50=0.034), so 0.05 keeps stability_reward
-# ≈ 0.37 at the MP-20 mean and decays for clearly-unstable proposals. Re-sweep
-# during RL if early training shows no gradient signal.
-TAU_E_HULL = 0.05  # eV/atom
+# median (CHGNet p50=0.031 vs MP p50=0.034).
+#
+# v1 stability_reward = exp(-e_hull / 0.05) gave near-zero output (and so
+# zero gradient) for any e_hull >~ 0.25 eV/atom, which is where generated
+# structures land — so RL couldn't actually learn to move toward the hull.
+# v2 is a hybrid: a sharp exp peak at the hull (kept from v1) plus a smooth
+# soft term that provides nonzero gradient everywhere.
+#   sharp = exp(-e_hull / TAU_SHARP)   # 1.0 at hull, fast decay
+#   soft  = 1 / (1 + e_hull / TAU_SOFT) # 1.0 at hull, slow decay everywhere
+#   reward = 0.5*sharp + 0.5*soft
+TAU_SHARP_EV_PER_ATOM = 0.05
+TAU_SOFT_EV_PER_ATOM = 0.3
+# Back-compat: kept so older notebooks / scripts that import this still work.
+TAU_E_HULL = TAU_SHARP_EV_PER_ATOM
 # Calibration also showed CHGNet and MACE genuinely disagree by ~0.23 eV/atom
 # (median) on real MP-20 structures. The original 0.1 threshold fired on 61 %
 # of MP-20; 0.5 fires on ~20 % — still flags the tail of disagreement without
@@ -41,7 +51,12 @@ async def validity_reward(parser, completion, state, **kwargs) -> float:
 
 
 async def stability_reward(state, chgnet, **kwargs) -> float:
-    """Bounded transform of e_above_hull from CHGNet (spec §6.2)."""
+    """Bounded transform of e_above_hull from CHGNet.
+
+    Hybrid sharp+soft: keeps the spec's near-hull peak while supplying a
+    nonzero gradient at typical generated e_hull values so RL can climb
+    toward the hull from far away.
+    """
     if not state.get("valid"):
         return 0.0
     result = await chgnet.score(state["structure"])
@@ -49,7 +64,10 @@ async def stability_reward(state, chgnet, **kwargs) -> float:
     e_hull = result.get("e_above_hull", float("nan"))
     if e_hull != e_hull:
         return 0.0
-    return max(0.0, math.exp(-max(e_hull, 0.0) / TAU_E_HULL))
+    e_hull = max(e_hull, 0.0)
+    sharp = math.exp(-e_hull / TAU_SHARP_EV_PER_ATOM)
+    soft = 1.0 / (1.0 + e_hull / TAU_SOFT_EV_PER_ATOM)
+    return 0.5 * sharp + 0.5 * soft
 
 
 async def novelty_reward(state, ref_db, **kwargs) -> float:

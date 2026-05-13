@@ -91,7 +91,7 @@ def load_environment(
             mace_consistency,
             group_uniqueness,
         ],
-        weights=[1.0, 2.0, 0.5, 1.0, 0.3],
+        weights=[1.0, 4.0, 0.5, 1.0, 0.3],
         parser=parser,
     )
     rubric.add_class_object("chgnet", chgnet)

@@ -1,0 +1,51 @@
+# Smoke-test RL config for matrl single-turn stability env.
+#
+# Goal: prove the orchestrator + trainer + matrl env wire up cleanly on this
+# node before launching a longer run. 5 training steps, small batch, tiny
+# train slice. The SFT'd Qwen3-4B-Instruct-2507 checkpoint is the policy
+# init (step_135 in prime-rl outputs).
+#
+# Launch from the prime-rl repo:
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl
+#   uv run rl @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/smoke.toml
+
+trainer_gpu_ids = [0, 1, 2, 3]
+inference_gpu_ids = [4, 5, 6, 7]
+
+max_steps = 5
+seq_len = 2048
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/smoke"
+
+[wandb]
+project = "matrl-rl-smoke"
+name = "smoke"
+offline = true
+
+[model]
+name = "/share/edc/home/aamayuelasfernandez/prime-rl/outputs/weights/step_135"
+
+[orchestrator]
+batch_size = 16
+rollouts_per_example = 4
+
+[orchestrator.sampling]
+max_tokens = 1024
+temperature = 1.0
+
+[[orchestrator.env]]
+id = "matrl_compat"
+name = "matrl-stability"
+args = { max_train_rows = 64, max_eval_rows = 16 }
+
+[trainer]
+
+[trainer.model]
+attn = "sdpa"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+enforce_eager = true
+max_model_len = 2048

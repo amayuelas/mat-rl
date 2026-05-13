@@ -1,0 +1,74 @@
+# RL v2 for matrl single-turn stability — rubric v2 (hybrid sharp+soft
+# stability_reward, weight bumped 2.0 -> 4.0).
+#
+# Rubric change (in mat-rl source, not in this config):
+#   stability_reward = 0.5 * exp(-e_hull/0.05) + 0.5 / (1 + e_hull/0.3)
+#   weight stays in env (4.0 now).
+#
+# v1 plateaued at ~1.41 train-time reward by step ~60 because the original
+# exp(-e_hull/0.05) had no gradient at the e_hull values the policy was
+# producing. v2 keeps every other setting the same so the rubric change is
+# the only independent variable.
+#
+# Launch:
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl
+#   uv run --no-sync rl @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/v2.toml
+
+trainer_gpu_ids = [0, 1, 2, 3]
+inference_gpu_ids = [4, 5, 6, 7]
+
+max_steps = 100
+seq_len = 2048
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/v2"
+
+[wandb]
+project = "matrl-rl"
+name = "v2"
+offline = true
+
+[ckpt]
+interval = 25
+keep_last = 4
+
+[model]
+name = "/share/edc/home/aamayuelasfernandez/prime-rl/outputs/weights/step_135"
+
+[orchestrator]
+batch_size = 64
+rollouts_per_example = 8
+
+[orchestrator.sampling]
+max_tokens = 1024
+temperature = 1.0
+
+[[orchestrator.env]]
+id = "matrl_compat"
+name = "matrl-stability"
+args = { max_eval_rows = 500 }
+
+[orchestrator.eval]
+interval = 25
+num_examples = 20
+rollouts_per_example = 4
+eval_base_model = false
+
+[orchestrator.eval.sampling]
+max_tokens = 1024
+
+[[orchestrator.eval.env]]
+id = "matrl_compat"
+num_examples = 20
+rollouts_per_example = 4
+
+[trainer]
+
+[trainer.model]
+attn = "sdpa"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+enforce_eager = true
+max_model_len = 2048
