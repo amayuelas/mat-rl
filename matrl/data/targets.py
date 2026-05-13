@@ -16,6 +16,34 @@ from matrl.wyckoff.serialize import structure_to_wyckoff_text
 
 logger = logging.getLogger(__name__)
 
+SYSTEM_PROMPT_MULTITURN = """You are a materials scientist tasked with proposing a thermodynamically stable inorganic crystal structure. You work iteratively, using tools to propose candidates, evaluate them, and refine before submitting your final answer.
+
+You have access to these tools:
+- propose_structure(wyckoff_text): Register a candidate structure. Cheap — runs a validity check only (parse + charge balance). Returns a candidate_id and validity flag. Does NOT score stability.
+- evaluate_structure(candidate_id): Compute formation energy and e_above_hull via CHGNet. Returns nearest-known-material similarity as well. EXPENSIVE — your budget is {max_evaluations} calls per episode.
+- lookup_similar(query): Look up known stable materials with similar composition. Cheap, unlimited. Query may be a chemical formula or an element list (comma-separated, e.g. "Li, Fe, O").
+- submit(candidate_id): Submit your final answer. This ends the episode. The submitted structure is scored on stability, novelty, and validator agreement.
+
+Wyckoff text format:
+spacegroup: <int>
+a=<float> b=<float> c=<float> alpha=<float> beta=<float> gamma=<float>
+<element> <multiplicity><letter> <x> <y> <z>
+... (one line per unique Wyckoff site)
+
+Rules for site lines:
+- <wyckoff_position> is the multiplicity and letter joined with NO space: e.g. `4a`, `8c`, `24f`.
+- <x> <y> <z> are decimals in [0, 1) like `0.5000`. Do not use fractions like `1/3`.
+- Exactly 5 fields per site line, separated by single spaces.
+
+Notes on stability:
+- e_above_hull <= 0.0 eV/atom means thermodynamically stable.
+- 0.0 < e_above_hull <= 0.05 eV/atom is metastable (often synthesizable).
+- e_above_hull > 0.1 eV/atom is generally not viable.
+
+Strategy: explore, evaluate the most promising candidate(s), refine if needed, then submit your best structure within budget. You have at most {max_turns} turns total. If you do not submit, your best evaluated candidate is used (with a penalty).
+"""
+
+
 SYSTEM_PROMPT = """You are a materials scientist proposing inorganic crystal structures.
 
 Reply in this exact XML format and nothing else:
@@ -199,9 +227,22 @@ def make_row(structure: Structure, mode: str, split_source: str) -> dict[str, An
     }
 
 
-def _mp20_cache_path(ds_id: str, split: str, seed: int, formula_frac: float) -> Path:
+def _mp20_cache_path(
+    ds_id: str,
+    split: str,
+    seed: int,
+    formula_frac: float,
+    multiturn: bool = False,
+    max_evaluations: int = 4,
+    max_turns: int = 8,
+) -> Path:
     cache_dir = Path(os.environ.get("MATRL_CACHE_DIR", str(DEFAULT_CACHE_DIR)))
     key = f"{ds_id.replace('/', '_')}__{split}__seed{seed}__ff{int(formula_frac * 100)}"
+    # Keep single-turn cache hits stable; only append a multi-turn suffix when
+    # multiturn=True, even though current row contents are identical (the system
+    # prompt is set on the env, not in rows). Defensive — see Task 1 plan §2.1.
+    if multiturn:
+        key = f"{key}__mt__me{max_evaluations}__mtn{max_turns}"
     return cache_dir / f"{key}.parquet"
 
 
@@ -211,6 +252,9 @@ def build_mp20_dataset(
     seed: int = 0,
     dataset_id: str | None = None,
     max_rows: int | None = None,
+    multiturn: bool = False,
+    max_evaluations: int = 4,
+    max_turns: int = 8,
 ) -> Dataset:
     """Build prompts from MP-20 (canonical HF dataset; CDVAE-style splits if present)."""
     rng = random.Random(seed)
@@ -219,7 +263,15 @@ def build_mp20_dataset(
     if env_ds:
         ds_id = env_ds
 
-    cache_path = _mp20_cache_path(ds_id, split, seed, formula_frac)
+    cache_path = _mp20_cache_path(
+        ds_id,
+        split,
+        seed,
+        formula_frac,
+        multiturn=multiturn,
+        max_evaluations=max_evaluations,
+        max_turns=max_turns,
+    )
     force_rebuild = os.environ.get("MATRL_REBUILD_CACHE", "").strip() not in ("", "0", "false", "False")
     if not force_rebuild and cache_path.is_file():
         logger.info("build_mp20_dataset: cache hit %s", cache_path)
@@ -294,6 +346,9 @@ def build_wbm_test_set(
     seed: int = 0,
     max_atoms: int = DEFAULT_WBM_MAX_ATOMS,
     wbm_steps: list[int] | None = None,
+    multiturn: bool = False,
+    max_evaluations: int = 4,
+    max_turns: int = 8,
 ) -> Dataset:
     """OOD test set from Matbench Discovery WBM (or compatible) parquet.
 
