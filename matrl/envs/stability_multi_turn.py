@@ -194,7 +194,7 @@ def load_environment(
             group_uniqueness,
             efficiency_reward,
         ],
-        weights=[0.5, 1.0, 2.0, 0.5, 1.0, 0.3, 0.3],
+        weights=[0.5, 1.0, 4.0, 0.5, 1.0, 0.3, 0.3],
         parser=parser,
     )
     rubric.add_class_object("chgnet", chgnet)
