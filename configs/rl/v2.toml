@@ -43,7 +43,7 @@ max_tokens = 1024
 temperature = 1.0
 
 [[orchestrator.env]]
-id = "matrl_compat"
+id = "matrl"
 name = "matrl-stability"
 args = { max_eval_rows = 500 }
 
@@ -57,7 +57,7 @@ eval_base_model = false
 max_tokens = 1024
 
 [[orchestrator.eval.env]]
-id = "matrl_compat"
+id = "matrl"
 num_examples = 20
 rollouts_per_example = 4
 

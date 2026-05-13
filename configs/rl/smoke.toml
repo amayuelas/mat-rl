@@ -34,7 +34,7 @@ max_tokens = 1024
 temperature = 1.0
 
 [[orchestrator.env]]
-id = "matrl_compat"
+id = "matrl"
 name = "matrl-stability"
 args = { max_train_rows = 64, max_eval_rows = 16 }
 
