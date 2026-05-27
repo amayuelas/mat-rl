@@ -1,6 +1,8 @@
 # mat-rl
 
-MatRL Task 0: a [Prime Intellect `verifiers`](https://github.com/PrimeIntellect-ai/verifiers) **single-turn** environment for proposing inorganic crystal structures (Wyckoff text) with rewards from CHGNet, MACE consistency, and a Materials Project–backed novelty index.
+MatRL: [Prime Intellect `verifiers`](https://github.com/PrimeIntellect-ai/verifiers) environments for LLM crystal-structure RL — **single-turn baseline** (`matrl`) and **multi-turn ReAct agent** (`matrl-multiturn`).
+
+May 26 spec: [`plans/MatRL_Project_Definition_May26.md`](plans/MatRL_Project_Definition_May26.md).
 
 ## Requirements
 
@@ -74,10 +76,24 @@ Supported structure columns per row: `initial_structure` (preferred), `structure
 
 The `verifiers` dependency does not install the **`prime`** CLI. Install it separately (see [Prime Intellect docs](https://docs.primeintellect.ai/)) if you want `prime env install` / `prime eval run`.
 
-After `pip install -e .`, the environment is importable as package **`matrl`** with `load_environment` in [`matrl/envs/stability_single_turn.py`](matrl/envs/stability_single_turn.py). Evaluation:
+After `pip install -e .`, two environments are available:
+
+| Env id | Module | Action |
+|--------|--------|--------|
+| `matrl` | [`matrl/envs/stability_single_turn.py`](matrl/envs/stability_single_turn.py) | Single XML response (`<reasoning>` + `<structure>`) |
+| `matrl-multiturn` | [`matrl/envs/stability_multi_turn.py`](matrl/envs/stability_multi_turn.py) | 5 tools: retrieve / propose / substitute / evaluate / submit |
+
+Evaluation:
 
 ```bash
 prime eval run matrl
+prime eval run matrl-multiturn
+```
+
+Post-process S.U.N. metrics (when results include serialized structures):
+
+```bash
+python scripts/aggregate_sun_metrics.py path/to/results.jsonl
 ```
 
 Use `-n` / `-r` for example and rollout counts, `-m` for the model id, and `-t` or `-S` for max tokens (Wyckoff outputs can be long; **TODO(decision):** set a safe cap in config). Defaults for `num_examples` and `rollouts_per_example` live under `[tool.verifiers.eval]` in [`pyproject.toml`](pyproject.toml).
@@ -117,6 +133,15 @@ python scripts/filter_sft_traces.py \
 The filtered JSONL is ready for HF TRL `SFTTrainer` etc. (rows are
 `{"messages": [...], "metadata": {...}}`). Cost of Stage 1 with
 `gpt-5.4-mini` on 500 prompts is roughly **$0.50–1**.
+
+### Multi-turn tool-trace SFT (synthetic)
+
+```bash
+python scripts/distill_multiturn_sft_traces.py --num-prompts 200 \\
+  --output data/sft/multiturn_raw_traces.jsonl
+```
+
+Then filter with `scripts/filter_sft_traces.py` (same rubric gate as single-turn).
 
 ## Tests
 

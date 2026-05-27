@@ -1,0 +1,64 @@
+# RL v1 for matrl multi-turn agent — phase-1 stability-first rubric.
+
+# Launch:
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl
+#   uv run --no-sync rl @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/multiturn_v1.toml
+
+trainer_gpu_ids = [0, 1, 2, 3]
+inference_gpu_ids = [4, 5, 6, 7]
+
+max_steps = 100
+seq_len = 4096
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/multiturn_v1"
+
+[wandb]
+project = "matrl-rl"
+name = "multiturn-v1"
+offline = true
+
+[ckpt]
+interval = 25
+keep_last = 4
+
+[model]
+name = "/share/edc/home/aamayuelasfernandez/prime-rl/outputs/weights/step_135"
+
+[orchestrator]
+batch_size = 32
+rollouts_per_example = 4
+
+[orchestrator.sampling]
+max_tokens = 2048
+temperature = 1.0
+
+[[orchestrator.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+args = { max_eval_rows = 500, max_turns = 8, max_evaluations = 4 }
+
+[orchestrator.eval]
+interval = 25
+num_examples = 20
+rollouts_per_example = 4
+eval_base_model = false
+
+[orchestrator.eval.sampling]
+max_tokens = 2048
+
+[[orchestrator.eval.env]]
+id = "matrl-multiturn"
+num_examples = 20
+rollouts_per_example = 4
+
+[trainer]
+
+[trainer.model]
+attn = "sdpa"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+enforce_eager = true
+max_model_len = 4096

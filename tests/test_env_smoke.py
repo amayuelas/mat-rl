@@ -35,6 +35,7 @@ class _DummyRef:
 def test_load_environment_smoke(monkeypatch):
     import matrl.envs.stability_single_turn as t0
 
+    monkeypatch.setenv("MP_API_KEY", "test-key")
     monkeypatch.delenv("MATRL_WBM_PARQUET", raising=False)
     def _tiny(**kwargs):
         return Dataset.from_list(
@@ -55,4 +56,5 @@ def test_load_environment_smoke(monkeypatch):
 
     env = t0.load_environment(max_train_rows=5, max_eval_rows=3)
     assert env is not None
-    assert len(env.dataset) <= 5
+    assert env.eval_dataset is not None
+    assert len(env.eval_dataset) <= 5

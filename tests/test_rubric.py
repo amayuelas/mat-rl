@@ -8,6 +8,7 @@ import pytest
 from pymatgen.core import Lattice, Structure
 
 from matrl.rubrics import stability as stab
+from matrl.rubrics.diversity import group_diversity_reward
 from matrl.wyckoff.parse import is_charge_balanced
 from matrl.wyckoff.serialize import structure_to_wyckoff_text
 
@@ -40,6 +41,26 @@ async def test_group_uniqueness_keys():
     ]
     out = await stab.group_uniqueness(states)
     assert out == [0.0, 0.0, 0.0, 0.0]
+
+
+@pytest.mark.asyncio
+async def test_group_diversity_one_unique():
+    a = _na_cl()
+    b = Structure.from_spacegroup(
+        225, Lattice.cubic(6.0), ["K", "Br"], [[0, 0, 0], [0.5, 0, 0]]
+    )
+    states = [{"structure": a}, {"structure": a}, {"structure": b}, {"structure": a}]
+    out = await group_diversity_reward(states)
+    assert out[2] == 0.5
+    assert out[0] == 0.0
+
+
+@pytest.mark.asyncio
+async def test_group_diversity_duplicates_zero():
+    a = _na_cl()
+    states = [{"structure": a}, {"structure": a}]
+    out = await group_diversity_reward(states)
+    assert out == [0.0, 0.0]
 
 
 @pytest.mark.asyncio
@@ -83,7 +104,7 @@ async def test_mace_consistency_penalty(monkeypatch):
 
     class Mac:
         async def score(self, structure):
-            return {"formation_energy": 0.5}
+            return {"formation_energy": 0.51}
 
     state = {"valid": True, "structure": _na_cl(), "chgnet": {"formation_energy": 0.0}}
     pen = await stab.mace_consistency(state, mace=Mac())

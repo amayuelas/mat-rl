@@ -27,27 +27,8 @@ TAU_E_HULL = TAU_SHARP_EV_PER_ATOM
 # loosening to that if 0.5 turns out to over-penalize during RL.
 DELTA_MACE_EV_PER_ATOM = 0.5
 
-
-async def validity_reward(parser, completion, state, **kwargs) -> float:
-    """1.0 if Wyckoff parses and is charge-balanced; populates state for downstream."""
-    # parse_answer returns the XML `answer_field` text (see XMLParser.answer_field).
-    wyckoff = parser.parse_answer(completion)
-    if not wyckoff:
-        state["valid"] = False
-        return 0.0
-    from matrl.wyckoff.parse import is_charge_balanced, wyckoff_to_structure
-
-    try:
-        struct = wyckoff_to_structure(str(wyckoff).strip())
-    except Exception:
-        state["valid"] = False
-        return 0.0
-    if not is_charge_balanced(struct):
-        state["valid"] = False
-        return 0.0
-    state["structure"] = struct
-    state["valid"] = True
-    return 1.0
+# Re-export validity from dedicated module (includes space group check).
+from matrl.rubrics.validity import validity_reward  # noqa: E402,F401
 
 
 async def stability_reward(state, chgnet, **kwargs) -> float:

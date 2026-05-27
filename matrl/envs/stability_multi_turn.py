@@ -1,8 +1,7 @@
 """Multi-turn stability inverse design (verifiers StatefulToolEnv).
 
-Spec: ``plans/matrl_task1_spec.md``. ReAct-style loop with four tools
-(propose / evaluate / lookup / submit) plus a rubric that bridges per-rollout
-tool state into the inherited Task 0 stability rewards.
+May 26: five tools (retrieve / propose / substitute / evaluate / submit) and
+phase-1 stability-first rubric.
 """
 
 from __future__ import annotations
@@ -22,43 +21,27 @@ from matrl.data.targets import (
 from matrl.evaluators.chgnet_wrapper import build_chgnet
 from matrl.evaluators.mace_wrapper import build_mace
 from matrl.evaluators.reference_db import build_ref_db
-from matrl.rubrics.multiturn import efficiency_reward, submission_reward
-from matrl.rubrics.stability import (
-    group_uniqueness,
-    mace_consistency,
-    novelty_reward,
-    stability_reward,
-    validity_reward,
-)
+from matrl.rubrics.builder import build_phase1_rubric
 from matrl.tools import (
     make_evaluate_tool,
-    make_lookup_tool,
     make_propose_tool,
+    make_retrieve_tool,
     make_submit_tool,
+    make_substitute_tool,
 )
 
-
-# TODO(decision, spec §11.1): defaults below are conservative-ish. Sweep on a
-# small held-out set after the first training run.
 DEFAULT_MAX_TURNS = 8
 DEFAULT_MAX_EVALUATIONS = 4
 
 
 class StabilityMultiTurnEnv(vf.StatefulToolEnv):
-    """StatefulToolEnv that injects per-rollout state into every tool call.
-
-    The four tools (`propose_structure`, `evaluate_structure`, `lookup_similar`,
-    `submit`) each accept a ``state: dict`` kwarg. We register them with
-    ``args_to_skip=["state"]`` so the LLM-facing JSON schema hides ``state``
-    from the model, then re-inject it inside ``update_tool_args``.
-    """
+    """StatefulToolEnv with hidden ``state`` injection for all tools."""
 
     def __init__(self, *, max_evaluations: int = DEFAULT_MAX_EVALUATIONS, **kwargs):
         super().__init__(**kwargs)
         self.max_evaluations = int(max_evaluations)
 
     async def setup_state(self, state: vf.State) -> vf.State:
-        """Seed per-rollout bookkeeping fields (spec §8)."""
         state.setdefault("candidates", {})
         state.setdefault("evaluations", {})
         state.setdefault("evaluations_used", 0)
@@ -76,18 +59,11 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
         state: vf.State,
         **kwargs,
     ) -> dict:
-        """Inject the per-rollout state dict into every tool call.
-
-        Pairs with ``add_tool(tool, args_to_skip=["state"])`` registration in
-        ``load_environment``, which removes ``state`` from the schema the
-        model sees.
-        """
         tool_args["state"] = state
         return tool_args
 
     @vf.stop
     async def submission_made(self, state: vf.State, **kwargs) -> bool:
-        """Terminate the rollout as soon as a candidate has been submitted."""
         return state.get("submission") is not None
 
 
@@ -111,13 +87,8 @@ def load_environment(
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     **kwargs: Any,
 ) -> vf.Environment:
-    """Build the Task 1 multi-turn stability environment.
+    vf.ensure_keys(["MP_API_KEY"])
 
-    Mirrors ``stability_single_turn.load_environment``'s CLI surface so
-    ``prime eval run`` and other verifiers entrypoints work unchanged. Adds
-    two budgets (``max_turns``, ``max_evaluations``) surfaced both in the
-    system prompt and in the rollout state.
-    """
     chgnet = build_chgnet()
     mace = build_mace()
     ref_db = build_ref_db()
@@ -173,46 +144,19 @@ def load_environment(
             max_turns=max_turns,
         )
 
-    # Native tool-call channel handles invocations; keep an XMLParser for the
-    # `<reasoning>` envelope only, used as a format-reward metric.
     parser = vf.XMLParser(fields=["reasoning"])
-
-    # Rubric order is load-bearing (spec §7.4):
-    #   1. submission_reward — bridges state.submission_structure /
-    #      best_evaluated into state.structure / state.valid / state.chgnet.
-    #   2. validity_reward — Task 0 hard gate.
-    #   3. stability_reward — Task 0 primary signal (consumes/sets state.chgnet).
-    #   4. novelty_reward / mace_consistency / group_uniqueness — Task 0.
-    #   5. efficiency_reward — multi-turn bonus.
-    rubric = vf.Rubric(
-        funcs=[
-            submission_reward,
-            validity_reward,
-            stability_reward,
-            novelty_reward,
-            mace_consistency,
-            group_uniqueness,
-            efficiency_reward,
-        ],
-        weights=[0.5, 1.0, 4.0, 0.5, 1.0, 0.3, 0.3],
-        parser=parser,
+    rubric = build_phase1_rubric(
+        chgnet=chgnet, mace=mace, ref_db=ref_db, parser=parser, multiturn=True
     )
-    rubric.add_class_object("chgnet", chgnet)
-    rubric.add_class_object("mace", mace)
-    rubric.add_class_object("ref_db", ref_db)
-    rubric.add_metric(parser.get_format_reward_func())
 
+    retrieve_tool = make_retrieve_tool(ref_db=ref_db)
     propose_tool = make_propose_tool()
+    substitute_tool = make_substitute_tool()
     evaluate_tool = make_evaluate_tool(
-        chgnet=chgnet, ref_db=ref_db, budget=max_evaluations
+        chgnet=chgnet, ref_db=ref_db, budget=max_evaluations, mace=mace
     )
-    lookup_tool = make_lookup_tool(ref_db=ref_db)
     submit_tool = make_submit_tool()
 
-    # Constructed with tools=[]; we then register each tool individually with
-    # args_to_skip=["state"] so the LLM-facing JSON schema doesn't advertise
-    # the hidden state argument. The StatefulToolEnv `update_tool_args`
-    # override above re-injects state at call time.
     env = StabilityMultiTurnEnv(
         max_evaluations=max_evaluations,
         dataset=_build_train_dataset,
@@ -224,6 +168,12 @@ def load_environment(
         max_turns=max_turns,
         **kwargs,
     )
-    for tool in (propose_tool, evaluate_tool, lookup_tool, submit_tool):
+    for tool in (
+        retrieve_tool,
+        propose_tool,
+        substitute_tool,
+        evaluate_tool,
+        submit_tool,
+    ):
         env.add_tool(tool, args_to_skip=["state"])
     return env

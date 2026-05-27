@@ -22,6 +22,17 @@ _SITE_LINE = re.compile(
 )
 
 
+def parse_declared_spacegroup(text: str) -> int | None:
+    """Return declared space group number from Wyckoff text header, or None."""
+    lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
+    if not lines:
+        return None
+    m0 = _SPACEGROUP_LINE.match(lines[0])
+    if not m0:
+        return None
+    return int(m0.group(1))
+
+
 def wyckoff_to_structure(text: str) -> Structure:
     """Inverse of structure_to_wyckoff_text. Raises ValueError on malformed input."""
     lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]

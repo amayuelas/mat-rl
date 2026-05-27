@@ -68,6 +68,7 @@ class _DummyRef:
 def test_load_environment_smoke(monkeypatch):
     import matrl.envs.stability_multi_turn as t1
 
+    monkeypatch.setenv("MP_API_KEY", "test-key")
     monkeypatch.delenv("MATRL_WBM_PARQUET", raising=False)
 
     def _tiny(**kwargs):
@@ -96,9 +97,10 @@ def test_load_environment_smoke(monkeypatch):
     assert env is not None
     tool_names = {t.__name__ for t in env.tools}
     assert tool_names == {
+        "retrieve_materials",
         "propose_structure",
+        "substitute_element",
         "evaluate_structure",
-        "lookup_similar",
         "submit",
     }
     # `state` must be stripped from every tool's LLM-facing schema.

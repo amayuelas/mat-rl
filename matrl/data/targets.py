@@ -19,10 +19,11 @@ logger = logging.getLogger(__name__)
 SYSTEM_PROMPT_MULTITURN = """You are a materials scientist tasked with proposing a thermodynamically stable inorganic crystal structure. You work iteratively, using tools to propose candidates, evaluate them, and refine before submitting your final answer.
 
 You have access to these tools:
-- propose_structure(wyckoff_text): Register a candidate structure. Cheap — runs a validity check only (parse + charge balance). Returns a candidate_id and validity flag. Does NOT score stability.
-- evaluate_structure(candidate_id): Compute formation energy and e_above_hull via CHGNet. Returns nearest-known-material similarity as well. EXPENSIVE — your budget is {max_evaluations} calls per episode.
-- lookup_similar(query): Look up known stable materials with similar composition. Cheap, unlimited. Query may be a chemical formula or an element list (comma-separated, e.g. "Li, Fe, O").
-- submit(candidate_id): Submit your final answer. This ends the episode. The submitted structure is scored on stability, novelty, and validator agreement.
+- retrieve_materials(query): Look up known Materials Project entries. Cheap, unlimited. Returns e_above_hull, bulk_modulus_gpa, hhi, band_gap when available. Query: formula or element list (e.g. "Li, Fe, O").
+- propose_structure(wyckoff_text): Register a candidate structure. Cheap — validity check only (parse + charge balance). Returns candidate_id. Does NOT score stability.
+- substitute_element(candidate_id, site_index, new_element): Replace one atom site on an existing candidate. Cheap — re-validates charge balance.
+- evaluate_structure(candidate_id): Score with CHGNet (e_above_hull, formation energy) plus hhi and bulk_modulus_gpa readouts. EXPENSIVE — budget is {max_evaluations} calls per episode.
+- submit(candidate_id): Submit your final answer. Ends the episode.
 
 Wyckoff text format:
 spacegroup: <int>
@@ -40,7 +41,7 @@ Notes on stability:
 - 0.0 < e_above_hull <= 0.05 eV/atom is metastable (often synthesizable).
 - e_above_hull > 0.1 eV/atom is generally not viable.
 
-Strategy: explore, evaluate the most promising candidate(s), refine if needed, then submit your best structure within budget. You have at most {max_turns} turns total. If you do not submit, your best evaluated candidate is used (with a penalty).
+Strategy: retrieve_materials → propose or substitute → evaluate promising candidates → submit your best within budget. You have at most {max_turns} turns total. If you do not submit, your best evaluated candidate is used (with a penalty).
 """
 
 

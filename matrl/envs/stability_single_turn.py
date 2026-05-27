@@ -17,13 +17,7 @@ from matrl.data.targets import (
 from matrl.evaluators.chgnet_wrapper import build_chgnet
 from matrl.evaluators.mace_wrapper import build_mace
 from matrl.evaluators.reference_db import build_ref_db
-from matrl.rubrics.stability import (
-    group_uniqueness,
-    mace_consistency,
-    novelty_reward,
-    stability_reward,
-    validity_reward,
-)
+from matrl.rubrics.builder import build_phase1_rubric
 
 
 def load_environment(
@@ -38,13 +32,12 @@ def load_environment(
     max_eval_rows: int | None = None,
     **kwargs: Any,
 ) -> vf.Environment:
+    vf.ensure_keys(["MP_API_KEY"])
+
     chgnet = build_chgnet()
     mace = build_mace()
     ref_db = build_ref_db()
 
-    # Pass train as a builder so verifiers defers the ~36k-CIF parse until
-    # something actually calls get_dataset() (i.e., SFT/RL). vf-eval only
-    # touches eval_dataset, so this skips minutes of init time on pure evals.
     def _build_train_dataset():
         return build_mp20_dataset(split=split, max_rows=max_train_rows)
 
@@ -82,22 +75,9 @@ def load_environment(
         eval_dataset = build_mp20_dataset(split=eval_split, max_rows=max_eval_rows)
 
     parser = vf.XMLParser(["reasoning", "structure"], answer_field="structure")
-
-    rubric = vf.Rubric(
-        funcs=[
-            validity_reward,
-            stability_reward,
-            novelty_reward,
-            mace_consistency,
-            group_uniqueness,
-        ],
-        weights=[1.0, 4.0, 0.5, 1.0, 0.3],
-        parser=parser,
+    rubric = build_phase1_rubric(
+        chgnet=chgnet, mace=mace, ref_db=ref_db, parser=parser, multiturn=False
     )
-    rubric.add_class_object("chgnet", chgnet)
-    rubric.add_class_object("mace", mace)
-    rubric.add_class_object("ref_db", ref_db)
-    rubric.add_metric(parser.get_format_reward_func())
 
     return vf.SingleTurnEnv(
         dataset=_build_train_dataset,
