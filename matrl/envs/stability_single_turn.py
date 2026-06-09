@@ -75,9 +75,7 @@ def load_environment(
         eval_dataset = build_mp20_dataset(split=eval_split, max_rows=max_eval_rows)
 
     parser = vf.XMLParser(["reasoning", "structure"], answer_field="structure")
-    rubric = build_phase1_rubric(
-        chgnet=chgnet, mace=mace, ref_db=ref_db, parser=parser, multiturn=False
-    )
+    rubric = build_phase1_rubric(chgnet=chgnet, mace=mace, ref_db=ref_db, parser=parser)
 
     return vf.SingleTurnEnv(
         dataset=_build_train_dataset,

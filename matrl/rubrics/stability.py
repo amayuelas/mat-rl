@@ -27,16 +27,52 @@ TAU_E_HULL = TAU_SHARP_EV_PER_ATOM
 # loosening to that if 0.5 turns out to over-penalize during RL.
 DELTA_MACE_EV_PER_ATOM = 0.5
 
+# Rubric v4: novelty-gated stability. RL v2 collapsed novelty (18/80 valid
+# eval rollouts rediscovered known MP structures, vs 2-3/80 for SFT / RL v1)
+# because the additive rubric let the policy buy stability_reward by
+# generating near-known compositions. Gating stability on novelty makes that
+# trade impossible: rediscoveries earn ~no stability payout.
+#
+# Calibration (per-rollout novelty on the 4 saved eval runs): the signal is
+# effectively binary — StructureMatcher gives novelty 0.1 (match to a known
+# MP entry) or 1.0 (no match) — so the sigmoid midpoint sits between the
+# modes. gate(0.1) ~= 0.011, gate(1.0) ~= 0.989. The soft slope (rather than
+# a step) keeps the gate well-behaved on the continuous exp(-rms) similarity
+# branch and on any future continuous novelty signal.
+NOVELTY_GATE_TAU = 0.55
+NOVELTY_GATE_SLOPE = 0.1
+
 # Re-export validity from dedicated module (includes space group check).
 from matrl.rubrics.validity import validity_reward  # noqa: E402,F401
 
 
+def _novelty_gate(state) -> float:
+    """Sigmoid gate in [0, 1] from the rollout's novelty score.
+
+    Open (1.0) when novelty has not been scored — standalone callers like
+    scripts/filter_sft_traces.py run stability without novelty and must keep
+    the ungated behavior.
+    """
+    nov = state.get("novelty")
+    if not nov:
+        return 1.0
+    try:
+        sim = float(nov.get("max_sim"))
+    except (TypeError, ValueError):
+        return 1.0
+    if sim != sim:  # NaN
+        return 1.0
+    novelty = max(0.0, min(1.0, 1.0 - sim))
+    return 1.0 / (1.0 + math.exp(-(novelty - NOVELTY_GATE_TAU) / NOVELTY_GATE_SLOPE))
+
+
 async def stability_reward(state, chgnet, **kwargs) -> float:
-    """Bounded transform of e_above_hull from CHGNet.
+    """Bounded transform of e_above_hull from CHGNet, gated on novelty.
 
     Hybrid sharp+soft: keeps the spec's near-hull peak while supplying a
     nonzero gradient at typical generated e_hull values so RL can climb
-    toward the hull from far away.
+    toward the hull from far away. The novelty gate requires
+    ``novelty_reward`` to run first (rubric order in builder.py).
     """
     if not state.get("valid"):
         return 0.0
@@ -48,7 +84,9 @@ async def stability_reward(state, chgnet, **kwargs) -> float:
     e_hull = max(e_hull, 0.0)
     sharp = math.exp(-e_hull / TAU_SHARP_EV_PER_ATOM)
     soft = 1.0 / (1.0 + e_hull / TAU_SOFT_EV_PER_ATOM)
-    return 0.5 * sharp + 0.5 * soft
+    gate = _novelty_gate(state)
+    state["stability_gate"] = gate
+    return (0.5 * sharp + 0.5 * soft) * gate
 
 
 async def novelty_reward(state, ref_db, **kwargs) -> float:

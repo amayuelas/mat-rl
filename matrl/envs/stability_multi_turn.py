@@ -145,9 +145,7 @@ def load_environment(
         )
 
     parser = vf.XMLParser(fields=["reasoning"])
-    rubric = build_phase1_rubric(
-        chgnet=chgnet, mace=mace, ref_db=ref_db, parser=parser, multiturn=True
-    )
+    rubric = build_phase1_rubric(chgnet=chgnet, mace=mace, ref_db=ref_db, parser=parser)
 
     retrieve_tool = make_retrieve_tool(ref_db=ref_db)
     propose_tool = make_propose_tool()

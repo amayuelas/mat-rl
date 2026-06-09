@@ -9,6 +9,7 @@ from pymatgen.core import Lattice, Structure
 
 from matrl.rubrics import stability as stab
 from matrl.rubrics.diversity import group_diversity_reward
+from matrl.rubrics.multiturn import efficiency_reward, submission_reward
 from matrl.wyckoff.parse import is_charge_balanced
 from matrl.wyckoff.serialize import structure_to_wyckoff_text
 
@@ -94,6 +95,101 @@ async def test_validity_and_stability_with_mocks():
     chg = Chg()
     r = await stab.stability_reward(state, chgnet=chg)
     assert r > 0.99
+
+
+# ---------------------------------------------------------------------------
+# Rubric v4: stability payout is gated on novelty (anti-rediscovery).
+# ---------------------------------------------------------------------------
+
+
+class _ChgOnHull:
+    async def score(self, structure):
+        return {"formation_energy": -1.0, "e_above_hull": 0.0, "valid": True}
+
+
+@pytest.mark.asyncio
+async def test_stability_gated_on_novelty():
+    # Rediscovery of a known MP entry (sim 0.9 -> novelty 0.1): gate ~closed.
+    s1 = {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.9}}
+    r1 = await stab.stability_reward(s1, chgnet=_ChgOnHull())
+    assert r1 < 0.02
+    assert 0.0 < s1["stability_gate"] < 0.02
+
+    # Novel structure (sim 0.0 -> novelty 1.0): gate ~open.
+    s2 = {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}}
+    r2 = await stab.stability_reward(s2, chgnet=_ChgOnHull())
+    assert r2 > 0.95
+
+
+@pytest.mark.asyncio
+async def test_stability_gate_open_without_novelty():
+    # Standalone use (e.g. filter_sft_traces.py scores stability before
+    # novelty): missing state["novelty"] must keep the ungated behavior.
+    s = {"valid": True, "structure": _na_cl()}
+    r = await stab.stability_reward(s, chgnet=_ChgOnHull())
+    assert r > 0.99
+    assert s["stability_gate"] == 1.0
+
+
+# ---------------------------------------------------------------------------
+# Unified rubric: single-turn branches of submission_reward / efficiency_reward.
+# ---------------------------------------------------------------------------
+
+
+class _ParseOK:
+    def parse_answer(self, completion):
+        return structure_to_wyckoff_text(_na_cl())
+
+
+class _ParseEmpty:
+    def parse_answer(self, completion):
+        return None
+
+
+class _ParseGarbage:
+    def parse_answer(self, completion):
+        return "not a wyckoff text"
+
+
+_COMPLETION = [{"role": "assistant", "content": "<structure>x</structure>"}]
+
+
+@pytest.mark.asyncio
+async def test_submission_reward_single_turn_parseable():
+    state: dict[str, Any] = {}
+    r = await submission_reward(state, parser=_ParseOK(), completion=_COMPLETION)
+    assert r == 1.0
+    assert state.get("submitted") is True
+    # Structure population is left to validity_reward (full checks live there).
+    assert "structure" not in state
+
+
+@pytest.mark.asyncio
+async def test_submission_reward_single_turn_unparseable():
+    for parser in (_ParseEmpty(), _ParseGarbage()):
+        state: dict[str, Any] = {}
+        r = await submission_reward(state, parser=parser, completion=_COMPLETION)
+        assert r == -0.5
+        assert "submitted" not in state
+
+
+@pytest.mark.asyncio
+async def test_efficiency_reward_single_turn():
+    # Viable one-shot answer, no evaluation budget: full bonus.
+    s1 = {"submitted": True, "chgnet": {"e_above_hull": 0.02}}
+    assert await efficiency_reward(s1) == 1.0
+
+    # Unviable (>0.1): no bonus.
+    s2 = {"submitted": True, "chgnet": {"e_above_hull": 0.5}}
+    assert await efficiency_reward(s2) == 0.0
+
+    # Not submitted (unparseable completion): no bonus.
+    s3 = {"chgnet": {"e_above_hull": 0.02}}
+    assert await efficiency_reward(s3) == 0.0
+
+    # Submitted but CHGNet never scored (invalid structure): no bonus.
+    s4 = {"submitted": True}
+    assert await efficiency_reward(s4) == 0.0
 
 
 @pytest.mark.asyncio
