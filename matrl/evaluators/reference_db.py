@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 
 
 # Entry payload stored in the formula/chemsys caches:
-#   (mp_id, structure, e_above_hull_or_None, spacegroup_number_or_None)
-_RefEntry = tuple[str | None, Any, float | None, int | None]
+#   (mp_id, structure, e_above_hull, spacegroup_number, bulk_modulus_gpa, band_gap)
+_RefEntry = tuple[str | None, Any, float | None, int | None, float | None, float | None]
 
 
 class ReferenceDB:
@@ -35,13 +35,15 @@ class ReferenceDB:
         self._async_lock = asyncio.Lock()
 
     @staticmethod
-    def _entry_metadata(e: Any) -> tuple[str | None, float | None, int | None]:
-        """Best-effort (mp_id, e_above_hull, spacegroup_number) from an MP entry."""
+    def _entry_metadata(e: Any) -> tuple[str | None, float | None, int | None, float | None, float | None]:
+        """Best-effort metadata from an MP entry."""
         data = getattr(e, "data", {}) or {}
         mp_id = data.get("material_id") if isinstance(data, dict) else None
         if mp_id is None:
             mp_id = getattr(e, "entry_id", None)
         e_hull = None
+        bulk_k = None
+        band_gap = None
         if isinstance(data, dict):
             for key in ("e_above_hull", "energy_above_hull"):
                 if data.get(key) is not None:
@@ -50,12 +52,30 @@ class ReferenceDB:
                         break
                     except (TypeError, ValueError):
                         pass
+            for key in ("bulk_modulus_vrh", "bulk_modulus", "k_vrh"):
+                if data.get(key) is not None:
+                    try:
+                        bulk_k = float(data[key])
+                        break
+                    except (TypeError, ValueError):
+                        pass
+            if data.get("band_gap") is not None:
+                try:
+                    band_gap = float(data["band_gap"])
+                except (TypeError, ValueError):
+                    pass
         spg = None
         try:
             spg = int(e.structure.get_space_group_info()[1])
         except Exception:
             pass
-        return (str(mp_id) if mp_id is not None else None, e_hull, spg)
+        return (
+            str(mp_id) if mp_id is not None else None,
+            e_hull,
+            spg,
+            bulk_k,
+            band_gap,
+        )
 
     def _fetch_mp_ids(self, formula: str) -> list[_RefEntry]:
         if formula in self._by_formula:
@@ -75,8 +95,8 @@ class ReferenceDB:
                 for e in ents:
                     if e.composition.reduced_formula != formula:
                         continue
-                    sid, e_hull, spg = self._entry_metadata(e)
-                    rows.append((sid, e.structure, e_hull, spg))
+                    sid, e_hull, spg, bulk_k, band_gap = self._entry_metadata(e)
+                    rows.append((sid, e.structure, e_hull, spg, bulk_k, band_gap))
         except Exception as ex:
             logger.warning("ReferenceDB MP fetch failed for %s: %s", formula, ex)
         self._by_formula[formula] = rows
@@ -103,8 +123,8 @@ class ReferenceDB:
             with MPRester(api_key=api_key) as m:
                 ents = m.get_entries_in_chemsys(list(key), compatible_only=True)
                 for e in ents:
-                    sid, e_hull, spg = self._entry_metadata(e)
-                    rows.append((sid, e.structure, e_hull, spg))
+                    sid, e_hull, spg, bulk_k, band_gap = self._entry_metadata(e)
+                    rows.append((sid, e.structure, e_hull, spg, bulk_k, band_gap))
         except Exception as ex:
             logger.warning("ReferenceDB MP chemsys fetch failed for %s: %s", key, ex)
         # Stable sort by e_above_hull ascending; None last.
@@ -121,7 +141,7 @@ class ReferenceDB:
                 refs = self._fetch_mp_ids(formula)
                 best_sim = 0.0
                 nearest: str | None = None
-                for sid, ref, _e_hull, _spg in refs:
+                for sid, ref, _e_hull, _spg, _bulk, _bg in refs:
                     if ref is None:
                         continue
                     try:
@@ -159,7 +179,8 @@ class ReferenceDB:
         returns exact-composition matches; chemsys mode returns entries whose
         composition is a subset of the queried elements, sorted by
         ``e_above_hull`` ascending. Both modes return dicts with the same
-        shape: ``{mp_id, formula, e_above_hull, spacegroup_number, structure}``.
+        shape: ``{mp_id, formula, e_above_hull, spacegroup_number, bulk_modulus_gpa,
+        band_gap, structure}``.
         """
         async with self._async_lock:
 
@@ -170,7 +191,7 @@ class ReferenceDB:
                 else:
                     refs = self._fetch_mp_ids(parsed)  # type: ignore[arg-type]
                 out: list[dict[str, Any]] = []
-                for sid, struct, e_hull, spg in refs:
+                for sid, struct, e_hull, spg, bulk_k, band_gap in refs:
                     if struct is None:
                         continue
                     try:
@@ -183,6 +204,8 @@ class ReferenceDB:
                             "formula": formula,
                             "e_above_hull": e_hull,
                             "spacegroup_number": spg,
+                            "bulk_modulus_gpa": bulk_k,
+                            "band_gap": band_gap,
                             "structure": struct,
                         }
                     )

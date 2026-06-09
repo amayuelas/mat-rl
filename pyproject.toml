@@ -33,7 +33,7 @@ dev = [
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
-packages = ["matrl"]
+packages = ["matrl", "matrl_multiturn"]
 
 [tool.verifiers.eval]
 num_examples = 20

@@ -17,7 +17,7 @@
 trainer_gpu_ids = [0, 1, 2, 3]
 inference_gpu_ids = [4, 5, 6, 7]
 
-max_steps = 100
+max_steps = 200
 seq_len = 2048
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/v2"
@@ -29,7 +29,7 @@ offline = true
 
 [ckpt]
 interval = 25
-keep_last = 4
+keep_last = 8
 
 [model]
 name = "/share/edc/home/aamayuelasfernandez/prime-rl/outputs/weights/step_135"

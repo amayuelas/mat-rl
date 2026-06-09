@@ -16,7 +16,9 @@ across the rollouts unless flagged as `pass^k`.
 
 All rows use the identical eval protocol so they're directly comparable:
 
-- **Env**: `matrl` (`load_environment` from `matrl.envs.stability_single_turn`)
+- **Env**: `matrl` (single-turn) or `matrl-multiturn` (5-tool agent)
+- **Rubric (phase 1)**: validity + stability (primary) + novelty + group_diversity + mace; bulk_modulus + hhi computed at weight 0
+- **Offline S.U.N.**: `python scripts/aggregate_sun_metrics.py <results.jsonl>`
 - **Eval dataset**: `mp20:val` (via `nimashoghi/mp20`), built with
   `max_eval_rows=500` (shuffles 500 rows, takes the first `n` after
   vf-eval's own deterministic shuffle).
@@ -53,7 +55,9 @@ All rows use the identical eval protocol so they're directly comparable:
 | `stability` | `exp(-max(e_hull, 0) / TAU_E_HULL)` from CHGNet against the MP hull. Range [0, 1]. |
 | `novelty` | `1 − max_similarity` vs MP entries with the same chemsys (pymatgen StructureMatcher). |
 | `mace` | 0 if CHGNet and MACE agree within `DELTA_MACE_EV_PER_ATOM`, else `-1.0`. Average is between [-1, 0]. |
-| `uniq` | Group-level: 0.2 if the structure key (formula, sg) is unique within its 4-rollout group, else 0. |
+| `uniq` | Group-level: 0.5 if structurally unique within rollouts_per_example group (StructureMatcher), else 0. Legacy rows used 0.2 for `(formula, sg)` key. |
+| `sun_rate` | Optional: PLaID-aligned S.U.N. rate from `scripts/aggregate_sun_metrics.py` |
+| `hhi` / `bulk_modulus` | Informational property readouts (phase 1); rubric weight 0 until phase 2 |
 | `pass@k` | Per-prompt: ≥1 of the first `k` rollouts had `validity=1`. |
 | `pass^k` | Per-prompt: **all** `k` rollouts had `validity=1`. |
 | `trunc` | Fraction of rollouts truncated at `max_tokens`. |
