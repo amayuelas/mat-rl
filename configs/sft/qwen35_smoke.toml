@@ -1,0 +1,31 @@
+# GPU smoke for the upgraded prime-rl stack: a few SFT steps on Qwen3.5-4B.
+# Goal is stack validation (qwen3_5 arch loads, trains, checkpoints), not a
+# real cold start — uses the v1 dataset for convenience.
+#
+# Launch (from the upgrade worktree, with the isolated newer uv):
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=0 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync sft \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/sft/qwen35_smoke.toml
+
+max_steps = 5
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/smoke/qwen35-sft"
+
+[model]
+name = "Qwen/Qwen3.5-4B"
+attn = "sdpa"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 1024
+
+[model.ac]
+freq = 1
+
+[data]
+name = "amayuelas/matrl-sft-v1"
+seq_len = 1024
+batch_size = 8
+
+[optim]
+lr = 2e-5
