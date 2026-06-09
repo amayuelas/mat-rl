@@ -68,10 +68,15 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
         return state.get("submission") is not None
 
 
-def _format_multiturn_system_prompt(max_turns: int, max_evaluations: int) -> str:
-    return SYSTEM_PROMPT_MULTITURN.format(
+def _format_multiturn_system_prompt(
+    max_turns: int, max_evaluations: int, suffix: str | None = None
+) -> str:
+    prompt = SYSTEM_PROMPT_MULTITURN.format(
         max_evaluations=max_evaluations, max_turns=max_turns
     )
+    if suffix:
+        prompt = f"{prompt.rstrip()}\n\n{suffix.strip()}\n"
+    return prompt
 
 
 def load_environment(
@@ -86,6 +91,7 @@ def load_environment(
     max_eval_rows: int | None = None,
     max_turns: int = DEFAULT_MAX_TURNS,
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
+    system_prompt_suffix: str | None = None,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
@@ -163,7 +169,9 @@ def load_environment(
         eval_dataset=eval_dataset,
         rubric=rubric,
         parser=parser,
-        system_prompt=_format_multiturn_system_prompt(max_turns, max_evaluations),
+        system_prompt=_format_multiturn_system_prompt(
+            max_turns, max_evaluations, suffix=system_prompt_suffix
+        ),
         tools=[],
         max_turns=max_turns,
         **kwargs,

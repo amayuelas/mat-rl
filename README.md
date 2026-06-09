@@ -134,14 +134,24 @@ The filtered JSONL is ready for HF TRL `SFTTrainer` etc. (rows are
 `{"messages": [...], "metadata": {...}}`). Cost of Stage 1 with
 `gpt-5.4-mini` on 500 prompts is roughly **$0.50–1**.
 
-### Multi-turn tool-trace SFT (synthetic)
+### Multi-turn tool-trace SFT (teacher rollouts)
+
+Real teacher trajectories through the multi-turn env (native tool calls, real
+CHGNet/MP tool results), rejection-sampled on rubric metrics:
 
 ```bash
-python scripts/distill_multiturn_sft_traces.py --num-prompts 200 \\
-  --output data/sft/multiturn_raw_traces.jsonl
-```
+# Stage 1: roll the teacher over mp20:train prompts. The system_prompt_suffix
+# nudge raises the explicit-submit rate (the canonical prompt is restored in
+# the converted rows, so the nudge never leaks into training data).
+vf-eval matrl-multiturn -p openai -m gpt-5.4 -n 300 -r 2 --max-tokens 4096 \
+  --save-results --output-dir runs/distill-mt-gpt54 --disable-tui \
+  -a '{"eval_split": "train", "system_prompt_suffix": "IMPORTANT: You MUST end the episode by calling submit ..."}'
 
-Then filter with `scripts/filter_sft_traces.py` (same rubric gate as single-turn).
+# Stage 2: filter (explicit submit + validity + stability scored + novel) and
+# convert to SFT chat-messages format.
+python scripts/convert_rollouts_to_sft.py runs/distill-mt-gpt54/evals/*/*/results.jsonl \
+  --output data/sft/multiturn_traces_gpt54.jsonl
+```
 
 ## Tests
 
