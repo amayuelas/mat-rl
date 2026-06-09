@@ -12,6 +12,12 @@ max_steps = 5
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/smoke/qwen35-sft"
 
+# Qwen3.5's chat template raises on partial conversations ("No user query
+# found"), which breaks the fallback incremental tokenize-and-mask path —
+# use the model-specific renderer instead.
+[renderer]
+name = "qwen3.5"
+
 [model]
 name = "Qwen/Qwen3.5-4B"
 attn = "sdpa"

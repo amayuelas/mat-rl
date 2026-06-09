@@ -23,6 +23,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 from pathlib import Path
 
@@ -37,7 +38,70 @@ def _canonical_system(max_turns: int, max_evaluations: int) -> str:
     )
 
 
-def convert(rec: dict, system: str) -> dict:
+def _best_eval_cut(completion: list[dict]) -> tuple[int, str] | None:
+    """Find where to cut a non-submitting trace for the submit appendix.
+
+    Returns (index_after_best_eval_tool_result, best_candidate_id), or None
+    if no successful evaluate_structure result exists. "Best" follows the
+    env's own best_evaluated rule: lowest e_above_hull.
+    """
+    best: tuple[float, int, str] | None = None  # (e_hull, msg_index, cand_id)
+    for i, m in enumerate(completion):
+        if m.get("role") != "tool":
+            continue
+        # Tool results are serialized as Python reprs (None/True, single
+        # quotes), not JSON; fall back accordingly.
+        raw = m.get("content") or ""
+        try:
+            payload = json.loads(raw)
+        except (TypeError, ValueError):
+            try:
+                payload = ast.literal_eval(raw)
+            except (TypeError, ValueError, SyntaxError):
+                continue
+        if not isinstance(payload, dict) or "e_above_hull" not in payload:
+            continue
+        cand = payload.get("candidate_id")
+        e_hull = payload.get("e_above_hull")
+        if cand is None or not isinstance(e_hull, (int, float)) or e_hull != e_hull:
+            continue
+        if best is None or e_hull < best[0]:
+            best = (float(e_hull), i, str(cand))
+    if best is None:
+        return None
+    return best[1] + 1, best[2]
+
+
+def _submit_appendix(cand_id: str) -> list[dict]:
+    """Assistant submit turn + tool result, matching the env's real formats."""
+    call_id = f"call_sft_submit_{cand_id}"
+    return [
+        {
+            "role": "assistant",
+            "content": (
+                "<reasoning>\nThis is my best evaluated candidate; submitting it "
+                "as the final answer within the turn budget.\n</reasoning>"
+            ),
+            "tool_calls": [
+                json.dumps(
+                    {
+                        "id": call_id,
+                        "name": "submit",
+                        "arguments": json.dumps({"candidate_id": cand_id}),
+                    }
+                )
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": call_id,
+            # Match the env's Python-repr serialization of tool results.
+            "content": str({"submitted": True, "candidate_id": cand_id, "reason": None}),
+        },
+    ]
+
+
+def convert(rec: dict, system: str, append_submit: bool = False) -> dict | None:
     messages = []
     for m in rec["prompt"]:
         if m.get("role") == "system":
@@ -46,14 +110,25 @@ def convert(rec: dict, system: str) -> dict:
             messages.append(m)
     if not any(m.get("role") == "system" for m in messages):
         messages.insert(0, {"role": "system", "content": system})
-    messages.extend(rec["completion"])
+
+    completion = list(rec["completion"])
+    trace_type = "multiturn_teacher"
+    if append_submit:
+        cut = _best_eval_cut(completion)
+        if cut is None:
+            return None
+        cut_idx, cand_id = cut
+        completion = completion[:cut_idx] + _submit_appendix(cand_id)
+        trace_type = "multiturn_teacher_submit_appendix"
+
+    messages.extend(completion)
     return {
         "messages": messages,
         "metadata": {
             "example_id": rec.get("example_id"),
             "info": rec.get("info"),
             "metrics": rec.get("metrics"),
-            "trace_type": "multiturn_teacher",
+            "trace_type": trace_type,
         },
     }
 
@@ -69,12 +144,22 @@ def main() -> None:
         action="store_true",
         help="Also keep fallback-scored traces (no explicit submit).",
     )
+    ap.add_argument(
+        "--append-submit",
+        action="store_true",
+        help=(
+            "For quality-passing traces that ran out of turns without "
+            "submitting: truncate after the best candidate's evaluation and "
+            "append a synthetic submit turn (the one missing behavior)."
+        ),
+    )
     ap.add_argument("--min-stability", type=float, default=1e-9)
     ap.add_argument("--min-novelty", type=float, default=0.5)
     args = ap.parse_args()
 
     system = _canonical_system(args.max_turns, args.max_evaluations)
-    kept, dropped = 0, {"submit": 0, "validity": 0, "stability": 0, "novelty": 0}
+    kept, appended = 0, 0
+    dropped = {"submit": 0, "validity": 0, "stability": 0, "novelty": 0, "no_eval": 0}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w") as out:
         for path in args.results:
@@ -83,9 +168,6 @@ def main() -> None:
                     continue
                 rec = json.loads(line)
                 m = rec.get("metrics", {})
-                if not args.no_require_submit and m.get("submission_reward") != 1.0:
-                    dropped["submit"] += 1
-                    continue
                 if m.get("validity_reward") != 1.0:
                     dropped["validity"] += 1
                     continue
@@ -95,11 +177,25 @@ def main() -> None:
                 if not (m.get("novelty_reward", 0.0) >= args.min_novelty):
                     dropped["novelty"] += 1
                     continue
-                out.write(json.dumps(convert(rec, system), ensure_ascii=False) + "\n")
+                submitted = m.get("submission_reward") == 1.0
+                if submitted:
+                    row = convert(rec, system)
+                elif args.append_submit:
+                    row = convert(rec, system, append_submit=True)
+                    if row is None:
+                        dropped["no_eval"] += 1
+                        continue
+                    appended += 1
+                elif args.no_require_submit:
+                    row = convert(rec, system)
+                else:
+                    dropped["submit"] += 1
+                    continue
+                out.write(json.dumps(row, ensure_ascii=False) + "\n")
                 kept += 1
 
     total = kept + sum(dropped.values())
-    print(f"kept {kept}/{total} traces -> {args.output}")
+    print(f"kept {kept}/{total} traces -> {args.output} ({appended} with submit appendix)")
     print(f"dropped: {dropped}")
 
 
