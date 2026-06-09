@@ -81,7 +81,7 @@ After `pip install -e .`, two environments are available:
 | Env id | Module | Action |
 |--------|--------|--------|
 | `matrl` | [`matrl/envs/stability_single_turn.py`](matrl/envs/stability_single_turn.py) | Single XML response (`<reasoning>` + `<structure>`) |
-| `matrl-multiturn` | [`matrl/envs/stability_multi_turn.py`](matrl/envs/stability_multi_turn.py) | 5 tools: retrieve / propose / substitute / evaluate / submit |
+| `matrl-multiturn` | [`matrl/envs/stability_multi_turn.py`](matrl/envs/stability_multi_turn.py) | 6 tools: retrieve / propose / substitute / check_novelty / evaluate / submit |
 
 Evaluation:
 

@@ -14,6 +14,7 @@ from datasets import Dataset
 from pymatgen.core import Lattice, Structure
 
 from matrl.rubrics.multiturn import efficiency_reward, submission_reward
+from matrl.tools.check_novelty import make_check_novelty_tool
 from matrl.tools.evaluate import make_evaluate_tool
 from matrl.tools.propose import make_propose_tool
 from matrl.tools.submit import make_submit_tool
@@ -100,6 +101,7 @@ def test_load_environment_smoke(monkeypatch):
         "retrieve_materials",
         "propose_structure",
         "substitute_element",
+        "check_novelty",
         "evaluate_structure",
         "submit",
     }
@@ -304,6 +306,56 @@ async def test_efficiency_reward_gates_on_stability():
     # NaN e_above_hull is treated as unviable.
     s4 = {**base, "chgnet": {"e_above_hull": float("nan")}}
     assert await efficiency_reward(s4) == 0.0
+
+
+# ---------------------------------------------------------------------------
+# check_novelty: cheap screen, no budget consumption, flags known matches.
+# ---------------------------------------------------------------------------
+
+
+class _RefKnown:
+    """Ref DB that matches everything to a known MP entry."""
+
+    async def max_similarity(self, structure: Any) -> tuple[float, str | None]:
+        return 0.9, "mp-22862"
+
+
+@pytest.mark.asyncio
+async def test_check_novelty_does_not_burn_budget():
+    propose = make_propose_tool()
+    check = make_check_novelty_tool(ref_db=_RefKnown())
+    state: dict[str, Any] = {
+        "candidates": {},
+        "evaluations": {},
+        "evaluations_used": 0,
+        "evaluation_budget": 2,
+        "best_evaluated": None,
+    }
+    r = await propose(structure_to_wyckoff_text(_na_cl()), state=state)
+    out = await check(r["candidate_id"], state=state)
+    assert out["max_similarity_to_known"] == 0.9
+    assert out["nearest_known"] == "mp-22862"
+    assert out["novel"] is False
+    assert state["evaluations_used"] == 0
+
+
+@pytest.mark.asyncio
+async def test_check_novelty_novel_and_error_paths():
+    propose = make_propose_tool()
+    check = make_check_novelty_tool(ref_db=_DummyRef())  # sim 0.0 -> novel
+    state: dict[str, Any] = {"candidates": {}}
+
+    out = await check("c999", state=state)
+    assert "error" in out  # unknown candidate
+
+    bad = await propose("garbage", state=state)
+    out = await check(bad["candidate_id"], state=state)
+    assert "error" in out  # invalid candidate
+
+    good = await propose(structure_to_wyckoff_text(_na_cl()), state=state)
+    out = await check(good["candidate_id"], state=state)
+    assert out["novel"] is True
+    assert out["max_similarity_to_known"] == 0.0
 
 
 # ---------------------------------------------------------------------------

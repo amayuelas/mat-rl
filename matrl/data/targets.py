@@ -22,6 +22,7 @@ You have access to these tools:
 - retrieve_materials(query): Look up known Materials Project entries. Cheap, unlimited. Returns e_above_hull, bulk_modulus_gpa, hhi, band_gap when available. Query: formula or element list (e.g. "Li, Fe, O").
 - propose_structure(wyckoff_text): Register a candidate structure. Cheap — validity check only (parse + charge balance). Returns candidate_id. Does NOT score stability.
 - substitute_element(candidate_id, site_index, new_element): Replace one atom site on an existing candidate. Cheap — re-validates charge balance.
+- check_novelty(candidate_id): Check similarity to known Materials Project entries. Cheap, unlimited. A candidate that matches a known structure (novel=false) earns almost no stability reward — screen BEFORE spending evaluations.
 - evaluate_structure(candidate_id): Score with CHGNet (e_above_hull, formation energy) plus hhi and bulk_modulus_gpa readouts. EXPENSIVE — budget is {max_evaluations} calls per episode.
 - submit(candidate_id): Submit your final answer. Ends the episode.
 
@@ -41,7 +42,7 @@ Notes on stability:
 - 0.0 < e_above_hull <= 0.05 eV/atom is metastable (often synthesizable).
 - e_above_hull > 0.1 eV/atom is generally not viable.
 
-Strategy: retrieve_materials → propose or substitute → evaluate promising candidates → submit your best within budget. You have at most {max_turns} turns total. If you do not submit, your best evaluated candidate is used (with a penalty).
+Strategy: retrieve_materials → propose or substitute → check_novelty → evaluate promising novel candidates → submit your best within budget. You have at most {max_turns} turns total. If you do not submit, your best evaluated candidate is used (with a penalty).
 """
 
 

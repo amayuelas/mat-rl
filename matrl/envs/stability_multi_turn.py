@@ -23,6 +23,7 @@ from matrl.evaluators.mace_wrapper import build_mace
 from matrl.evaluators.reference_db import build_ref_db
 from matrl.rubrics.builder import build_phase1_rubric
 from matrl.tools import (
+    make_check_novelty_tool,
     make_evaluate_tool,
     make_propose_tool,
     make_retrieve_tool,
@@ -150,6 +151,7 @@ def load_environment(
     retrieve_tool = make_retrieve_tool(ref_db=ref_db)
     propose_tool = make_propose_tool()
     substitute_tool = make_substitute_tool()
+    check_novelty_tool = make_check_novelty_tool(ref_db=ref_db)
     evaluate_tool = make_evaluate_tool(
         chgnet=chgnet, ref_db=ref_db, budget=max_evaluations, mace=mace
     )
@@ -170,6 +172,7 @@ def load_environment(
         retrieve_tool,
         propose_tool,
         substitute_tool,
+        check_novelty_tool,
         evaluate_tool,
         submit_tool,
     ):
