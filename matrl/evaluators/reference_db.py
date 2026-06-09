@@ -87,16 +87,15 @@ class ReferenceDB:
         rows: list[_RefEntry] = []
         try:
             from pymatgen.core import Composition
-            from pymatgen.ext.matproj import MPRester
+
+            from matrl.evaluators.mp_client import fetch_entries_in_chemsys
 
             els = [str(el) for el in Composition(formula).elements]
-            with MPRester(api_key=api_key) as m:
-                ents = m.get_entries_in_chemsys(els, compatible_only=True)
-                for e in ents:
-                    if e.composition.reduced_formula != formula:
-                        continue
-                    sid, e_hull, spg, bulk_k, band_gap = self._entry_metadata(e)
-                    rows.append((sid, e.structure, e_hull, spg, bulk_k, band_gap))
+            for e in fetch_entries_in_chemsys(els):
+                if e.composition.reduced_formula != formula:
+                    continue
+                sid, e_hull, spg, bulk_k, band_gap = self._entry_metadata(e)
+                rows.append((sid, e.structure, e_hull, spg, bulk_k, band_gap))
         except Exception as ex:
             logger.warning("ReferenceDB MP fetch failed for %s: %s", formula, ex)
         self._by_formula[formula] = rows
@@ -118,13 +117,11 @@ class ReferenceDB:
             return []
         rows: list[_RefEntry] = []
         try:
-            from pymatgen.ext.matproj import MPRester
+            from matrl.evaluators.mp_client import fetch_entries_in_chemsys
 
-            with MPRester(api_key=api_key) as m:
-                ents = m.get_entries_in_chemsys(list(key), compatible_only=True)
-                for e in ents:
-                    sid, e_hull, spg, bulk_k, band_gap = self._entry_metadata(e)
-                    rows.append((sid, e.structure, e_hull, spg, bulk_k, band_gap))
+            for e in fetch_entries_in_chemsys(list(key)):
+                sid, e_hull, spg, bulk_k, band_gap = self._entry_metadata(e)
+                rows.append((sid, e.structure, e_hull, spg, bulk_k, band_gap))
         except Exception as ex:
             logger.warning("ReferenceDB MP chemsys fetch failed for %s: %s", key, ex)
         # Stable sort by e_above_hull ascending; None last.

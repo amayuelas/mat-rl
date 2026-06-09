@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 from typing import TYPE_CHECKING, Any
 
 from pymatgen.analysis.phase_diagram import PhaseDiagram
@@ -29,22 +28,11 @@ class MPConvexHullCache:
         key = self._els_key(structure)
         if key in self._entries:
             return self._entries[key]
-        api_key = os.environ.get("MP_API_KEY")
-        if not api_key:
-            logger.warning("MP_API_KEY unset; thermodynamic references unavailable")
-            self._entries[key] = []
-            return []
-        try:
-            from pymatgen.ext.matproj import MPRester
+        from matrl.evaluators.mp_client import fetch_entries_in_chemsys
 
-            with MPRester(api_key=api_key) as m:
-                ents = m.get_entries_in_chemsys(
-                    [str(el) for el in structure.composition.elements],
-                    compatible_only=True,
-                )
-        except Exception as e:
-            logger.warning("MPRester failed: %s", e)
-            ents = []
+        ents = fetch_entries_in_chemsys(
+            [str(el) for el in structure.composition.elements]
+        )
         self._entries[key] = ents
         return ents
 
