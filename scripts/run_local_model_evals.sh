@@ -31,6 +31,12 @@ echo "server up"
 cd "$ROOT" && source .venv/bin/activate
 WBM='{"wbm_parquet": "data/wbm/wbm-initial-structures.parquet"}'
 COMMON=(-m eval-model -b "http://localhost:$PORT/v1" -k DUMMY_KEY -n 20 -r 4 --max-tokens 4096 --save-results --disable-tui)
+# Optional vf-eval sampling args, e.g. disabling Qwen3.5 thinking so the
+# token budget measures the task, not reasoning-length management:
+#   SAMPLING_ARGS='{"extra_body": {"chat_template_kwargs": {"enable_thinking": false}}}'
+if [ -n "${SAMPLING_ARGS:-}" ]; then
+  COMMON+=(--sampling-args "$SAMPLING_ARGS")
+fi
 
 vf-eval matrl            "${COMMON[@]}" --output-dir "runs/$OUT/st_id"             > "runs/$OUT/st_id.log" 2>&1
 vf-eval matrl            "${COMMON[@]}" --output-dir "runs/$OUT/st_ood" -a "$WBM"  > "runs/$OUT/st_ood.log" 2>&1
