@@ -34,6 +34,10 @@ name = "qwen3.5"
 
 [trainer.model]
 fused_lm_head_token_chunk_size = 2048
+# At seq 8192 the trainer needs ~38GB+/GPU with on-GPU AdamW — over the 40GB
+# cards. Param/optimizer streaming costs trainer step time only, which hides
+# behind the rollout-dominated (~6 min) multi-turn step.
+fsdp_cpu_offload = true
 
 [ckpt]
 interval = 25
