@@ -9,6 +9,12 @@ UV=/share/edc/home/aamayuelasfernandez/.uv-latest/uv
 export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
 export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# Rubric scoring gets its own GPU: deployment uses 4 train + 3 infer = 7
+# GPUs, leaving the last visible device free for CHGNet/MACE (cohabiting
+# with a vLLM replica suffocated MACE with cusolver errors and eventually
+# segfaulted an API server).
+export MACE_DEVICE=cuda:7
+export CHGNET_DEVICE=cuda:7
 
 gpus_busy() {
   nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits \

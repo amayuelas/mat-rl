@@ -16,7 +16,7 @@ output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_st_v4"
 
 [deployment]
 num_train_gpus = 4
-num_infer_gpus = 4
+num_infer_gpus = 3
 
 [model]
 name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_v2/weights/step_270"
@@ -47,7 +47,7 @@ name = "qwen35-st-v4"
 offline = true
 
 [ckpt]
-interval = 50
+interval = 25
 
 [orchestrator]
 batch_size = 64
