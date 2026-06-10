@@ -1,0 +1,63 @@
+# RL v4, single-turn: Qwen3.5-4B SFT cold start + GRPO on matrl (rubric v4:
+# novelty-gated stability). Mirrors the old rl/v2 design (bs=64, r=8, lr=1e-6,
+# 200 steps) on the upgraded stack.
+#
+# LAUNCH ONLY ON FULLY FREE GPUS (project decision: no degraded RL; a host
+# daemon intermittently squats ~16GB/GPU — wait for it to exit):
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_st_v4.toml
+
+max_steps = 200
+seq_len = 2048
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_st_v4"
+
+[deployment]
+num_train_gpus = 4
+num_infer_gpus = 4
+
+[model]
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_v2/weights/step_270"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 8192
+
+# The SFT checkpoint is template-identical to Qwen3.5 (its chat template is
+# copied verbatim into the checkpoint dir).
+[orchestrator.renderer]
+name = "qwen3.5"
+
+[trainer.model]
+# Full logits over Qwen3.5's 248k vocab dominate trainer memory.
+fused_lm_head_token_chunk_size = 2048
+
+[trainer.wandb]
+project = "matrl-rl"
+name = "qwen35-st-v4"
+offline = true
+
+[orchestrator.wandb]
+project = "matrl-rl"
+name = "qwen35-st-v4"
+offline = true
+
+[ckpt]
+interval = 50
+
+[orchestrator]
+batch_size = 64
+rollouts_per_example = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.0
+
+[[orchestrator.train.env]]
+id = "matrl"
+name = "matrl-stability"
+args = { max_eval_rows = 500 }
