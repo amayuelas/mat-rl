@@ -22,7 +22,7 @@ num_infer_gpus = 4
 name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_v2/weights/step_270"
 
 [inference]
-gpu_memory_utilization = 0.85
+gpu_memory_utilization = 0.65
 
 [inference.model]
 max_model_len = 8192
