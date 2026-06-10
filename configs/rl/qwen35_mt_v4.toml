@@ -8,9 +8,9 @@
 #     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_v4.toml
 
 max_steps = 100
-# Multi-turn trajectories accumulate tool results: observed up to ~27k input
-# tokens per rollout at max_turns=8. Trainer must fit the full rendering.
-seq_len = 24576
+# Full rendered trajectories from the SFT student max at ~6k tokens (the
+# ~27k figure was cumulative per-turn input, not conversation length).
+seq_len = 8192
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_v4"
 
