@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from typing import TYPE_CHECKING, Any
 
 from matrl.evaluators.mp_convex_hull import MPConvexHullCache, global_hull_cache
@@ -49,7 +50,11 @@ class CHGNetEvaluator:
     def __init__(self, hull_cache: MPConvexHullCache | None = None) -> None:
         from chgnet.model.model import CHGNet
 
-        self._model = CHGNet.load()
+        # Mirror MACE_DEVICE: lets orchestrator-side scoring run on CPU so it
+        # never competes with trainer/inference GPUs (CHGNet.load defaults to
+        # cuda when available).
+        device = os.environ.get("CHGNET_DEVICE")
+        self._model = CHGNet.load(use_device=device) if device else CHGNet.load()
         self._hull = hull_cache or global_hull_cache()
         self._async_lock = asyncio.Lock()
 

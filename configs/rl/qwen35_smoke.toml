@@ -21,6 +21,29 @@ num_infer_gpus = 1
 [model]
 name = "Qwen/Qwen3.5-4B"
 
+# Cap vLLM: the inference GPU is shared with another user's jobs (~24GB free),
+# and Qwen3.5's default 262k context would demand 8GB+ of KV cache.
+[inference]
+gpu_memory_utilization = 0.45
+
+[inference.model]
+max_model_len = 4096
+
+# Smoke only: stateless optimizer — Qwen3.5-4B + fp32 Adam doesn't fit one
+# 40GB A100 (see qwen35_smoke SFT config). Real training: multi-GPU AdamW.
+[trainer.optim]
+type = "sign_sgd"
+lr = 1e-6
+
+# Chunk the LM-head loss: full logits over Qwen3.5's 248k vocab are the
+# dominant per-step allocation; chunking keeps the trainer robust to shared-
+# GPU contention.
+[trainer.model]
+fused_lm_head_token_chunk_size = 1024
+# A root-owned daemon intermittently holds ~16GB on every GPU on this host;
+# the honest trainer budget is ~24GB. Stream weights from host memory.
+fsdp_cpu_offload = true
+
 [trainer.wandb]
 offline = true
 

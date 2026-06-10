@@ -24,6 +24,9 @@ attn = "sdpa"
 optimization_dtype = "bfloat16"
 reduce_dtype = "bfloat16"
 seq_len = 1024
+# Qwen3.5-4B's fp32 Adam state doesn't fit a single 40GB A100 (large vocab);
+# offload optimizer state for the single-GPU smoke. Real training: multi-GPU.
+optim_cpu_offload = true
 
 [model.ac]
 freq = 1
@@ -31,7 +34,12 @@ freq = 1
 [data]
 name = "amayuelas/matrl-sft-v1"
 seq_len = 1024
-batch_size = 8
+batch_size = 2
 
+# Smoke only: Qwen3.5-4B (4.3B params incl. vision tower) + fp32 Adam state
+# needs ~51GB — beyond one 40GB A100, and the CPUOffloadOptimizer wrapper
+# doesn't cover the torch adam path. sign_sgd is stateless; the smoke
+# validates the stack, not the optimizer. Real cold-start: multi-GPU AdamW.
 [optim]
-lr = 2e-5
+type = "sign_sgd"
+lr = 1e-6
