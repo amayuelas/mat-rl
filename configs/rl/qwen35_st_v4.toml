@@ -36,16 +36,6 @@ name = "qwen3.5"
 # Full logits over Qwen3.5's 248k vocab dominate trainer memory.
 fused_lm_head_token_chunk_size = 2048
 
-[trainer.wandb]
-project = "matrl-rl"
-name = "qwen35-st-v4"
-offline = true
-
-[orchestrator.wandb]
-project = "matrl-rl"
-name = "qwen35-st-v4"
-offline = true
-
 [ckpt]
 interval = 25
 

@@ -35,16 +35,6 @@ name = "qwen3.5"
 [trainer.model]
 fused_lm_head_token_chunk_size = 2048
 
-[trainer.wandb]
-project = "matrl-rl"
-name = "qwen35-mt-v4"
-offline = true
-
-[orchestrator.wandb]
-project = "matrl-rl"
-name = "qwen35-mt-v4"
-offline = true
-
 [ckpt]
 interval = 25
 
