@@ -39,6 +39,11 @@ fused_lm_head_token_chunk_size = 512
 # behind the rollout-dominated (~6 min) multi-turn step.
 fsdp_cpu_offload = true
 
+# Activation checkpointing: without it, full activations at long seq are
+# ~33GB/GPU (the default is OFF for the RL trainer, unlike our SFT config).
+[trainer.model.ac]
+freq = 1
+
 [ckpt]
 interval = 25
 

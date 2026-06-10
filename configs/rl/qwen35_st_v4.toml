@@ -36,6 +36,11 @@ name = "qwen3.5"
 # Full logits over Qwen3.5's 248k vocab dominate trainer memory.
 fused_lm_head_token_chunk_size = 2048
 
+# Activation checkpointing: without it, full activations at long seq are
+# ~33GB/GPU (the default is OFF for the RL trainer, unlike our SFT config).
+[trainer.model.ac]
+freq = 1
+
 [ckpt]
 interval = 25
 
