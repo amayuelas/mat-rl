@@ -72,6 +72,33 @@ def _best_eval_cut(completion: list[dict]) -> tuple[int, str] | None:
     return best[1] + 1, best[2]
 
 
+def _oai_message(msg: dict) -> dict:
+    """Convert verifiers' flat tool_calls (JSON strings) to OAI nested form.
+
+    prime-rl's SFT loader deserializes ``tool_call["function"]["arguments"]``;
+    verifiers rollouts store each call as a flat JSON string
+    ``{"id", "name", "arguments"}``.
+    """
+    tcs = msg.get("tool_calls")
+    if not tcs:
+        return msg
+    out = []
+    for tc in tcs:
+        if isinstance(tc, str):
+            tc = json.loads(tc)
+        if "function" in tc:
+            out.append(tc)
+        else:
+            out.append(
+                {
+                    "id": tc.get("id"),
+                    "type": "function",
+                    "function": {"name": tc.get("name"), "arguments": tc.get("arguments")},
+                }
+            )
+    return {**msg, "tool_calls": out}
+
+
 def _submit_appendix(cand_id: str) -> list[dict]:
     """Assistant submit turn + tool result, matching the env's real formats."""
     call_id = f"call_sft_submit_{cand_id}"
@@ -83,13 +110,14 @@ def _submit_appendix(cand_id: str) -> list[dict]:
                 "as the final answer within the turn budget.\n</reasoning>"
             ),
             "tool_calls": [
-                json.dumps(
-                    {
-                        "id": call_id,
+                {
+                    "id": call_id,
+                    "type": "function",
+                    "function": {
                         "name": "submit",
                         "arguments": json.dumps({"candidate_id": cand_id}),
-                    }
-                )
+                    },
+                }
             ],
         },
         {
@@ -121,9 +149,12 @@ def convert(rec: dict, system: str, append_submit: bool = False) -> dict | None:
         completion = completion[:cut_idx] + _submit_appendix(cand_id)
         trace_type = "multiturn_teacher_submit_appendix"
 
-    messages.extend(completion)
+    messages.extend(_oai_message(m) for m in completion)
     return {
         "messages": messages,
+        # Verifiers-shape tool schemas; prime-rl's SFT loader converts them to
+        # OAI form so the renderer can bake them into the system rendering.
+        "tools": rec.get("tool_defs"),
         "metadata": {
             "example_id": rec.get("example_id"),
             "info": rec.get("info"),
