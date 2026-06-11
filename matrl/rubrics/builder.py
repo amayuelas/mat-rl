@@ -39,6 +39,7 @@ def build_phase1_rubric(
     mace: Any,
     ref_db: Any,
     parser: Any,
+    weight_overrides: dict[str, float] | None = None,
 ) -> vf.Rubric:
     """Assemble the May 26 phase-1 rubric (stability-first).
 
@@ -48,7 +49,14 @@ def build_phase1_rubric(
     ``stability_reward`` before ``mace_consistency`` / ``efficiency_reward``
     (both read ``state["chgnet"]``).
     """
-    w = PHASE1_WEIGHTS
+    # Training-time shaping knob (e.g. boost group_diversity to fight GRPO
+    # mode collapse). Evals must NOT pass overrides so rows stay comparable.
+    w = dict(PHASE1_WEIGHTS)
+    if weight_overrides:
+        unknown = set(weight_overrides) - set(w)
+        if unknown:
+            raise ValueError(f"unknown rubric weights: {sorted(unknown)}")
+        w.update(weight_overrides)
     funcs = [
         submission_reward,
         validity_reward,

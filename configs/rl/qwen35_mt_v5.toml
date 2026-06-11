@@ -1,0 +1,62 @@
+# RL multi-turn v5: anti-collapse continuation of qwen35_mt_v4.
+#
+# The v4 checkpoint sweep showed eval stability plateauing ~step 150 while
+# group uniqueness decayed monotonically (0.369 -> 0.287) — GRPO mode
+# collapse starving the within-group signal. Fixes (training-time only; eval
+# rubric unchanged so table rows stay comparable):
+#   - init from the v4 stability peak (cumulative step 150, before the
+#     no-gain final 50 steps)
+#   - rollout temperature 1.0 -> 1.15 and rollouts/group 4 -> 8
+#   - group_diversity rubric weight 0.5 -> 1.5 via rubric_weight_overrides
+#
+# Launch (free GPUs only):
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#   MACE_DEVICE=cuda:7 CHGNET_DEVICE=cuda:7 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_v5.toml
+
+max_steps = 100
+seq_len = 8192
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_v5"
+
+[deployment]
+num_train_gpus = 4
+num_infer_gpus = 3
+
+[model]
+# Cumulative v4 step 150 (= mt_v4_ext step_50): the sweep's stability peak.
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_v4_ext/weights/step_50"
+
+[inference]
+gpu_memory_utilization = 0.65
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "qwen3.5"
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 512
+fsdp_cpu_offload = true
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 25
+
+[orchestrator]
+batch_size = 32
+rollouts_per_example = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+args = { max_eval_rows = 500, max_turns = 8, max_evaluations = 4, rubric_weight_overrides = { group_diversity = 1.5 } }

@@ -30,6 +30,7 @@ def load_environment(
     wbm_steps: list[int] | None = None,
     max_train_rows: int | None = None,
     max_eval_rows: int | None = None,
+    rubric_weight_overrides: dict[str, float] | None = None,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
@@ -75,7 +76,13 @@ def load_environment(
         eval_dataset = build_mp20_dataset(split=eval_split, max_rows=max_eval_rows)
 
     parser = vf.XMLParser(["reasoning", "structure"], answer_field="structure")
-    rubric = build_phase1_rubric(chgnet=chgnet, mace=mace, ref_db=ref_db, parser=parser)
+    rubric = build_phase1_rubric(
+        chgnet=chgnet,
+        mace=mace,
+        ref_db=ref_db,
+        parser=parser,
+        weight_overrides=rubric_weight_overrides,
+    )
 
     return vf.SingleTurnEnv(
         dataset=_build_train_dataset,

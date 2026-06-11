@@ -92,6 +92,7 @@ def load_environment(
     max_turns: int = DEFAULT_MAX_TURNS,
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     system_prompt_suffix: str | None = None,
+    rubric_weight_overrides: dict[str, float] | None = None,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
@@ -152,7 +153,13 @@ def load_environment(
         )
 
     parser = vf.XMLParser(fields=["reasoning"])
-    rubric = build_phase1_rubric(chgnet=chgnet, mace=mace, ref_db=ref_db, parser=parser)
+    rubric = build_phase1_rubric(
+        chgnet=chgnet,
+        mace=mace,
+        ref_db=ref_db,
+        parser=parser,
+        weight_overrides=rubric_weight_overrides,
+    )
 
     retrieve_tool = make_retrieve_tool(ref_db=ref_db)
     propose_tool = make_propose_tool()
