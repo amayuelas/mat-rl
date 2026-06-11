@@ -22,7 +22,10 @@ off-diagonal rows (e.g. `rl-st200` on `mt_*`) measure cross-env transfer.
 `base` → +270 SFT steps on `amayuelas/matrl-sft-v2` (gpt-5.4 teacher traces) = `sft270`
 → GRPO under rubric v4: `rl-st200` (single-turn env, 200 steps, bs 64×8) and
 `rl-mt100`/`rl-mt200` (multi-turn env, 100/200 steps, bs 32×4; 200 = 100 + resumed
-extension). `gpt-5.4` rows are the prompted teacher baseline.
+extension). `rl-mt250 (v5)` continues multi-turn from cumulative step 150 with
+anti-collapse settings (temperature 1.15, group size 8, training-only
+group_diversity weight 3×) — see the checkpoint-sweep section. `gpt-5.4` rows are
+the prompted teacher baseline.
 
 ## Headline (weighted reward + components)
 
@@ -52,6 +55,10 @@ extension). `gpt-5.4` rows are the prompted teacher baseline.
 | `qwen35_rlmt200_st_ood` | `rl-mt200` | 2.327 ± 0.92 | 1.000 | 0.850 | 0.124 | 0.850 | -0.062 | 0.237 | 0.981 | 0.025 |
 | `qwen35_rlmt200_mt_id` | `rl-mt200` | **2.621 ± 0.88** | 0.290 | **1.000** | 0.152 | 0.932 | -0.125 | 0.319 | 0.988 | 0.066 |
 | `qwen35_rlmt200_mt_ood` | `rl-mt200` | 2.551 ± 0.60 | 0.291 | **1.000** | 0.129 | 0.989 | -0.150 | **0.388** | 0.988 | 0.006 |
+| `qwen35_rlmt250_st_id` | `rl-mt250 (v5)` | 2.355 ± 1.00 | 1.000 | 0.875 | 0.140 | 0.796 | -0.113 | 0.219 | 0.981 | 0.113 |
+| `qwen35_rlmt250_st_ood` | `rl-mt250 (v5)` | 2.278 ± 1.05 | 0.998 | 0.838 | 0.129 | 0.826 | -0.075 | 0.212 | 0.944 | 0.025 |
+| `qwen35_rlmt250_mt_id` | `rl-mt250 (v5)` | 2.335 ± 0.70 | 0.295 | 0.988 | 0.107 | 0.931 | -0.200 | 0.338 | 0.956 | 0.019 |
+| `qwen35_rlmt250_mt_ood` | `rl-mt250 (v5)` | **2.631 ± 0.52** | 0.281 | **1.000** | 0.129 | **1.000** | -0.075 | 0.375 | **1.000** | 0.009 |
 
 ## Pass@k and pass^k (validity)
 
@@ -81,6 +88,10 @@ extension). `gpt-5.4` rows are the prompted teacher baseline.
 | `qwen35_rlmt200_st_ood` | 0.850 | 0.950 | 1.000 | 0.850 | 0.750 | 0.600 |
 | `qwen35_rlmt200_mt_id` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | **1.000** |
 | `qwen35_rlmt200_mt_ood` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | **1.000** |
+| `qwen35_rlmt250_st_id` | 0.850 | 0.950 | 1.000 | 0.850 | 0.800 | 0.700 |
+| `qwen35_rlmt250_st_ood` | 0.800 | 0.950 | 0.950 | 0.800 | 0.750 | 0.600 |
+| `qwen35_rlmt250_mt_id` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | 0.950 |
+| `qwen35_rlmt250_mt_ood` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | **1.000** |
 
 ## Reading the RL delta (sft270 → rl, each method on its home env)
 
@@ -122,6 +133,8 @@ PyXtal floor) for the discovery-efficiency comparison.
 - `qwen35_rlmt100_*` → `runs/eval-qwen35-rl-mt100/` (ckpt `runs/rl/qwen35_mt_v4/weights/step_100`)
 - `qwen35_rlmt200_*` → `runs/eval-qwen35-rl-mt200/` (ckpt `runs/rl/qwen35_mt_v4_ext/weights/step_100`,
   i.e. cumulative step 200; its `st_id` eval was rerun after a server-connection failure)
+- `qwen35_rlmt250_*` → `runs/eval-qwen35-rl-mt250/` (ckpt `runs/rl/qwen35_mt_v5/weights/step_100`,
+  cumulative step 250, anti-collapse settings)
 
 Rows via `scripts/summarize_eval.py`; local models served/evaluated via
 `scripts/run_local_model_evals.sh`.
