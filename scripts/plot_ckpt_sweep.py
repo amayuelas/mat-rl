@@ -39,34 +39,45 @@ def load(run: str) -> dict:
     return out
 
 
-curves: dict[str, dict[int, dict]] = {"st": {0: SFT0["st"]}, "mt": {0: SFT0["mt"]}}
+curves: dict[str, dict[int, dict]] = {"st": {0: SFT0["st"]}, "mt": {0: SFT0["mt"]}, "mtv5": {}}
 for d in sorted(glob.glob(f"{ROOT}/runs/ckpt-sweep/*_step*")):
     name = Path(d).name
     method, step = name.split("_step")
-    curves[method][int(step)] = load(name)
+    if not glob.glob(f"{d}/evals/*/*/results.jsonl"):
+        continue
+    curves.setdefault(method, {})[int(step)] = load(name)
+# v5 is the continuation of mt from cumulative step 150; anchor its curve there.
+if curves["mtv5"] and 150 in curves["mt"]:
+    curves["mtv5"][150] = curves["mt"][150]
 
 # markdown table
-lines = ["| step | st reward | st stability | st validity | mt reward | mt stability | mt validity | mt uniq |",
-         "|---:|---:|---:|---:|---:|---:|---:|---:|"]
-steps = sorted(set(curves["st"]) | set(curves["mt"]))
+lines = ["| step | st reward | st stability | st validity | mt reward | mt stability | mt validity | mt uniq | v5 stability | v5 uniq |",
+         "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+steps = sorted(set(curves["st"]) | set(curves["mt"]) | set(curves["mtv5"]))
 for s in steps:
-    a, b = curves["st"].get(s, {}), curves["mt"].get(s, {})
+    a, b, c = curves["st"].get(s, {}), curves["mt"].get(s, {}), curves["mtv5"].get(s, {})
     f = lambda d, k: f"{d[k]:.3f}" if k in d else "—"
     lines.append(f"| {s} | {f(a,'reward')} | {f(a,'stability')} | {f(a,'validity')} | "
-                 f"{f(b,'reward')} | {f(b,'stability')} | {f(b,'validity')} | {f(b,'uniq')} |")
+                 f"{f(b,'reward')} | {f(b,'stability')} | {f(b,'validity')} | {f(b,'uniq')} | "
+                 f"{f(c,'stability')} | {f(c,'uniq')} |")
 table = "\n".join(lines)
 (OUT / "ckpt_sweep_table.md").write_text(table + "\n")
 print(table)
 
 # plot
+SERIES = [("st", "tab:blue", "o-", "single-turn"),
+          ("mt", "tab:red", "o-", "multi-turn v4"),
+          ("mtv5", "tab:orange", "s--", "multi-turn v5 (anti-collapse)")]
 fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
 for key, ax in zip(["stability", "reward", "uniq"], axes):
-    for method, color, label in [("st", "tab:blue", "single-turn"), ("mt", "tab:red", "multi-turn")]:
+    for method, color, style, label in SERIES:
+        if not curves.get(method):
+            continue
         xs = sorted(curves[method])
         ys = [curves[method][x][key] for x in xs]
-        ax.plot(xs, ys, "o-", color=color, label=label)
+        ax.plot(xs, ys, style, color=color, label=label)
     ax.set_title(f"eval {key} (home ID condition)")
-    ax.set_xlabel("RL step")
+    ax.set_xlabel("RL step (cumulative)")
     ax.grid(alpha=0.3)
     ax.legend()
 axes[0].axhspan(0, 0.01, alpha=0)  # keep ylim sane
