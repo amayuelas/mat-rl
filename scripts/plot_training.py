@@ -123,15 +123,47 @@ fig.savefig(OUT / "rl_train_reward.png", dpi=150)
 fig, ax = plt.subplots(figsize=(8, 4))
 x1, y1 = series(mt1, "turns")
 x2, y2 = series(mt2, "turns", offset=100)
-ax.plot(x1 + x2, smooth(y1 + y2), color="tab:red")
+ax.plot(x1 + x2, smooth(y1 + y2), color="tab:red", label="multi-turn agent")
 ax.plot(x1 + x2, y1 + y2, color="tab:red", alpha=0.2)
+ax.axhline(1.0, color="tab:blue", ls="--", lw=1, label="single-turn (1 by construction)")
 ax.axvline(100, color="gray", ls=":", lw=1)
 ax.set_xlabel("RL step")
 ax.set_ylabel("turns per episode (max 8)")
-ax.set_title("Multi-turn agent: tool-loop length during RL")
+ax.set_title("Tool-loop length during RL")
+ax.legend()
 ax.grid(alpha=0.3)
 fig.tight_layout()
 fig.savefig(OUT / "rl_mt_turns.png", dpi=150)
+
+# ---- 2b. Combined overview (both methods on every comparable axis) ---------
+fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+panels = [
+    ("reward", "train reward (rubric v4)", axes[0][0]),
+    ("trainable", "trainable rollout fraction", axes[0][1]),
+]
+for key, title, ax in panels:
+    x, y = series(st, key)
+    ax.plot(x, smooth(y), label="single-turn", color="tab:blue")
+    x1, y1 = series(mt1, key)
+    x2, y2 = series(mt2, key, offset=100)
+    ax.plot(x1 + x2, smooth(y1 + y2), label="multi-turn", color="tab:red")
+    ax.set_title(title)
+    ax.set_xlabel("RL step")
+    ax.grid(alpha=0.3)
+    ax.legend()
+for key, title, ax in [("entropy", "policy entropy", axes[1][0]), ("kl", "mismatch KL", axes[1][1])]:
+    x, y = series(st_tr, key)
+    ax.plot(x, smooth(y), label="single-turn", color="tab:blue")
+    x1, y1 = series(mt1_tr, key)
+    x2, y2 = series(mt2_tr, key, offset=100)
+    ax.plot(x1 + x2, smooth(y1 + y2), label="multi-turn", color="tab:red")
+    ax.set_title(title)
+    ax.set_xlabel("RL step")
+    ax.grid(alpha=0.3)
+    ax.legend()
+fig.suptitle("RL training overview — single-turn vs multi-turn (Qwen3.5-4B, rubric v4)")
+fig.tight_layout()
+fig.savefig(OUT / "rl_overview.png", dpi=150)
 
 # ---- 3. Trainer entropy + mismatch KL -------------------------------------
 fig, axes = plt.subplots(1, 2, figsize=(11, 4))
