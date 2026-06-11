@@ -16,19 +16,21 @@ run_one() {  # $1 out_name  $2 model_path  $3 env_id
   local OUT="$1" MODEL="$2" ENV="$3"
   [ -f "$ROOT/runs/ckpt-sweep/$OUT/done" ] && { echo "skip $OUT (done)"; return 0; }
   mkdir -p "$ROOT/runs/ckpt-sweep/$OUT"
-  CUDA_VISIBLE_DEVICES=$GPU "$UPGRADE/.venv/bin/vllm" serve "$MODEL" \
+  CUDA_VISIBLE_DEVICES=$GPU setsid "$UPGRADE/.venv/bin/vllm" serve "$MODEL" \
     --served-model-name eval-model --port $PORT --max-model-len 32768 \
     --gpu-memory-utilization 0.5 --reasoning-parser qwen3 \
     --enable-auto-tool-choice --tool-call-parser qwen3_coder \
     > "$ROOT/runs/ckpt-sweep/$OUT/vllm.log" 2>&1 &
   local PID=$!
+  # vllm spawns EngineCore children that survive killing the API server and
+  # keep ~20GB allocated; run it in its own process group and kill the group.
   local up=0
   for i in $(seq 1 120); do
     curl -s "localhost:$PORT/v1/models" | grep -q eval-model && { up=1; break; }
     kill -0 $PID 2>/dev/null || break
     sleep 5
   done
-  if [ "$up" -ne 1 ]; then echo "SERVER FAILED for $OUT"; kill -9 $PID 2>/dev/null; return 1; fi
+  if [ "$up" -ne 1 ]; then echo "SERVER FAILED for $OUT"; kill -9 -- -$PID 2>/dev/null; return 1; fi
   # Scoring rides the same GPU: vLLM at 0.5 util (~20GB) leaves room for
   # CHGNet/MACE (~6GB) on a 40GB card.
   (cd "$ROOT" && source .venv/bin/activate && \
@@ -37,7 +39,7 @@ run_one() {  # $1 out_name  $2 model_path  $3 env_id
     --max-tokens 4096 --sampling-args "$SARGS" --save-results \
     --output-dir "runs/ckpt-sweep/$OUT" --disable-tui \
     > "runs/ckpt-sweep/$OUT/eval.log" 2>&1) && touch "$ROOT/runs/ckpt-sweep/$OUT/done"
-  kill -9 $PID 2>/dev/null; sleep 3
+  kill -9 -- -$PID 2>/dev/null; sleep 5
 }
 
 if [ $# -gt 0 ]; then
