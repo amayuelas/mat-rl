@@ -59,7 +59,14 @@ def summarize(path: Path) -> dict:
         )
 
     rewards = [float(r["reward"]) for r in rows]
-    gen_times = [float(r["timing"]["generation"]["duration"]) for r in rows]
+    # Errored rollouts can lack token_usage/timing; exclude them from those
+    # averages (they still count in rewards/metrics).
+    tok_rows = [r for r in rows if "token_usage" in r]
+    gen_times = [
+        float(r["timing"]["generation"]["duration"])
+        for r in rows
+        if r.get("timing", {}).get("generation")
+    ] or [0.0]
     return {
         "n": n,
         "r": r_per,
@@ -85,8 +92,8 @@ def summarize(path: Path) -> dict:
         "pass_caret_2": pass_caret(2),
         "pass_caret_4": pass_caret(4),
         "truncation_rate": _mean([1.0 if r.get("is_truncated") else 0.0 for r in rows]),
-        "output_tokens_avg": _mean([float(r["token_usage"]["output_tokens"]) for r in rows]),
-        "input_tokens_avg": _mean([float(r["token_usage"]["input_tokens"]) for r in rows]),
+        "output_tokens_avg": _mean([float(r["token_usage"]["output_tokens"]) for r in tok_rows]),
+        "input_tokens_avg": _mean([float(r["token_usage"]["input_tokens"]) for r in tok_rows]),
         "gen_time_mean_s": round(_mean(gen_times)),
         "gen_time_max_s": round(max(gen_times)),
         "num_turns_mean": _mean(metric("num_turns")),

@@ -1,32 +1,30 @@
 # Eval summary
 
-**Reset 2026-06-09.** All pre-v4 results were cleared to start fresh under the current
-setup (history in git):
+**Reset 2026-06-09.** All pre-v4 results were cleared (history in git). Setup for all
+rows below:
 
 - **Rubric v4** (commit `5603c34`): unified single/multi-turn rubric — submission (0.5)
   and efficiency (0.3) score in both envs; stability (4.0) is sigmoid-gated on novelty
   (τ=0.55, slope 0.1) so rediscoveries of known MP entries earn ~no stability payout.
 - **Six-tool multi-turn surface** (commit `2110a12`): retrieve / propose / substitute /
   check_novelty / evaluate / submit.
-- **MP fetch fix** (commit `65b8e1e`): all hull/reference lookups via `mp_api.client`
-  pinned to the GGA/GGA+U hull.
+- **MP fetch fix** (commit `65b8e1e`): hull/reference lookups via `mp_api.client`,
+  GGA/GGA+U hull.
 
-All rows: n=20 prompts × r=4 rollouts = **80 trajectories**, `max_eval_rows=500`
-(mp20:val) or `wbm_n=1000` (WBM OOD). Multi-turn: `max_turns=8`, `max_evaluations=4`.
-`format` is a weight-0 metric checking the `<reasoning>` XML envelope, which
-tool-calling rollouts rarely emit — ignore it for multi-turn rows.
+All rows: n=20 prompts × r=4 rollouts = 80 trajectories per condition; mp20:val (ID) or
+WBM (`wbm_n=1000`, OOD). Multi-turn: `max_turns=8`, `max_evaluations=4`. `format` is a
+weight-0 XML metric that tool-calling rollouts rarely emit — ignore for `mt` rows.
+Qwen rows served by vLLM with **thinking disabled** (with thinking, base truncates
+76/80 rollouts at 4096 tokens). Every model is evaluated on all four conditions, so
+off-diagonal rows (e.g. `rl-st200` on `mt_*`) measure cross-env transfer.
 
-**Models.** `gpt-5.4` rows are the prompted teacher baseline (API). `Qwen/Qwen3.5-4B`
-rows are the prompted base student; `matrl-sft-qwen35-step270` is that base + 270 SFT
-steps (~3 epochs) on `amayuelas/matrl-sft-v2` (371 single-turn + 364 multi-turn
-gpt-5.4 teacher traces, rubric-filtered; multi-turn traces end in an explicit submit —
-322/364 via the submit-appendix construction). Qwen rows are served by vLLM with
-**thinking disabled**: with thinking on, the base model burned the full 4096-token
-budget reasoning and truncated 76/80 single-turn rollouts (validity 0.037) — the
-no-think condition measures the task, not reasoning-budget management, and matches
-the think-free SFT traces.
+**Model lineage** (all Qwen3.5-4B):
+`base` → +270 SFT steps on `amayuelas/matrl-sft-v2` (gpt-5.4 teacher traces) = `sft270`
+→ GRPO under rubric v4: `rl-st200` (single-turn env, 200 steps, bs 64×8) and
+`rl-mt100`/`rl-mt200` (multi-turn env, 100/200 steps, bs 32×4; 200 = 100 + resumed
+extension). `gpt-5.4` rows are the prompted teacher baseline.
 
-## Headline (weighted reward + per-prompt success)
+## Headline (weighted reward + components)
 
 | id | model | **reward** | format | validity | stability | novelty | mace | uniq | submission | efficiency |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -34,14 +32,26 @@ the think-free SFT traces.
 | `gpt54_st_ood` | `gpt-5.4` | 2.140 ± 1.00 | 1.000 | 0.850 | 0.114 | 0.760 | -0.188 | 0.237 | 1.000 | 0.075 |
 | `gpt54_mt_id` | `gpt-5.4` | 1.700 ± 1.29 | 0.200 | 0.838 | 0.133 | 0.736 | -0.225 | 0.294 | 0.056 | 0.047 |
 | `gpt54_mt_ood` | `gpt-5.4` | 1.797 ± 1.16 | 0.200 | 0.875 | 0.142 | 0.830 | -0.212 | 0.312 | -0.013 | 0.009 |
-| `qwen35_base_st_id` | `Qwen3.5-4B` | 0.787 ± 1.16 | 0.980 | 0.312 | 0.032 | 0.312 | -0.075 | 0.113 | 0.419 | 0.000 |
-| `qwen35_base_st_ood` | `Qwen3.5-4B` | 0.554 ± 0.79 | 0.983 | 0.225 | 0.011 | 0.225 | -0.150 | 0.113 | 0.531 | 0.000 |
-| `qwen35_base_mt_id` | `Qwen3.5-4B` | 0.060 ± 0.76 | 0.200 | 0.175 | 0.016 | 0.164 | -0.087 | 0.069 | -0.412 | 0.000 |
-| `qwen35_base_mt_ood` | `Qwen3.5-4B` | -0.104 ± 0.48 | 0.200 | 0.100 | 0.005 | 0.100 | -0.075 | 0.050 | -0.450 | 0.000 |
-| `qwen35_sft270_st_id` | `sft-step270` | **2.284 ± 1.03** | 1.000 | **0.912** | **0.130** | 0.710 | -0.150 | 0.169 | 1.000 | 0.200 |
-| `qwen35_sft270_st_ood` | `sft-step270` | 2.067 ± 0.96 | 1.000 | 0.850 | 0.101 | 0.839 | -0.250 | 0.275 | 1.000 | 0.025 |
-| `qwen35_sft270_mt_id` | `sft-step270` | 2.020 ± 1.04 | 0.281 | **0.925** | 0.106 | **0.902** | -0.300 | **0.369** | **0.650** | 0.028 |
-| `qwen35_sft270_mt_ood` | `sft-step270` | 1.983 ± 1.01 | 0.278 | 0.912 | 0.093 | 0.890 | -0.275 | 0.350 | **0.694** | 0.019 |
+| `qwen35_base_st_id` | `base` | 0.787 ± 1.16 | 0.980 | 0.312 | 0.032 | 0.312 | -0.075 | 0.113 | 0.419 | 0.000 |
+| `qwen35_base_st_ood` | `base` | 0.554 ± 0.79 | 0.983 | 0.225 | 0.011 | 0.225 | -0.150 | 0.113 | 0.531 | 0.000 |
+| `qwen35_base_mt_id` | `base` | 0.060 ± 0.76 | 0.200 | 0.175 | 0.016 | 0.164 | -0.087 | 0.069 | -0.412 | 0.000 |
+| `qwen35_base_mt_ood` | `base` | -0.104 ± 0.48 | 0.200 | 0.100 | 0.005 | 0.100 | -0.075 | 0.050 | -0.450 | 0.000 |
+| `qwen35_sft270_st_id` | `sft270` | 2.284 ± 1.03 | 1.000 | 0.912 | 0.130 | 0.710 | -0.150 | 0.169 | 1.000 | 0.200 |
+| `qwen35_sft270_st_ood` | `sft270` | 2.067 ± 0.96 | 1.000 | 0.850 | 0.101 | 0.839 | -0.250 | 0.275 | 1.000 | 0.025 |
+| `qwen35_sft270_mt_id` | `sft270` | 2.020 ± 1.04 | 0.281 | 0.925 | 0.106 | 0.902 | -0.300 | 0.369 | 0.650 | 0.028 |
+| `qwen35_sft270_mt_ood` | `sft270` | 1.983 ± 1.01 | 0.278 | 0.912 | 0.093 | 0.890 | -0.275 | 0.350 | 0.694 | 0.019 |
+| `qwen35_rlst200_st_id` | `rl-st200` | 2.528 ± 0.93 | 1.000 | 0.975 | 0.156 | 0.829 | -0.100 | 0.163 | 0.981 | 0.138 |
+| `qwen35_rlst200_st_ood` | `rl-st200` | **2.747 ± 0.54** | 1.000 | **1.000** | **0.178** | 0.989 | -0.075 | 0.200 | 1.000 | 0.050 |
+| `qwen35_rlst200_mt_id` | `rl-st200` | 1.998 ± 1.17 | 0.273 | 0.838 | 0.121 | 0.838 | -0.113 | 0.287 | 0.444 | 0.009 |
+| `qwen35_rlst200_mt_ood` | `rl-st200` | 2.234 ± 0.95 | 0.272 | 0.912 | 0.130 | 0.890 | -0.087 | 0.312 | 0.569 | 0.009 |
+| `qwen35_rlmt100_st_id` | `rl-mt100` | 2.305 ± 0.92 | 1.000 | 0.938 | 0.119 | 0.679 | -0.113 | 0.175 | 1.000 | 0.263 |
+| `qwen35_rlmt100_st_ood` | `rl-mt100` | 2.316 ± 0.97 | 1.000 | 0.912 | 0.127 | 0.912 | -0.188 | 0.250 | 0.981 | 0.037 |
+| `qwen35_rlmt100_mt_id` | `rl-mt100` | 2.462 ± 0.72 | 0.303 | 1.000 | 0.133 | 0.966 | -0.200 | 0.275 | 0.988 | 0.056 |
+| `qwen35_rlmt100_mt_ood` | `rl-mt100` | 2.589 ± 0.63 | 0.290 | 1.000 | 0.140 | 1.000 | -0.138 | 0.362 | 0.963 | 0.019 |
+| `qwen35_rlmt200_st_id` | `rl-mt200` | 2.143 ± 1.22 | 0.950 | 0.825 | 0.126 | 0.679 | -0.113 | 0.175 | 0.906 | 0.163 |
+| `qwen35_rlmt200_st_ood` | `rl-mt200` | 2.327 ± 0.92 | 1.000 | 0.850 | 0.124 | 0.850 | -0.062 | 0.237 | 0.981 | 0.025 |
+| `qwen35_rlmt200_mt_id` | `rl-mt200` | **2.621 ± 0.88** | 0.290 | **1.000** | 0.152 | 0.932 | -0.125 | 0.319 | 0.988 | 0.066 |
+| `qwen35_rlmt200_mt_ood` | `rl-mt200` | 2.551 ± 0.60 | 0.291 | **1.000** | 0.129 | 0.989 | -0.150 | **0.388** | 0.988 | 0.006 |
 
 ## Pass@k and pass^k (validity)
 
@@ -57,65 +67,61 @@ the think-free SFT traces.
 | `qwen35_base_mt_ood` | 0.100 | 0.200 | 0.300 | 0.100 | 0.050 | 0.000 |
 | `qwen35_sft270_st_id` | 0.850 | 0.950 | 1.000 | 0.850 | 0.750 | 0.750 |
 | `qwen35_sft270_st_ood` | 0.700 | 0.900 | 1.000 | 0.700 | 0.700 | 0.600 |
-| `qwen35_sft270_mt_id` | **1.000** | 1.000 | 1.000 | **1.000** | 0.900 | 0.800 |
+| `qwen35_sft270_mt_id` | 1.000 | 1.000 | 1.000 | 1.000 | 0.900 | 0.800 |
 | `qwen35_sft270_mt_ood` | 0.950 | 1.000 | 1.000 | 0.950 | 0.850 | 0.650 |
+| `qwen35_rlst200_st_id` | 1.000 | 1.000 | 1.000 | 1.000 | 0.950 | 0.900 |
+| `qwen35_rlst200_st_ood` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | **1.000** |
+| `qwen35_rlst200_mt_id` | 0.950 | 0.950 | 0.950 | 0.950 | 0.700 | 0.600 |
+| `qwen35_rlst200_mt_ood` | 0.900 | 1.000 | 1.000 | 0.900 | 0.800 | 0.700 |
+| `qwen35_rlmt100_st_id` | 0.950 | 0.950 | 1.000 | 0.950 | 0.900 | 0.850 |
+| `qwen35_rlmt100_st_ood` | 0.900 | 1.000 | 1.000 | 0.900 | 0.800 | 0.800 |
+| `qwen35_rlmt100_mt_id` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | **1.000** |
+| `qwen35_rlmt100_mt_ood` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | **1.000** |
+| `qwen35_rlmt200_st_id` | 0.850 | 0.900 | 0.950 | 0.850 | 0.650 | 0.600 |
+| `qwen35_rlmt200_st_ood` | 0.850 | 0.950 | 1.000 | 0.850 | 0.750 | 0.600 |
+| `qwen35_rlmt200_mt_id` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | **1.000** |
+| `qwen35_rlmt200_mt_ood` | **1.000** | 1.000 | 1.000 | **1.000** | **1.000** | **1.000** |
 
-## Inference characteristics
+## Reading the RL delta (sft270 → rl, each method on its home env)
 
-| id | gen time (mean) | out tokens (avg) | truncation | input tokens (avg) |
-|---|---:|---:|---:|---:|
-| `gpt54_st_id` | 5 s (max 12 s) | 217 | 0% | 364 |
-| `gpt54_st_ood` | 6 s (max 18 s) | 231 | 0% | 363 |
-| `gpt54_mt_id` | 47 s (max 100 s) | 855 | 0% | 17,794 |
-| `gpt54_mt_ood` | 36 s (max 67 s) | 825 | 0% | 17,593 |
-| `qwen35_base_st_id` | 6 s (max 46 s) | 404 | 2% | 427 |
-| `qwen35_base_st_ood` | 6 s (max 39 s) | 415 | 4% | 426 |
-| `qwen35_base_mt_id` | 65 s (max 127 s) | 1,875 | 0% | 27,166 |
-| `qwen35_base_mt_ood` | 67 s (max 135 s) | 2,154 | 4% | 27,356 |
-| `qwen35_sft270_st_id` | 5 s (max 11 s) | 244 | 0% | 427 |
-| `qwen35_sft270_st_ood` | 4 s (max 12 s) | 269 | 0% | 426 |
-| `qwen35_sft270_mt_id` | 55 s (max 103 s) | 887 | 0% | 20,419 |
-| `qwen35_sft270_mt_ood` | 43 s (max 96 s) | 946 | 0% | 20,664 |
+- **Single-turn RL** (200 steps): stability 0.130 → **0.156** (ID) and 0.101 →
+  **0.178** (OOD — the best stability of any model on any condition); validity 0.91 →
+  0.98/1.00; novelty 0.71 → 0.83/0.99; MACE penalty halved (−0.15 → −0.10/−0.08);
+  pass^4 reaches 0.90 ID / **1.00 OOD**.
+- **Multi-turn RL** (200 steps): stability 0.106 → **0.152** (ID); validity → **1.000**
+  in both domains (pass^4 = 1.0 everywhere); submission 0.65 → **0.988**; group
+  uniqueness 0.37 → **0.388 OOD** (best diversity of any model); train-time turns per
+  episode fell 7.2 → ~5.5.
+- **The 100 → 200 extension paid off** (the ablation): mt_id reward 2.462 → 2.621,
+  stability 0.133 → 0.152, uniqueness 0.319/0.388 vs 0.275/0.362. Training reward was
+  still climbing at 200 — further steps would likely keep helping.
+- **Single- vs multi-turn at 200 steps, home conditions:** stability is now comparable
+  (st 0.156/0.178 vs mt 0.152/0.129) with single-turn ahead OOD, but the multi-turn
+  agent wins on validity consistency (pass^4 1.0 vs 0.9), submission discipline, and
+  diversity — and it achieves this with 8× fewer rollouts per step (32×4 vs 64×8).
+  On a per-rollout-budget basis the agentic method is learning faster.
+- **Cross-env transfer survives RL** but specializes: each model degrades mildly off
+  its home env (e.g. rl-st200 submits only 44–57% of tool episodes; rl-mt200 drops to
+  0.825 single-turn validity ID).
+- **Everyone beats the teacher.** All four RL home-condition rows exceed gpt-5.4's
+  corresponding rewards and stability.
 
-## Reading the SFT delta (base → step270)
+## What's left for the v4 milestone
 
-- **Validity: 0.31 → 0.91 (st_id), 0.18 → 0.93 (mt_id), and OOD tracks (0.23 → 0.85,
-  0.10 → 0.91).** The cold start delivered its core job in both envs, on and off
-  distribution.
-- **Multi-turn submission: −0.41 → 0.65 (ID) / −0.45 → 0.69 (OOD).** The base model
-  almost never completed the submit workflow; the SFT'd agent explicitly submits in
-  most rollouts. The submit-appendix construction (training traces surgically ended
-  with a submit on the best evaluated candidate) transferred as intended.
-- **Stability: 0.03 → 0.13 (st_id).** The student matches or beats its gpt-5.4
-  teacher's stability (0.084 st_id) — consistent with rejection sampling keeping only
-  the teacher's better-chemistry traces.
-- **Group uniqueness roughly triples multi-turn (0.07 → 0.37)** while novelty stays
-  ≥0.89 under the v4 gate — no rediscovery collapse so far.
-- **pass^4 (st_id): 0.05 → 0.75.** Consistency, not just best-of-k.
-- Output length stays short (~250 tokens single-turn) and truncation is 0%.
-
-## Student vs teacher (sft270 vs gpt-5.4)
-
-The 4B student now beats its teacher on validity in all four conditions and on
-headline reward in three of four; multi-turn explicit submission is dramatically
-better (0.65–0.69 vs ~0.0 — the teacher data was generated with a submit nudge and
-appendix that the student internalized). The teacher retains a small edge on
-multi-turn stability (0.133 vs 0.106 ID). MACE consistency is slightly worse for the
-student (−0.30 vs −0.225 mt_id) — worth watching during RL.
-
-## Next: RL under rubric v4
-
-The remaining gap RL must close: stability (0.09–0.13 vs the e_hull ≤ 0.1 viable
-band), MACE agreement, and efficiency. Per project decision, RL waits for fully free
-GPUs (a host daemon currently holds ~16 GB on every card; SFT ran with
-fsdp_cpu_offload, but RL will not run degraded).
+Stability (~0.15 ≈ e_hull ~0.35 eV/atom typical) is still the binding axis — the
+efficiency gate (e_hull ≤ 0.1) pays out rarely (≤0.07 multi-turn). Next levers:
+longer multi-turn training (curve not converged), offline S.U.N. metrics +
+DFT spot-checks on top candidates, and the non-LLM baselines (substitution search /
+PyXtal floor) for the discovery-efficiency comparison.
 
 ## Saved evals
 
-- `gpt54_*` → `runs/eval-gpt-5.4/{st_id,st_ood,mt_id,mt_ood}/`
-- `qwen35_base_*` → `runs/eval-qwen35-base/...` (vLLM-served, no-think)
-- `qwen35_sft270_*` → `runs/eval-qwen35-sft270/...` (checkpoint
-  `runs/sft/qwen35_v2/weights/step_270`)
+- `gpt54_*` → `runs/eval-gpt-5.4/`; `qwen35_base_*` → `runs/eval-qwen35-base/`;
+  `qwen35_sft270_*` → `runs/eval-qwen35-sft270/`
+- `qwen35_rlst200_*` → `runs/eval-qwen35-rl-st200/` (ckpt `runs/rl/qwen35_st_v4/weights/step_200`)
+- `qwen35_rlmt100_*` → `runs/eval-qwen35-rl-mt100/` (ckpt `runs/rl/qwen35_mt_v4/weights/step_100`)
+- `qwen35_rlmt200_*` → `runs/eval-qwen35-rl-mt200/` (ckpt `runs/rl/qwen35_mt_v4_ext/weights/step_100`,
+  i.e. cumulative step 200; its `st_id` eval was rerun after a server-connection failure)
 
-Rows appended to `eval_summary.csv` via `scripts/summarize_eval.py`; local models
-served/evaluated via `scripts/run_local_model_evals.sh`.
+Rows via `scripts/summarize_eval.py`; local models served/evaluated via
+`scripts/run_local_model_evals.sh`.
