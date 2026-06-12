@@ -1,0 +1,19 @@
+{
+  "source_run": "runs/eval-qwen35-rl-stv6/st_ood",
+  "rollout_index": 20,
+  "formula": "Sr(NiGe)2",
+  "spacegroup": 139,
+  "n_sites": 10,
+  "chgnet_e_above_hull_unrelaxed": 0.09090702658374017,
+  "prompt_info": {
+    "elements": [
+      "Ge",
+      "Ni",
+      "Sr"
+    ],
+    "formula": "Sr(NiGe)2",
+    "target_type": "element_set",
+    "split_source": "wbm_ood",
+    "max_atoms": 20
+  }
+}

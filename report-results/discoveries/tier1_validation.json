@@ -1,0 +1,22 @@
+{
+  "eval-qwen35-rl-mtv6_mt_id_roll56": {
+    "formula": "CeSb2As",
+    "spacegroup_initial": 139,
+    "spacegroup_relaxed": 139,
+    "volume_change_pct": -3.36,
+    "chgnet_e_above_hull_relaxed_eV_atom": 0.0336,
+    "mace_formation_energy_relaxed": -0.6610832588903808,
+    "converged": true,
+    "n_relax_steps": 33
+  },
+  "eval-qwen35-rl-stv6_st_ood_roll20": {
+    "formula": "Sr(NiGe)2",
+    "spacegroup_initial": 139,
+    "spacegroup_relaxed": 139,
+    "volume_change_pct": -8.5,
+    "chgnet_e_above_hull_relaxed_eV_atom": 0.0508,
+    "mace_formation_energy_relaxed": -0.42308052096809873,
+    "converged": true,
+    "n_relax_steps": 34
+  }
+}
