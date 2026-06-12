@@ -8,14 +8,15 @@
 # (formula, space group) earns 0.2x stability. Keeps v5 anti-collapse
 # settings (temp 1.15, group 8, 3x group_diversity).
 #
-# Init: v5 final (cumulative step 250).
+# Init: sft270 — clean lineage (cold start -> S.U.N.-shaped GRPO), no
+# inherited collapse. v4/v5 runs remain as diagnostics/ablations.
 #   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 #   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
 #   MACE_DEVICE=cuda:7 CHGNET_DEVICE=cuda:7 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
 #     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
 #     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_v6.toml
 
-max_steps = 100
+max_steps = 200
 seq_len = 8192
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_v6"
@@ -25,7 +26,7 @@ num_train_gpus = 4
 num_infer_gpus = 3
 
 [model]
-name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_v5/weights/step_100"
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_v2/weights/step_270"
 
 [inference]
 gpu_memory_utilization = 0.65
