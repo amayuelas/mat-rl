@@ -28,6 +28,10 @@ optimization_dtype = "bfloat16"
 reduce_dtype = "bfloat16"
 # Longest multi-turn trace is 5194 tokens (p90 3351); 6144 covers all.
 seq_len = 6144
+# Every GPU on this host has ~16GB squatted by a root daemon (~24GB usable):
+# full on-GPU AdamW OOMs (Triton kernel workspace) — stream params/optimizer
+# from host memory. Proven in the RL smoke; costs wall clock, not quality.
+fsdp_cpu_offload = true
 
 [model.ac]
 freq = 1
