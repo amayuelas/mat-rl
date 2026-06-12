@@ -27,6 +27,47 @@ anti-collapse settings (temperature 1.15, group size 8, training-only
 group_diversity weight 3×) — see the checkpoint-sweep section. `gpt-5.4` rows are
 the prompted teacher baseline.
 
+## Home-environment view (the primary comparison)
+
+Each trained model judged only in the environment it was trained for;
+teacher/base/SFT appear in both as references. S.U.N. from `sun_metrics.md`.
+
+**Single-turn env:**
+
+| model | cond | reward | validity | stability | novelty | uniq | S.U.N./80 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| gpt-5.4 | id | 1.645 | 0.662 | 0.084 | 0.539 | 0.138 | 2 |
+| gpt-5.4 | ood | 2.140 | 0.850 | 0.114 | 0.760 | 0.237 | — |
+| base | id | 0.787 | 0.312 | 0.032 | 0.312 | 0.113 | — |
+| base | ood | 0.554 | 0.225 | 0.011 | 0.225 | 0.113 | — |
+| sft270 | id | 2.284 | 0.912 | 0.130 | 0.710 | 0.169 | 0 |
+| sft270 | ood | 2.067 | 0.850 | 0.101 | 0.839 | 0.275 | — |
+| rl-st200 (v4) | id | 2.528 | 0.975 | **0.156** | 0.829 | 0.163 | 0 |
+| rl-st200 (v4) | ood | **2.747** | **1.000** | **0.178** | 0.989 | 0.200 | 0 |
+| rl-st-v6 | id | 2.439 | 0.975 | 0.107 | 0.896 | 0.312 | 0 |
+| rl-st-v6 | ood | 2.455 | 0.975 | 0.095 | 0.964 | **0.412** | **1** |
+
+**Multi-turn env:**
+
+| model | cond | reward | validity | stability | novelty | uniq | submission | S.U.N./80 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| gpt-5.4 | id | 1.700 | 0.838 | 0.133 | 0.736 | 0.294 | 0.056 | 2¹ |
+| gpt-5.4 | ood | 1.797 | 0.875 | 0.142 | 0.830 | 0.312 | -0.013 | — |
+| base | id | 0.060 | 0.175 | 0.016 | 0.164 | 0.069 | -0.412 | — |
+| base | ood | -0.104 | 0.100 | 0.005 | 0.100 | 0.050 | -0.450 | — |
+| sft270 | id | 2.020 | 0.925 | 0.106 | 0.902 | 0.369 | 0.650 | 0 |
+| sft270 | ood | 1.983 | 0.912 | 0.093 | 0.890 | 0.350 | 0.694 | — |
+| rl-mt100 (v4) | id | 2.462 | 1.000 | 0.133 | 0.966 | 0.275 | 0.988 | — |
+| rl-mt100 (v4) | ood | 2.589 | 1.000 | 0.140 | 1.000 | 0.362 | 0.963 | — |
+| rl-mt200 (v4) | id | **2.621** | 1.000 | **0.152** | 0.932 | 0.319 | 0.988 | — |
+| rl-mt200 (v4) | ood | 2.551 | 1.000 | 0.129 | 0.989 | 0.388 | 0.988 | — |
+| rl-mt250 (v5) | id | 2.335 | 0.988 | 0.107 | 0.931 | 0.338 | 0.956 | 0 |
+| rl-mt250 (v5) | ood | 2.631 | 1.000 | 0.129 | 1.000 | 0.375 | 1.000 | 0 |
+| rl-mt-v6 | id | 2.546 | **1.000** | 0.113 | 0.989 | **0.475** | **1.000** | **1** |
+| rl-mt-v6 | ood | 2.512 | **1.000** | 0.089 | **1.000** | 0.463 | **1.000** | 0 |
+
+¹ teacher multi-turn S.U.N. over its 16 explicitly-submitted rollouts only.
+
 ## Headline (weighted reward + components)
 
 | id | model | **reward** | format | validity | stability | novelty | mace | uniq | submission | efficiency |
