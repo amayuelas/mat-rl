@@ -89,6 +89,50 @@ async def stability_reward(state, chgnet, **kwargs) -> float:
     return (0.5 * sharp + 0.5 * soft) * gate
 
 
+# Rubric v6 (training-only): duplicating a groupmate's structure slashes the
+# stability payout. S.U.N. analysis showed the per-rollout objective drove
+# duplication — models repeat one confident near-hull answer, which the
+# offline S.U.N. metric counts as a single (or zero) discovery. Factor is
+# nonzero so duplicates keep a little gradient instead of a cliff.
+UNIQ_GATE_DUP_FACTOR = 0.2
+
+
+def _group_keys(states) -> list[tuple | None]:
+    keys: list[tuple | None] = []
+    for s in states:
+        struct = s.get("structure")
+        if struct is None:
+            keys.append(None)
+            continue
+        try:
+            spg = int(struct.get_space_group_info()[1])
+        except Exception:
+            keys.append(None)
+            continue
+        keys.append((struct.composition.reduced_formula, spg))
+    return keys
+
+
+async def stability_reward_sun_gated(states, chgnet, **kwargs) -> list[float]:
+    """Group-aware v6 stability: per-rollout stability × uniqueness gate.
+
+    Same base transform + novelty gate as ``stability_reward``; additionally,
+    rollouts whose (formula, space group) duplicates a groupmate's earn only
+    ``UNIQ_GATE_DUP_FACTOR`` of the payout.
+    """
+    bases: list[float] = []
+    for state in states:
+        bases.append(await stability_reward(state, chgnet, **kwargs))
+    keys = _group_keys(states)
+    out: list[float] = []
+    for i, (base, key) in enumerate(zip(bases, keys)):
+        dup = key is not None and keys.count(key) > 1
+        gate = UNIQ_GATE_DUP_FACTOR if dup else 1.0
+        states[i]["uniq_stability_gate"] = gate
+        out.append(base * gate)
+    return out
+
+
 async def novelty_reward(state, ref_db, **kwargs) -> float:
     """1 - max structural similarity to known materials in ref DB."""
     if not state.get("valid"):

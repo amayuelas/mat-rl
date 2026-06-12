@@ -16,7 +16,12 @@ import verifiers as vf
 from matrl.rubrics.diversity import group_diversity_reward
 from matrl.rubrics.multiturn import efficiency_reward, submission_reward
 from matrl.rubrics.properties import bulk_modulus_reward, hhi_reward
-from matrl.rubrics.stability import mace_consistency, novelty_reward, stability_reward
+from matrl.rubrics.stability import (
+    mace_consistency,
+    novelty_reward,
+    stability_reward,
+    stability_reward_sun_gated,
+)
 from matrl.rubrics.validity import validity_reward
 
 # Phase 1 weights: stability-first; bulk/HHI computed but weight 0.
@@ -40,6 +45,7 @@ def build_phase1_rubric(
     ref_db: Any,
     parser: Any,
     weight_overrides: dict[str, float] | None = None,
+    sun_gated_stability: bool = False,
 ) -> vf.Rubric:
     """Assemble the May 26 phase-1 rubric (stability-first).
 
@@ -57,11 +63,13 @@ def build_phase1_rubric(
         if unknown:
             raise ValueError(f"unknown rubric weights: {sorted(unknown)}")
         w.update(weight_overrides)
+    # v6 training-only: group-aware stability that pays duplicates a fraction.
+    stability_fn = stability_reward_sun_gated if sun_gated_stability else stability_reward
     funcs = [
         submission_reward,
         validity_reward,
         novelty_reward,
-        stability_reward,
+        stability_fn,
         bulk_modulus_reward,
         hhi_reward,
         mace_consistency,

@@ -93,6 +93,7 @@ def load_environment(
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     system_prompt_suffix: str | None = None,
     rubric_weight_overrides: dict[str, float] | None = None,
+    sun_gated_stability: bool = False,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
@@ -159,6 +160,7 @@ def load_environment(
         ref_db=ref_db,
         parser=parser,
         weight_overrides=rubric_weight_overrides,
+        sun_gated_stability=sun_gated_stability,
     )
 
     retrieve_tool = make_retrieve_tool(ref_db=ref_db)

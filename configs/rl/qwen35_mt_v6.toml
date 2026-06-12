@@ -1,0 +1,60 @@
+# RL multi-turn v6: S.U.N.-shaped objective.
+#
+# Offline S.U.N. analysis (PLaID pipeline) showed all RL models score 0
+# discoveries: the per-rollout mean objective drives duplication — stable
+# rollouts are copies of one confident answer, which S.U.N.'s uniqueness cut
+# discards. v6 gates the stability payout on within-group uniqueness
+# (training only; eval rubric unchanged): a rollout duplicating a groupmate's
+# (formula, space group) earns 0.2x stability. Keeps v5 anti-collapse
+# settings (temp 1.15, group 8, 3x group_diversity).
+#
+# Init: v5 final (cumulative step 250).
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#   MACE_DEVICE=cuda:7 CHGNET_DEVICE=cuda:7 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_v6.toml
+
+max_steps = 100
+seq_len = 8192
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_v6"
+
+[deployment]
+num_train_gpus = 4
+num_infer_gpus = 3
+
+[model]
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_v5/weights/step_100"
+
+[inference]
+gpu_memory_utilization = 0.65
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "qwen3.5"
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 512
+fsdp_cpu_offload = true
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 25
+
+[orchestrator]
+batch_size = 32
+rollouts_per_example = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+args = { max_eval_rows = 500, max_turns = 8, max_evaluations = 4, rubric_weight_overrides = { group_diversity = 1.5 }, sun_gated_stability = true }

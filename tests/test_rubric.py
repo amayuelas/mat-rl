@@ -122,6 +122,26 @@ async def test_stability_gated_on_novelty():
 
 
 @pytest.mark.asyncio
+async def test_stability_sun_gated_group():
+    # Two duplicates + one distinct structure: dups pay UNIQ_GATE_DUP_FACTOR.
+    a = _na_cl()
+    b = Structure.from_spacegroup(
+        225, Lattice.cubic(6.6), ["K", "Br"], [[0, 0, 0], [0.5, 0, 0]]
+    )
+    states = [
+        {"valid": True, "structure": a, "novelty": {"max_sim": 0.0}},
+        {"valid": True, "structure": a.copy(), "novelty": {"max_sim": 0.0}},
+        {"valid": True, "structure": b, "novelty": {"max_sim": 0.0}},
+    ]
+    out = await stab.stability_reward_sun_gated(states, chgnet=_ChgOnHull())
+    assert out[2] > 0.95  # unique: full payout
+    assert out[0] == pytest.approx(out[2] * stab.UNIQ_GATE_DUP_FACTOR, rel=1e-6)
+    assert out[1] == pytest.approx(out[0], rel=1e-6)
+    assert states[0]["uniq_stability_gate"] == stab.UNIQ_GATE_DUP_FACTOR
+    assert states[2]["uniq_stability_gate"] == 1.0
+
+
+@pytest.mark.asyncio
 async def test_stability_gate_open_without_novelty():
     # Standalone use (e.g. filter_sft_traces.py scores stability before
     # novelty): missing state["novelty"] must keep the ungated behavior.
