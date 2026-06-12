@@ -116,17 +116,49 @@ async def score_all(structs, chgnet):
     return out
 
 
+def relax_and_score_all(structs, hull, relaxer):
+    """PLaID++-style protocol: MLIP-relax each structure, score the relaxed
+    geometry/energy against the hull. Returns (relaxed_structs, e_hulls)."""
+    relaxed, e_hulls = [], []
+    for s in structs:
+        if s is None:
+            relaxed.append(None)
+            e_hulls.append(None)
+            continue
+        try:
+            res = relaxer.relax(s, fmax=0.1, steps=200, verbose=False)
+            s1 = res["final_structure"]
+            e_tot = float(res["trajectory"].energies[-1])
+            relaxed.append(s1)
+            e_hulls.append(float(hull.e_above_hull(s1, e_tot)))
+        except Exception:
+            relaxed.append(s)
+            e_hulls.append(None)
+    return relaxed, e_hulls
+
+
 async def main():
+    relax = "--relax" in sys.argv
+    specs = [a for a in sys.argv[1:] if not a.startswith("--")]
     chgnet = build_chgnet()
     ref_db = build_ref_db()
+    relaxer = None
+    if relax:
+        from chgnet.model import StructOptimizer
+        from matrl.evaluators.mp_convex_hull import global_hull_cache
+        relaxer = StructOptimizer()
+        hull = global_hull_cache()
     summary = {}
-    for spec in sys.argv[1:]:
+    for spec in specs:
         kind, run_dir = spec.split(":", 1)
         path = sorted(glob.glob(f"{run_dir}/evals/*/*/results.jsonl"))[-1]
         rows = [json.loads(l) for l in open(path)]
         recon = reconstruct_st if kind == "st" else reconstruct_mt
         structs = [recon(r.get("completion") or []) for r in rows]
-        e_hulls = await score_all(structs, chgnet)
+        if relax:
+            structs, e_hulls = relax_and_score_all(structs, hull, relaxer)
+        else:
+            e_hulls = await score_all(structs, chgnet)
 
         # Novelty reference: MP entries for every chemsys in the batch.
         train = []
