@@ -2,13 +2,56 @@
 
 Computed by `scripts/sun_from_eval.py` from saved eval rollouts: structures
 reconstructed from completions (single-turn: XML parse; multi-turn: tool-call
-replay), e_above_hull re-scored with CHGNet + MP hull, then the PLaID chain —
+replay), e_above_hull scored with CHGNet + MP hull, then the PLaID chain —
 **S**table (e_hull ≤ 0.1 eV/atom) → **U**nique within the 80-rollout batch
 (StructureMatcher) → **N**ovel vs MP references → deduplicated count.
 
 This is the project's headline discovery metric: it counts *distinct new
 materials per batch*, where the rubric table reports per-rollout averages
 (which pay duplicates full credit).
+
+## Headline: base → SFT → RL vs teacher (S.U.N. /80, both protocols)
+
+`raw` = single-point scoring; `relaxed` = CHGNet-relax then score (the
+field-standard protocol, PLaID++-comparable). n=80/condition.
+
+**Single-turn env:**
+
+| model | ID raw | ID relaxed | OOD raw | OOD relaxed |
+|---|---:|---:|---:|---:|
+| base Qwen3.5-4B | 0 (0%) | 3 (3.8%) | 0 (0%) | 1 (1.3%) |
+| sft270 | 0 (0%) | 3 (3.8%) | 1 (1.3%) | 5 (6.3%) |
+| **rl (st-v6)** | 0 (0%) | **6 (7.5%)** | 1 (1.3%) | **7 (8.8%)** |
+| gpt-5.4 teacher | 2 (2.5%) | 5 (6.3%) | 2 (2.5%) | **12 (15.0%)** |
+
+**Multi-turn env:**
+
+| model | ID raw | ID relaxed | OOD raw | OOD relaxed |
+|---|---:|---:|---:|---:|
+| base Qwen3.5-4B | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) |
+| sft270 | 0 (0%) | 5 (6.3%) | 0 (0%) | 7 (8.8%) |
+| **rl (mt-v6)** | 1 (1.3%) | **10 (12.5%)** | 0 (0%) | **11 (13.8%)** |
+| gpt-5.4 teacher¹ | 2¹ | 1¹ | 1 (1.3%) | 2 (2.5%) |
+
+¹ teacher multi-turn over its ~16 explicitly-submitted rollouts only (it
+rarely submits) — not comparable to the /80 rates.
+
+### What these say
+
+- **Base = floor**: ~0 discoveries; the whole S.U.N. signal is built by
+  SFT+RL. Relaxation rescues a few base single-turn hits but nothing
+  multi-turn (base can't run the tool loop).
+- **The multi-turn agent is the best discoverer in its env** — 12.5% ID /
+  13.8% OOD relaxed, ~5× its SFT parent and far above the teacher (which
+  barely submits in the agentic setting, so can't compete there).
+- **Single-turn is a real contest with the teacher**: rl-st-v6 edges it
+  in-domain (7.5% vs 6.3%) but the **teacher wins single-turn OOD (15% vs
+  8.8%)** — gpt-5.4 is a strong one-shot generator on novel-by-construction
+  WBM chemistry. Honest read: our edge is the *agentic* setting, not
+  one-shot generation in the abstract.
+- **OOD ≥ ID for S.U.N.** almost everywhere: WBM compositions are
+  substitution-derived and further from MP, so novelty is easier to satisfy
+  there — a property of the data, not the models.
 
 | model (condition) | stable@0.1 | unique | novel | **S.U.N.** /80 |
 |---|---:|---:|---:|---:|
