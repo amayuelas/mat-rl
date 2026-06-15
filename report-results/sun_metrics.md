@@ -44,11 +44,17 @@ rarely submits) — not comparable to the /80 rates.
 - **The multi-turn agent is the best discoverer in its env** — 12.5% ID /
   13.8% OOD relaxed, ~5× its SFT parent and far above the teacher (which
   barely submits in the agentic setting, so can't compete there).
-- **Single-turn is a real contest with the teacher**: rl-st-v6 edges it
-  in-domain (7.5% vs 6.3%) but the **teacher wins single-turn OOD (15% vs
-  8.8%)** — gpt-5.4 is a strong one-shot generator on novel-by-construction
-  WBM chemistry. Honest read: our edge is the *agentic* setting, not
-  one-shot generation in the abstract.
+- **Single-turn is a statistical tie with the teacher**: rl-st-v6 vs gpt-5.4
+  is 7.5% vs 6.3% (ID) and 8.8% vs 15.0% (OOD). The OOD gap looks large but
+  is **7 vs 12 discoveries out of 80** — a 5-structure difference inside
+  counting noise (±~3 per cell at n=80), so it does **not** establish that
+  either model wins single-turn OOD. Verified the high gpt-5.4 OOD cell is
+  not a missing-reference artifact (0/80 empty MP reference sets, median 59.5
+  refs/chemsys), so the number is real but noisy. **n=80 is too small to
+  separate single-turn models; a 800-structure rerun is queued to settle it.**
+- The robust ordering is the *agentic* one (point above): mt-v6 ≫ teacher in
+  the tool environment, large gaps not coin-flips. Our defensible edge is the
+  agentic setting; single-turn one-shot generation is a tie at current n.
 - **OOD ≥ ID for S.U.N.** almost everywhere: WBM compositions are
   substitution-derived and further from MP, so novelty is easier to satisfy
   there — a property of the data, not the models.
@@ -123,10 +129,13 @@ eSEN-relaxed: stability 22.27%, 55% unique / 72% novel of stable, **S.U.N.
 - **Relaxation recovers the discoveries single-point scoring hid** (S.U.N.
   0–1 → 5–11 per batch): generated structures are good basins slightly off
   their minima.
-- **The multi-turn v6 agent is the best discoverer** — 12.5% ID / 13.8% OOD,
-  vs 7.5/8.8% for single-turn v6 under the identical recipe; its OOD batch
-  converts 11/11 stable → S.U.N. This answers the project's research
-  question in favor of the agentic method.
+- **The multi-turn v6 agent is the top discoverer** — 12.5% ID / 13.8% OOD
+  (10 and 11 /80), vs 7.5/8.8% (6 and 7 /80) for single-turn v6 under the
+  identical recipe; its OOD batch converts 11/11 stable → S.U.N. The
+  mt-vs-st gap is suggestive but small at n=80 (4–5 structures); the
+  *robust* agentic-advantage evidence is mt-v6 (10–11/80) vs the teacher in
+  the same tool environment (~2/80, and it barely submits) — a large gap,
+  not a coin flip.
 - **v6 ≈ +75% over PLaID++'s rate** on a harder per-sample task
   (composition-conditioned incl. OOD, 4B vs 7B, 735 vs 45k SFT examples) —
   but n=80/condition: pooled mt-v6 = 21/160 = 13.1%, 95% CI ≈ [8%, 18%], so
