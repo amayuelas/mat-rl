@@ -1,0 +1,11 @@
+{
+  "eval-mtv6-800/mt_ood": {
+    "n": 800,
+    "reconstructed": 797,
+    "stable@0.1": 18,
+    "unique": 14,
+    "novel": 13,
+    "SUN": 13,
+    "sun_rate": 0.0163
+  }
+}

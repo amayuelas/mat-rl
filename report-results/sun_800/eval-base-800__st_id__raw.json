@@ -1,0 +1,11 @@
+{
+  "eval-base-800/st_id": {
+    "n": 800,
+    "reconstructed": 498,
+    "stable@0.1": 4,
+    "unique": 2,
+    "novel": 1,
+    "SUN": 1,
+    "sun_rate": 0.0013
+  }
+}

@@ -1,4 +1,58 @@
-# Eval summary
+# Eval summary — 800-structure eval (n=100 r=8)
+
+**2026-06-17.** Every model (base, SFT, both RL arms, gpt-5.4 teacher) re-run
+on all four conditions at **n=100 prompts x r=8 = 800 trajectories/condition**
+(16,000 trajectories total), superseding the n=20 r=4 tables below. Same rubric
+v4 eval, thinking disabled for Qwen rows, mp20:val (ID) / WBM (OOD). S.U.N. =
+relaxed S.U.N. count (/800) from sun_metrics.md.
+
+## Single-turn environment (n=800)
+
+| model | cond | reward | validity | stability | novelty | uniq | S.U.N./800 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| base | id | 0.694 | 0.306 | 0.014 | 0.289 | 0.136 | 20 (2.5%) |
+| base | ood | 0.753 | 0.341 | 0.014 | 0.333 | 0.156 | 23 (2.9%) |
+| sft270 | id | 2.085 | 0.890 | 0.104 | 0.735 | 0.181 | 36 (4.5%) |
+| sft270 | ood | 2.330 | 0.880 | 0.149 | 0.854 | 0.163 | 39 (4.9%) |
+| rl-st-v6 | id | 2.332 | 0.970 | 0.085 | 0.905 | 0.320 | 38 (4.8%) |
+| rl-st-v6 | ood | 2.620 | 0.984 | 0.138 | 0.967 | 0.284 | 40 (5.0%) |
+| rl-mt-v6 | id | 2.030 | 0.811 | 0.094 | 0.690 | 0.207 | 35 (4.4%) |
+| rl-mt-v6 | ood | 2.209 | 0.824 | 0.123 | 0.803 | 0.219 | 54 (6.8%) |
+| gpt-5.4 | id | 2.032 | 0.825 | 0.103 | 0.640 | 0.119 | 31 (3.9%) |
+| gpt-5.4 | ood | 2.581 | 0.889 | 0.190 | 0.854 | 0.147 | 57 (7.1%) |
+
+## Multi-turn environment (n=800)
+
+| model | cond | reward | validity | stability | novelty | uniq | S.U.N./800 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| base | id | -0.018 | 0.146 | 0.008 | 0.143 | 0.061 | 0 (0.0%) |
+| base | ood | -0.023 | 0.154 | 0.007 | 0.154 | 0.071 | 0 (0.0%) |
+| sft270 | id | 1.809 | 0.848 | 0.094 | 0.834 | 0.319 | 63 (7.9%) |
+| sft270 | ood | 2.138 | 0.919 | 0.127 | 0.912 | 0.307 | 61 (7.6%) |
+| rl-st-v6 | id | 1.959 | 0.864 | 0.090 | 0.854 | 0.358 | 55 (6.9%) |
+| rl-st-v6 | ood | 2.270 | 0.929 | 0.120 | 0.925 | 0.336 | 58 (7.2%) |
+| rl-mt-v6 | id | 2.459 | 0.995 | 0.099 | 0.977 | 0.429 | 61 (7.6%) |
+| rl-mt-v6 | ood | 2.540 | 0.995 | 0.110 | 0.991 | 0.421 | 72 (9.0%) |
+| gpt-5.4 | id | 1.339 | 0.709 | 0.110 | 0.633 | 0.211 | 16 (2.0%) |
+| gpt-5.4 | ood | 1.831 | 0.811 | 0.172 | 0.786 | 0.179 | 9 (1.1%) |
+
+## Key differences (n=800)
+
+- **base -> SFT is the dominant gain; RL adds little to S.U.N. count.** ST ID
+  relaxed S.U.N.: 2.5%->4.5%->4.8%. MT ID: 0%->7.9%->7.6%. RL clearly lifts
+  S.U.N. only at MT-OOD (7.6%->9.0%).
+- **RL buys reliability**: MT home env SFT->rl-mt-v6 lifts reward 1.81->2.46,
+  validity 0.85->0.99, submission near-perfect — consistency, not more finds.
+- **Single-turn = 3-way tie** (rl-st-v6 / SFT / gpt-5.4 all ~4-7% relaxed).
+  **Multi-turn = RL-agent win** (rl-mt-v6 7.6/9.0 vs teacher 2.0/1.1; teacher
+  barely submits with tools).
+- Off-diagonal = cross-env transfer: rl-st-v6 in the tool loop submits only
+  ~57-70% of episodes; rl-mt-v6 one-shot drops to 0.81 validity.
+
+---
+
+# Prior results (n=20 r=4) — superseded by the 800-structure eval above
+
 
 **Reset 2026-06-09.** All pre-v4 results were cleared (history in git). Setup for all
 rows below:

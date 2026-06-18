@@ -1,0 +1,11 @@
+{
+  "eval-sft270-800/mt_id": {
+    "n": 800,
+    "reconstructed": 666,
+    "stable@0.1": 32,
+    "unique": 11,
+    "novel": 8,
+    "SUN": 8,
+    "sun_rate": 0.01
+  }
+}

@@ -155,6 +155,27 @@ async def main():
         rows = [json.loads(l) for l in open(path)]
         recon = reconstruct_st if kind == "st" else reconstruct_mt
         structs = [recon(r.get("completion") or []) for r in rows]
+        # Guard: untrained models emit Wyckoff text that parses into pathological
+        # cells (thousands of atoms, OR few atoms in a huge lattice with
+        # "isolated atoms" at the graph cutoff). CHGNet's neighbor-graph on these
+        # allocates enormous memory and triggers the system OOM-killer, which can
+        # take down *any* concurrent job. Real MP-20 / discovery cells are
+        # <=~50 atoms at ~10-40 A^3/atom; null out anything implausible so it
+        # scores as a non-discovery instead of crashing the process.
+        def _pathological(s):
+            if s is None:
+                return False
+            try:
+                if len(s) > 200:
+                    return True
+                if s.volume / len(s) > 300:      # huge-volume / isolated atoms
+                    return True
+                if max(s.lattice.abc) > 50:      # absurd lattice parameter
+                    return True
+            except Exception:
+                return True
+            return False
+        structs = [None if _pathological(s) else s for s in structs]
         if relax:
             structs, e_hulls = relax_and_score_all(structs, hull, relaxer)
         else:

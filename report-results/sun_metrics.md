@@ -1,4 +1,54 @@
-# Offline S.U.N. metrics (PLaID-aligned)
+# Offline S.U.N. metrics — 800-structure eval (n=100 r=8)
+
+**2026-06-17.** Full base->SFT->RL->teacher grid re-run at n=100 prompts x
+r=8 rollouts = **800 trajectories/condition** to settle the small-sample
+noise in the prior n=80 tables (retained below under the n=80 heading).
+Pipeline identical: structures reconstructed from completions, e_above_hull
+via CHGNet+MP hull, PLaID chain S->U->N. `relaxed` = CHGNet-relax then score
+(field-standard, PLaID++-comparable). Counts are out of 800.
+
+Note: gpt-5.4 multi-turn reconstructs only ~90-120/800 (it rarely submits in
+the tool loop), so its MT cells are not comparable to the /800 rates.
+
+## Relaxed (CHGNet relax-then-score) — headline
+
+| model | ST-env ID | ST-env OOD | MT-env ID | MT-env OOD |
+|---|---:|---:|---:|---:|
+| base | 20 (2.5%) | 23 (2.9%) | 0 (0.0%) | 0 (0.0%) |
+| sft270 | 36 (4.5%) | 39 (4.9%) | 63 (7.9%) | 61 (7.6%) |
+| **rl-st-v6** | 38 (4.8%) | 40 (5.0%) | 55 (6.9%) | 58 (7.2%) |
+| **rl-mt-v6** | 35 (4.4%) | 54 (6.8%) | 61 (7.6%) | 72 (9.0%) |
+| gpt-5.4 | 31 (3.9%) | 57 (7.1%) | 16 (2.0%) | 9 (1.1%) |
+
+## Raw (single-point scoring)
+
+| model | ST-env ID | ST-env OOD | MT-env ID | MT-env OOD |
+|---|---:|---:|---:|---:|
+| base | 1 (0.1%) | 1 (0.1%) | 0 (0.0%) | 0 (0.0%) |
+| sft270 | 5 (0.6%) | 7 (0.9%) | 8 (1.0%) | 10 (1.2%) |
+| **rl-st-v6** | 4 (0.5%) | 6 (0.8%) | 8 (1.0%) | 9 (1.1%) |
+| **rl-mt-v6** | 5 (0.6%) | 4 (0.5%) | 12 (1.5%) | 13 (1.6%) |
+| gpt-5.4 | 4 (0.5%) | 7 (0.9%) | 14 (1.8%) | 13 (1.6%) |
+
+## What the 800-structure eval changed vs n=80
+
+- **base->SFT is the dominant jump; RL adds little to S.U.N. *count*.**
+  Single-turn ID: base 2.5% -> SFT 4.5% -> RL 4.8%. Multi-turn ID: 0% ->
+  7.9% -> 7.6%. RL only clearly lifts S.U.N. at multi-turn OOD (7.6%->9.0%).
+- **RL's contribution is reliability, not discovery count**: multi-turn home
+  env SFT->rl-mt-v6 lifts reward 1.81->2.46, validity 0.85->0.99, submission
+  near-perfect — the agent gets *consistent*, not more prolific per 800.
+- **Single-turn is a 3-way tie** (rl-st-v6 4.8/5.0, gpt-5.4 3.9/7.1, SFT
+  4.5/4.9 relaxed — within noise). **Multi-turn is an RL-agent win**:
+  rl-mt-v6 7.6/9.0 vs teacher 2.0/1.1 (teacher barely submits with tools).
+- **Prior n=80 numbers were inflated**: rl-mt-v6 12.5/13.8 -> 7.6/9.0;
+  gpt-5.4 single-turn OOD 15.0 -> 7.1. The rerun confirms PLaID++ (7.74%)
+  is matched/modestly exceeded at multi-turn OOD, not beaten by +75%.
+
+---
+
+# Prior results (n=80) — superseded by the 800-structure eval above
+
 
 Computed by `scripts/sun_from_eval.py` from saved eval rollouts: structures
 reconstructed from completions (single-turn: XML parse; multi-turn: tool-call

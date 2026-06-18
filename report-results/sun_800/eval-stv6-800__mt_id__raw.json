@@ -1,0 +1,11 @@
+{
+  "eval-stv6-800/mt_id": {
+    "n": 800,
+    "reconstructed": 636,
+    "stable@0.1": 20,
+    "unique": 9,
+    "novel": 8,
+    "SUN": 8,
+    "sun_rate": 0.01
+  }
+}

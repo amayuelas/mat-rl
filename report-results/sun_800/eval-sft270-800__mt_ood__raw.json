@@ -1,0 +1,11 @@
+{
+  "eval-sft270-800/mt_ood": {
+    "n": 800,
+    "reconstructed": 704,
+    "stable@0.1": 43,
+    "unique": 10,
+    "novel": 10,
+    "SUN": 10,
+    "sun_rate": 0.0125
+  }
+}

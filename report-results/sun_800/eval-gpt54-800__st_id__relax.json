@@ -1,0 +1,11 @@
+{
+  "eval-gpt54-800/st_id": {
+    "n": 800,
+    "reconstructed": 800,
+    "stable@0.1": 210,
+    "unique": 37,
+    "novel": 31,
+    "SUN": 31,
+    "sun_rate": 0.0387
+  }
+}

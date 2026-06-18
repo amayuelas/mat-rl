@@ -1,0 +1,11 @@
+{
+  "eval-base-800/mt_id": {
+    "n": 800,
+    "reconstructed": 0,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "SUN": 0,
+    "sun_rate": 0.0
+  }
+}
