@@ -32,6 +32,7 @@ def load_environment(
     max_eval_rows: int | None = None,
     rubric_weight_overrides: dict[str, float] | None = None,
     sun_gated_stability: bool = False,
+    relaxed_ensemble_stability: bool = False,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
@@ -84,6 +85,7 @@ def load_environment(
         parser=parser,
         weight_overrides=rubric_weight_overrides,
         sun_gated_stability=sun_gated_stability,
+        relaxed_ensemble_stability=relaxed_ensemble_stability,
     )
 
     return vf.SingleTurnEnv(

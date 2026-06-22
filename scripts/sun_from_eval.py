@@ -48,11 +48,23 @@ def _tool_calls(msg: dict):
         yield name, args
 
 
-def reconstruct_mt(completion: list[dict]):
-    """Replay the tool transcript to the submitted structure (None if no submit)."""
+def reconstruct_mt(completion: list[dict], submit_fallback: bool = False):
+    """Replay the tool transcript to the submitted structure.
+
+    Strict by default: returns the explicitly submitted candidate, or None if
+    the agent never submitted a valid candidate — the headline metric, which
+    holds the agent to actually committing within its turn budget.
+
+    ``submit_fallback=True`` is a DIAGNOSTIC ONLY (opt-in via --submit-fallback):
+    it falls back to the best evaluated candidate (lowest finite e_above_hull)
+    when there is no explicit submit. Useful to quantify how much score the
+    no-submit episodes are leaving on the table, but it is not how we score the
+    agent — we want genuine in-budget submission, not an auto-promoted fallback.
+    """
     candidates: dict[str, object] = {}
     order = 0
     pending: list[str] = []  # candidate ids awaiting tool-result confirmation
+    evals: dict[str, float] = {}  # candidate_id -> e_above_hull (finite only)
     submitted = None
     for msg in completion:
         if msg.get("role") == "assistant":
@@ -81,13 +93,27 @@ def reconstruct_mt(completion: list[dict]):
                     if candidates.get(sid) is not None:
                         submitted = candidates[sid]
         elif msg.get("role") == "tool":
+            content = msg.get("content") or ""
+            payload = None
+            for loader in (ast.literal_eval, json.loads):
+                try:
+                    payload = loader(content)
+                    break
+                except (ValueError, SyntaxError, TypeError):
+                    continue
+            if not isinstance(payload, dict):
+                continue
             # keep candidate numbering honest if env rejected a propose
-            try:
-                payload = ast.literal_eval(msg.get("content") or "")
-                if isinstance(payload, dict) and "candidate_id" in payload and "valid" in payload:
-                    pending.append(payload["candidate_id"])
-            except (ValueError, SyntaxError):
-                pass
+            if "candidate_id" in payload and "valid" in payload:
+                pending.append(payload["candidate_id"])
+            # record evaluate_structure (and submit) readouts for the fallback
+            cid = payload.get("candidate_id")
+            eh = payload.get("e_above_hull")
+            if cid is not None and isinstance(eh, (int, float)) and eh == eh:
+                evals[str(cid)] = float(eh)
+    if submitted is None and submit_fallback and evals:
+        best_id = min(evals, key=lambda k: evals[k])
+        submitted = candidates.get(best_id)
     return submitted
 
 
@@ -137,24 +163,90 @@ def relax_and_score_all(structs, hull, relaxer):
     return relaxed, e_hulls
 
 
+class _Timeout(Exception):
+    pass
+
+
+def mace_relax_and_score_all(structs, hull, calc, per_struct_timeout=60):
+    """Held-out MACE judge: ASE-relax each structure with the MACE calculator
+    (cell+positions) and score the relaxed e_above_hull. Same protocol as
+    relax_and_score_all but a *different* MLIP, so a CHGNet-reward run can be
+    judged on a model it never optimized against (anti-reward-hacking).
+
+    A per-structure SIGALRM wall-clock timeout guards against pathological cells
+    that make ASE FIRE + FrechetCellFilter spin without hitting the step cap
+    (those score as None = non-discovery, like the CHGNet pathological guard)."""
+    import signal
+    from ase.optimize import FIRE
+    from ase.filters import FrechetCellFilter
+    from pymatgen.io.ase import AseAtomsAdaptor
+
+    def _alarm(signum, frame):
+        raise _Timeout()
+
+    signal.signal(signal.SIGALRM, _alarm)
+    ad = AseAtomsAdaptor()
+    relaxed, e_hulls = [], []
+    n_timeout = 0
+    for s in structs:
+        if s is None:
+            relaxed.append(None)
+            e_hulls.append(None)
+            continue
+        signal.alarm(per_struct_timeout)
+        try:
+            at = ad.get_atoms(s)
+            at.calc = calc
+            FIRE(FrechetCellFilter(at), logfile=None).run(fmax=0.1, steps=200)
+            s1 = ad.get_structure(at)
+            e_tot = float(at.get_potential_energy())
+            relaxed.append(s1)
+            e_hulls.append(float(hull.e_above_hull(s1, e_tot)))
+        except _Timeout:
+            n_timeout += 1
+            relaxed.append(None)
+            e_hulls.append(None)
+        except Exception:
+            relaxed.append(s)
+            e_hulls.append(None)
+        finally:
+            signal.alarm(0)
+    if n_timeout:
+        print(f"[mace judge] {n_timeout}/{len(structs)} structures timed out "
+              f"(>{per_struct_timeout}s) -> scored as non-discovery", file=sys.stderr)
+    return relaxed, e_hulls
+
+
 async def main():
     relax = "--relax" in sys.argv
+    mace_judge = "--mace" in sys.argv  # held-out MACE relax judge (with --relax)
+    submit_fallback = "--submit-fallback" in sys.argv  # opt-in diagnostic only
     specs = [a for a in sys.argv[1:] if not a.startswith("--")]
     chgnet = build_chgnet()
     ref_db = build_ref_db()
     relaxer = None
+    mace_calc = None
     if relax:
-        from chgnet.model import StructOptimizer
         from matrl.evaluators.mp_convex_hull import global_hull_cache
-        relaxer = StructOptimizer()
         hull = global_hull_cache()
+        if mace_judge:
+            from matrl.evaluators.mace_wrapper import build_mace
+            mace_calc = build_mace()._calc
+        else:
+            from chgnet.model import StructOptimizer
+            relaxer = StructOptimizer()
     summary = {}
     for spec in specs:
         kind, run_dir = spec.split(":", 1)
         path = sorted(glob.glob(f"{run_dir}/evals/*/*/results.jsonl"))[-1]
         rows = [json.loads(l) for l in open(path)]
-        recon = reconstruct_st if kind == "st" else reconstruct_mt
-        structs = [recon(r.get("completion") or []) for r in rows]
+        if kind == "st":
+            structs = [reconstruct_st(r.get("completion") or []) for r in rows]
+        else:
+            structs = [
+                reconstruct_mt(r.get("completion") or [], submit_fallback=submit_fallback)
+                for r in rows
+            ]
         # Guard: untrained models emit Wyckoff text that parses into pathological
         # cells (thousands of atoms, OR few atoms in a huge lattice with
         # "isolated atoms" at the graph cutoff). CHGNet's neighbor-graph on these
@@ -176,7 +268,9 @@ async def main():
                 return True
             return False
         structs = [None if _pathological(s) else s for s in structs]
-        if relax:
+        if relax and mace_judge:
+            structs, e_hulls = mace_relax_and_score_all(structs, hull, mace_calc)
+        elif relax:
             structs, e_hulls = relax_and_score_all(structs, hull, relaxer)
         else:
             e_hulls = await score_all(structs, chgnet)

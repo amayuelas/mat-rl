@@ -10,6 +10,16 @@ ROOT=/share/edc/home/aamayuelasfernandez/mat-rl
 UPGRADE=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
 export CHGNET_DEVICE=cpu MACE_DEVICE=cpu DUMMY_KEY=local
+# Keep ALL scratch/caches on /share — the real $HOME is on /local, a shared
+# volume that runs 100% full, so any tool using ~/.cache (vLLM, flashinfer,
+# torchinductor, triton) fails with ENOSPC. Override HOME so every ~/.cache/*
+# default lands on /share, and pin the known cache vars too. See CLAUDE.md.
+export HOME=/share/edc/home/aamayuelasfernandez
+CACHE="$HOME/.cache"
+export VLLM_CACHE_ROOT="$CACHE/vllm" XDG_CACHE_HOME="$CACHE"
+export TORCHINDUCTOR_CACHE_DIR="$CACHE/torchinductor" TRITON_CACHE_DIR="$CACHE/triton"
+export FLASHINFER_WORKSPACE_BASE="$CACHE/flashinfer"
+mkdir -p "$VLLM_CACHE_ROOT" "$TORCHINDUCTOR_CACHE_DIR" "$TRITON_CACHE_DIR" "$CACHE/flashinfer"
 mkdir -p "$ROOT/runs/$OUT"
 cd "$ROOT" && source .venv/bin/activate
 WBM='{"wbm_parquet": "data/wbm/wbm-initial-structures.parquet"}'

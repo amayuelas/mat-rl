@@ -1,4 +1,4 @@
-"""Async CHGNet scoring (single-point, no relaxation)."""
+"""Async CHGNet scoring: single-point ``score`` + few-step ``relax_score``."""
 
 from __future__ import annotations
 
@@ -57,6 +57,51 @@ class CHGNetEvaluator:
         self._model = CHGNet.load(use_device=device) if device else CHGNet.load()
         self._hull = hull_cache or global_hull_cache()
         self._async_lock = asyncio.Lock()
+        self._opt = None  # lazy StructOptimizer (reuses self._model)
+
+    def _optimizer(self):
+        if self._opt is None:
+            from chgnet.model import StructOptimizer
+
+            self._opt = StructOptimizer(model=self._model)
+        return self._opt
+
+    def _score_total(self, structure: "Structure", e_tot: float) -> dict[str, Any]:
+        e_form = self._hull.formation_energy_per_atom(structure, e_tot)
+        e_hull = self._hull.e_above_hull(structure, e_tot)
+        ok = not (e_form != e_form or e_hull != e_hull)
+        return {
+            "formation_energy": float(e_form),
+            "e_above_hull": float(e_hull),
+            "valid": ok,
+        }
+
+    async def relax_score(
+        self, structure: "Structure", steps: int = 20, fmax: float = 0.1
+    ) -> dict[str, Any]:
+        """Relax ``steps`` of CHGNet geometry optimization, then score the
+        relaxed structure. Returns the same keys as ``score`` plus
+        ``relaxed_structure``. Field-standard (PLaID++-style) stability signal.
+        """
+        async with self._async_lock:
+
+            def _run() -> dict[str, Any]:
+                nan = {"formation_energy": float("nan"), "e_above_hull": float("nan"),
+                       "valid": False, "relaxed_structure": structure}
+                try:
+                    res = self._optimizer().relax(
+                        structure, fmax=fmax, steps=steps, verbose=False
+                    )
+                    relaxed = res["final_structure"]
+                except Exception as e:
+                    logger.warning("CHGNet relax failed: %s", e)
+                    return nan
+                e_tot, valid = _chgnet_total_energy(self._model, relaxed)
+                if not valid:
+                    return {**nan, "relaxed_structure": relaxed}
+                return {**self._score_total(relaxed, e_tot), "relaxed_structure": relaxed}
+
+            return await asyncio.to_thread(_run)
 
     async def score(self, structure: "Structure") -> dict[str, Any]:
         async with self._async_lock:

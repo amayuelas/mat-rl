@@ -38,9 +38,16 @@ DEFAULT_MAX_EVALUATIONS = 4
 class StabilityMultiTurnEnv(vf.StatefulToolEnv):
     """StatefulToolEnv with hidden ``state`` injection for all tools."""
 
-    def __init__(self, *, max_evaluations: int = DEFAULT_MAX_EVALUATIONS, **kwargs):
+    def __init__(
+        self,
+        *,
+        max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
+        turns_remaining_reminder: bool = True,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         self.max_evaluations = int(max_evaluations)
+        self.turns_remaining_reminder = bool(turns_remaining_reminder)
 
     async def setup_state(self, state: vf.State) -> vf.State:
         state.setdefault("candidates", {})
@@ -67,6 +74,40 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
     async def submission_made(self, state: vf.State, **kwargs) -> bool:
         return state.get("submission") is not None
 
+    async def env_response(
+        self, messages: vf.Messages, state: vf.State, **kwargs
+    ) -> vf.Messages:
+        tool_messages = await super().env_response(messages, state, **kwargs)
+        if not self.turns_remaining_reminder or not tool_messages:
+            return tool_messages
+        if state.get("submission") is not None:
+            return tool_messages
+        # `trajectory` already holds every completed turn; max_turns_reached
+        # fires at len(trajectory) >= max_turns. So at render time for the
+        # upcoming turn, this many turns remain (including the current one).
+        remaining = self.max_turns - len(state.get("trajectory", []))
+        if remaining < 1:
+            return tool_messages
+        # A submit only registers if the tool executes on the *next* turn, so a
+        # submit emitted on the final turn is lost. The effective deadline is
+        # thus one turn early: urge submission while >=2 turns remain.
+        if remaining <= 2:
+            note = (
+                "[Submit now] This is your last chance to submit and have it "
+                "count — call submit(candidate_id) with your best candidate on "
+                "THIS turn. A submission made on the final turn does NOT "
+                "register, and not submitting incurs a penalty."
+            )
+        else:
+            note = (
+                f"[{remaining} of {self.max_turns} turns left] Submit before "
+                "they run out: call submit(candidate_id) once you have a good "
+                "candidate. Not submitting incurs a penalty."
+            )
+        last = tool_messages[-1]
+        last["content"] = f"{str(last.get('content', '')).rstrip()}\n\n{note}"
+        return tool_messages
+
 
 def _format_multiturn_system_prompt(
     max_turns: int, max_evaluations: int, suffix: str | None = None
@@ -91,9 +132,11 @@ def load_environment(
     max_eval_rows: int | None = None,
     max_turns: int = DEFAULT_MAX_TURNS,
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
+    turns_remaining_reminder: bool = True,
     system_prompt_suffix: str | None = None,
     rubric_weight_overrides: dict[str, float] | None = None,
     sun_gated_stability: bool = False,
+    relaxed_ensemble_stability: bool = False,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
@@ -161,6 +204,7 @@ def load_environment(
         parser=parser,
         weight_overrides=rubric_weight_overrides,
         sun_gated_stability=sun_gated_stability,
+        relaxed_ensemble_stability=relaxed_ensemble_stability,
     )
 
     retrieve_tool = make_retrieve_tool(ref_db=ref_db)
@@ -174,6 +218,7 @@ def load_environment(
 
     env = StabilityMultiTurnEnv(
         max_evaluations=max_evaluations,
+        turns_remaining_reminder=turns_remaining_reminder,
         dataset=_build_train_dataset,
         eval_dataset=eval_dataset,
         rubric=rubric,

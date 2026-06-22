@@ -78,9 +78,10 @@ class MACEEvaluator:
             def _run() -> dict[str, Any]:
                 e_tot, valid = _mace_total_energy(self._calc, structure)
                 if not valid:
-                    return {"formation_energy": float("nan")}
+                    return {"formation_energy": float("nan"), "e_above_hull": float("nan")}
                 e_form = self._hull.formation_energy_per_atom(structure, e_tot)
-                return {"formation_energy": float(e_form)}
+                e_hull = self._hull.e_above_hull(structure, e_tot)
+                return {"formation_energy": float(e_form), "e_above_hull": float(e_hull)}
 
             return await asyncio.to_thread(_run)
 
