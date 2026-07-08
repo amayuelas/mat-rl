@@ -20,8 +20,10 @@ from matrl.rubrics.stability import (
     mace_consistency,
     novelty_reward,
     stability_reward,
+    stability_reward_honest,
     stability_reward_relaxed_ensemble,
     stability_reward_sun_gated,
+    sun_conjunction_bonus,
 )
 from matrl.rubrics.validity import validity_reward
 
@@ -36,6 +38,7 @@ PHASE1_WEIGHTS = {
     "group_diversity": 0.5,
     "submission": 0.5,
     "efficiency": 0.3,
+    "sun_bonus": 0.0,  # terminal S.U.N.-conjunction bonus (honest reward only)
 }
 
 
@@ -48,6 +51,7 @@ def build_phase1_rubric(
     weight_overrides: dict[str, float] | None = None,
     sun_gated_stability: bool = False,
     relaxed_ensemble_stability: bool = False,
+    honest_stability: bool = False,
 ) -> vf.Rubric:
     """Assemble the May 26 phase-1 rubric (stability-first).
 
@@ -66,36 +70,32 @@ def build_phase1_rubric(
             raise ValueError(f"unknown rubric weights: {sorted(unknown)}")
         w.update(weight_overrides)
     # v6 training-only: group-aware stability that pays duplicates a fraction.
-    # relaxed_ensemble (A/B treatment) supersedes it: relaxed + MACE-gated +
-    # the same uniqueness gate.
-    if relaxed_ensemble_stability:
+    # relaxed_ensemble (earlier A/B) supersedes it: relaxed + MACE-gated. honest
+    # (2026) supersedes that: relaxed, NO MACE gate, + composition-novelty +
+    # harsher uniqueness + a terminal S.U.N.-conjunction bonus (see stability.py).
+    if honest_stability:
+        stability_fn = stability_reward_honest
+    elif relaxed_ensemble_stability:
         stability_fn = stability_reward_relaxed_ensemble
     elif sun_gated_stability:
         stability_fn = stability_reward_sun_gated
     else:
         stability_fn = stability_reward
-    funcs = [
-        submission_reward,
-        validity_reward,
-        novelty_reward,
-        stability_fn,
-        bulk_modulus_reward,
-        hhi_reward,
-        mace_consistency,
-        group_diversity_reward,
-        efficiency_reward,
-    ]
-    weights = [
-        w["submission"],
-        w["validity"],
-        w["novelty"],
-        w["stability"],
-        w["bulk_modulus"],
-        w["hhi"],
-        w["mace"],
-        w["group_diversity"],
-        w["efficiency"],
-    ]
+    funcs = [submission_reward, validity_reward, novelty_reward, stability_fn]
+    weights = [w["submission"], w["validity"], w["novelty"], w["stability"]]
+    if honest_stability:
+        # terminal conjunction bonus; runs right after stability + novelty.
+        funcs.append(sun_conjunction_bonus)
+        weights.append(w["sun_bonus"])
+    funcs += [bulk_modulus_reward, hhi_reward]
+    weights += [w["bulk_modulus"], w["hhi"]]
+    if not honest_stability:
+        # MACE consistency penalty — dropped in honest mode (DFT-shown unreliable
+        # judge; also skips per-rollout MACE scoring for speed).
+        funcs.append(mace_consistency)
+        weights.append(w["mace"])
+    funcs += [group_diversity_reward, efficiency_reward]
+    weights += [w["group_diversity"], w["efficiency"]]
 
     rubric = vf.Rubric(funcs=funcs, weights=weights, parser=parser)
     rubric.add_class_object("chgnet", chgnet)

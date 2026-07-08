@@ -7,10 +7,14 @@
 #     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
 #     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_ab_control.toml
 
-max_steps = 40
+# Decision-tier A/B: fresh run from sft270 to 120 steps (n>=200 eval on the
+# held-out MACE judge). NOTE: do not resume the 40-step run — prime-rl's DCP
+# optimizer-resume is broken for this model (missing frozen vision-tower keys),
+# so we retrain cleanly from sft270 into a new _dec output_dir.
+max_steps = 120
 seq_len = 8192
 
-output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_ab_control"
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_ab_control_dec"
 
 [deployment]
 num_train_gpus = 4

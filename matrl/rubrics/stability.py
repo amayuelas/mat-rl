@@ -221,6 +221,96 @@ async def mace_consistency(state, mace, **kwargs) -> float:
     return -1.0 if gap > DELTA_MACE_EV_PER_ATOM else 0.0
 
 
+# --------------------------------------------------------------------------- #
+# Honest reward (2026). The DFT calibration (self-consistent QE, corrections
+# confirmed to cancel) showed: (a) MACE is an unreliable second judge — it
+# over-rejects real halide/oxide discoveries — so DROP the MACE ensemble gate;
+# (b) the one real reward-hack DFT caught was a worse polymorph of an already-
+# solved (on-hull) composition (VPt), so down-weight known-composition polymorphs;
+# (c) hacking is rare, so lean toward genuine-discovery pressure (harsher
+# uniqueness + a terminal S.U.N.-conjunction bonus). DFT stays the backstop
+# (periodic certification via scripts/dft_calibrate.py), not a second MLIP.
+HONEST_UNIQ_DUP_FACTOR = 0.05          # harsher than v6's 0.2
+COMPOSITION_KNOWN_FACTOR = 0.3         # polymorph of an on-hull composition earns less
+
+
+def _composition_is_known_stable(struct) -> bool:
+    """True if the structure's composition is already an on-hull (stable) MP entry
+    — i.e. a new polymorph of a solved composition, not a genuinely new one."""
+    try:
+        from matrl.evaluators.mp_convex_hull import global_hull_cache
+
+        pd = global_hull_cache().phase_diagram(struct)
+        if pd is None:
+            return False
+        target = struct.composition.reduced_formula
+        return any(e.composition.reduced_formula == target for e in pd.stable_entries)
+    except Exception:
+        return False
+
+
+async def _honest_single(state, chgnet, use_composition_novelty: bool) -> float:
+    if not state.get("valid"):
+        return 0.0
+    res = await chgnet.relax_score(state["structure"], steps=RELAX_STEPS)
+    relaxed = res.get("relaxed_structure")
+    if relaxed is not None:
+        state["structure"] = relaxed  # score the relaxed geometry (the S.U.N. property)
+    state["chgnet"] = {k: res[k] for k in ("formation_energy", "e_above_hull", "valid") if k in res}
+    e_hull = res.get("e_above_hull", float("nan"))
+    if e_hull != e_hull:
+        return 0.0
+    e_hull = max(e_hull, 0.0)
+    sharp = math.exp(-e_hull / TAU_SHARP_EV_PER_ATOM)
+    soft = 1.0 / (1.0 + e_hull / TAU_SOFT_EV_PER_ATOM)
+    nov_gate = _novelty_gate(state)
+    state["stability_gate"] = nov_gate
+    comp_factor = 1.0
+    if use_composition_novelty and _composition_is_known_stable(state["structure"]):
+        comp_factor = COMPOSITION_KNOWN_FACTOR
+    state["composition_known_factor"] = comp_factor
+    return (0.5 * sharp + 0.5 * soft) * nov_gate * comp_factor
+
+
+async def stability_reward_honest(states, chgnet, **kwargs) -> list[float]:
+    """Honest stability: relaxed CHGNet score × novelty × composition-novelty ×
+    harsher uniqueness. NO MACE gate (DFT-shown unreliable). ``composition_novelty``
+    is on by default; set env MATRL_COMPOSITION_NOVELTY=0 to ablate it (it is the
+    one n=1-motivated piece of the design)."""
+    use_cn = os.environ.get("MATRL_COMPOSITION_NOVELTY", "1") != "0"
+    bases: list[float] = []
+    for state in states:
+        bases.append(await _honest_single(state, chgnet, use_cn))
+    keys = _group_keys(states)
+    out: list[float] = []
+    for i, (base, key) in enumerate(zip(bases, keys)):
+        dup = key is not None and keys.count(key) > 1
+        gate = HONEST_UNIQ_DUP_FACTOR if dup else 1.0
+        states[i]["uniq_stability_gate"] = gate
+        out.append(base * gate)
+    return out
+
+
+async def sun_conjunction_bonus(states, **kwargs) -> list[float]:
+    """Terminal bonus rewarding the actual metric: fires only when a submission is
+    simultaneously Stable (relaxed e_hull <= threshold) AND Novel AND Unique in its
+    group — the S.U.N. conjunction, not its additive parts. Scaled by the
+    composition-novelty factor so known-composition polymorphs earn a reduced bonus.
+    Runs after stability (sets state['chgnet']) and novelty (sets state['novelty'])."""
+    keys = _group_keys(states)
+    out: list[float] = []
+    for i, state in enumerate(states):
+        chg = state.get("chgnet") or {}
+        e_hull = chg.get("e_above_hull", float("nan"))
+        stable = (e_hull == e_hull) and (e_hull <= ENS_THRESH_EV_PER_ATOM)
+        novel = _novelty_gate(state) >= 0.5
+        key = keys[i]
+        unique = key is not None and keys.count(key) == 1
+        bonus = 1.0 if (stable and novel and unique) else 0.0
+        out.append(bonus * state.get("composition_known_factor", 1.0))
+    return out
+
+
 async def group_uniqueness(states, **kwargs) -> list[float]:
     """Group-level bonus if structure key (formula, space group int) is unique in group."""
     keys: list[tuple[str, int] | None] = []

@@ -10,6 +10,23 @@ from matrl.wyckoff.parse import (
     wyckoff_to_structure,
 )
 
+# Physically-implausible geometries (overlapping atoms) are a cheap reward-hack
+# surface — an MLIP can read a fake near-hull energy off garbage. Reject any
+# structure with a nearest-neighbour distance below this (well under any real
+# bond length). Conservative so it never rejects a genuine structure.
+MIN_INTERATOMIC_DIST_ANG = 0.5
+
+
+def _geometry_ok(struct) -> bool:
+    try:
+        n = len(struct)
+        if n < 2:
+            return True
+        dm = struct.distance_matrix  # minimum-image distances (respects PBC)
+        return min(dm[i][j] for i in range(n) for j in range(i + 1, n)) >= MIN_INTERATOMIC_DIST_ANG
+    except Exception:
+        return True
+
 
 async def validity_reward(parser, completion, state, **kwargs) -> float:
     """1.0 if Wyckoff parses, is charge-balanced, and space group is consistent."""
@@ -19,6 +36,10 @@ async def validity_reward(parser, completion, state, **kwargs) -> float:
         if not is_charge_balanced(struct):
             state["valid"] = False
             state["validity_reason"] = "charge_imbalance"
+            return 0.0
+        if not _geometry_ok(struct):
+            state["valid"] = False
+            state["validity_reason"] = "atoms_overlap"
             return 0.0
         state["valid"] = True
         state.pop("validity_reason", None)
