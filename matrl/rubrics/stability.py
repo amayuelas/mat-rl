@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 
 # Calibration on 165 real MP-20 train structures (scripts/calibrate_rubric_thresholds.py):
 # CHGNet-predicted e_above_hull tracks MP-stored within ~0.01 eV/atom at the
@@ -123,6 +124,68 @@ async def stability_reward_sun_gated(states, chgnet, **kwargs) -> list[float]:
     bases: list[float] = []
     for state in states:
         bases.append(await stability_reward(state, chgnet, **kwargs))
+    keys = _group_keys(states)
+    out: list[float] = []
+    for i, (base, key) in enumerate(zip(bases, keys)):
+        dup = key is not None and keys.count(key) > 1
+        gate = UNIQ_GATE_DUP_FACTOR if dup else 1.0
+        states[i]["uniq_stability_gate"] = gate
+        out.append(base * gate)
+    return out
+
+
+# Relaxed + ensemble-agreement stability (PLaID++-aligned, anti-reward-hacking).
+# Relax the submitted structure with CHGNet, score the RELAXED e_above_hull
+# (the property the offline S.U.N. metric measures), and gate on MACE — a
+# *held-out* MLIP — also seeing the relaxed geometry as near-hull. A geometry
+# that hacks CHGNet into a fake minimum reads as high-energy under MACE
+# single-point, so the gate closes. Composable with the v6 uniqueness gate.
+RELAX_STEPS = int(os.environ.get("MATRL_RELAX_STEPS", "20"))
+ENS_THRESH_EV_PER_ATOM = 0.1   # metastable threshold (matches the S.U.N. metric)
+ENS_SLOPE_EV_PER_ATOM = 0.05
+
+
+async def _relaxed_ensemble_single(state, chgnet, mace) -> float:
+    if not state.get("valid"):
+        return 0.0
+    res = await chgnet.relax_score(state["structure"], steps=RELAX_STEPS)
+    relaxed = res.get("relaxed_structure")
+    if relaxed is not None:
+        state["structure"] = relaxed  # rest of the rubric scores the relaxed geom
+    state["chgnet"] = {k: res[k] for k in ("formation_energy", "e_above_hull", "valid") if k in res}
+    e_hull = res.get("e_above_hull", float("nan"))
+    if e_hull != e_hull:
+        return 0.0
+    mace_res = await mace.score(state["structure"])
+    mace_e_hull = mace_res.get("e_above_hull", float("nan"))
+    state["mace_relaxed"] = mace_res
+    if mace_e_hull != mace_e_hull:
+        ens_gate = 0.5  # MACE failed: don't fully trust CHGNet alone
+    else:
+        # clamp the exponent: a huge MACE energy (the reward-hacking case)
+        # correctly drives the gate to ~0 without overflowing math.exp.
+        z = min((mace_e_hull - ENS_THRESH_EV_PER_ATOM) / ENS_SLOPE_EV_PER_ATOM, 50.0)
+        ens_gate = 1.0 / (1.0 + math.exp(z))
+    state["ensemble_gate"] = ens_gate
+    e_hull = max(e_hull, 0.0)
+    sharp = math.exp(-e_hull / TAU_SHARP_EV_PER_ATOM)
+    soft = 1.0 / (1.0 + e_hull / TAU_SOFT_EV_PER_ATOM)
+    nov_gate = _novelty_gate(state)
+    state["stability_gate"] = nov_gate
+    return (0.5 * sharp + 0.5 * soft) * nov_gate * ens_gate
+
+
+async def stability_reward_relaxed_ensemble(states, chgnet, mace, **kwargs) -> list[float]:
+    """v6 uniqueness gate applied on top of relaxed + MACE-ensemble stability.
+
+    Drop-in for ``stability_reward_sun_gated`` but (a) scores the CHGNet-relaxed
+    geometry and (b) multiplies by an ensemble gate requiring MACE to agree the
+    relaxed structure is near-hull. Reward = relaxed CHGNet stability shaping
+    × novelty gate × ensemble gate × uniqueness gate.
+    """
+    bases: list[float] = []
+    for state in states:
+        bases.append(await _relaxed_ensemble_single(state, chgnet, mace))
     keys = _group_keys(states)
     out: list[float] = []
     for i, (base, key) in enumerate(zip(bases, keys)):

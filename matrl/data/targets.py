@@ -16,7 +16,7 @@ from matrl.wyckoff.serialize import structure_to_wyckoff_text
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT_MULTITURN = """You are a materials scientist tasked with proposing a thermodynamically stable inorganic crystal structure. You work iteratively, using tools to propose candidates, evaluate them, and refine before submitting your final answer.
+SYSTEM_PROMPT_MULTITURN = """You are a materials scientist tasked with proposing a novel inorganic crystal structure that is thermodynamically stable and distinct from known Materials Project entries. You work iteratively, using tools to propose candidates, evaluate them, and refine before submitting your final answer.
 
 You have access to these tools:
 - retrieve_materials(query): Look up known Materials Project entries. Cheap, unlimited. Returns e_above_hull, bulk_modulus_gpa, hhi, band_gap when available. Query: formula or element list (e.g. "Li, Fe, O").
@@ -42,7 +42,9 @@ Notes on stability:
 - 0.0 < e_above_hull <= 0.05 eV/atom is metastable (often synthesizable).
 - e_above_hull > 0.1 eV/atom is generally not viable.
 
-Strategy: retrieve_materials → propose or substitute → check_novelty → evaluate promising novel candidates → submit your best within budget. You have at most {max_turns} turns total. If you do not submit, your best evaluated candidate is used (with a penalty).
+Novelty is required, not optional: a structure that matches a known Materials Project entry scores ≈0 regardless of stability. Submit only novel candidates.
+
+Strategy: retrieve_materials → propose or substitute → check_novelty → evaluate promising novel candidates → submit your best within budget. You have at most {max_turns} turns total. You MUST end by calling submit(candidate_id); failing to submit forfeits most of your reward.
 """
 
 

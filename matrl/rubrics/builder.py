@@ -20,6 +20,7 @@ from matrl.rubrics.stability import (
     mace_consistency,
     novelty_reward,
     stability_reward,
+    stability_reward_relaxed_ensemble,
     stability_reward_sun_gated,
 )
 from matrl.rubrics.validity import validity_reward
@@ -46,6 +47,7 @@ def build_phase1_rubric(
     parser: Any,
     weight_overrides: dict[str, float] | None = None,
     sun_gated_stability: bool = False,
+    relaxed_ensemble_stability: bool = False,
 ) -> vf.Rubric:
     """Assemble the May 26 phase-1 rubric (stability-first).
 
@@ -64,7 +66,14 @@ def build_phase1_rubric(
             raise ValueError(f"unknown rubric weights: {sorted(unknown)}")
         w.update(weight_overrides)
     # v6 training-only: group-aware stability that pays duplicates a fraction.
-    stability_fn = stability_reward_sun_gated if sun_gated_stability else stability_reward
+    # relaxed_ensemble (A/B treatment) supersedes it: relaxed + MACE-gated +
+    # the same uniqueness gate.
+    if relaxed_ensemble_stability:
+        stability_fn = stability_reward_relaxed_ensemble
+    elif sun_gated_stability:
+        stability_fn = stability_reward_sun_gated
+    else:
+        stability_fn = stability_reward
     funcs = [
         submission_reward,
         validity_reward,
