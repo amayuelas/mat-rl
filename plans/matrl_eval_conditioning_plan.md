@@ -164,7 +164,12 @@ Historical note: 80/20 element_set/formula was a Task-0 spec judgment call
 (element_set = thesis mode with creative room; formula = 20% to preserve CSP
 skill and enable match-rate evals).
 
-## 6. Test matrix (all from the single joint checkpoint)
+## 6. Test matrix (one joint checkpoint *per agent*)
+
+ST and MT are separate SFT + RL lineages (see §7.2), so "single checkpoint"
+holds within each: all ST tracks from one ST checkpoint, all MT tracks from
+one MT checkpoint. The MT-vs-ST paired comparison (§3) is therefore a
+cross-lineage comparison on identical prompts, not two heads of one model.
 
 | Track | Prompts | n | Metrics |
 |---|---|---|---|
@@ -178,8 +183,12 @@ skill and enable match-rate evals).
 1. `mode="unconditional"` branch in `make_row` + template + 60/20/20 mixing
    (replaces `formula_frac` with a mode-weights argument); unconditional rows
    have no reference answer.
-2. Unconditional prompts folded into SFT corpus (no staging decision needed —
-   format is identical).
+2. Unconditional prompts folded into the SFT corpora. **SFT is separate for
+   single-turn and multi-turn** (decided 2026-07-10): the ST corpus teaches the
+   XML `<reasoning>/<structure>` format, the MT corpus teaches tool-call ReAct
+   traces — different output distributions, one cold-start each. The
+   joint-training decision (mixed prompt modes, no staging) applies *within*
+   each corpus: both get their unconditional slice.
 3. Constraint-satisfaction + anonymous-matcher structural-novelty columns in
    `scripts/sun_from_eval.py` / `scripts/aggregate_sun_metrics.py`.
 4. Per-`target_type` reward logging in the RL run (breakout of existing state).
