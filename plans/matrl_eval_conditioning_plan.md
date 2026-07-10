@@ -115,9 +115,12 @@ Multi-turn agent diagnostics (from existing rollout logs):
 CDVAE paper (Xie et al.), canonical distribution = CSVs in the CDVAE repo.
 `nimashoghi/mp20` is a mirror with matching split sizes (adopted in commit
 `a2dc396` after `Materials-Project/MP-20` vanished from the Hub; overridable
-via `MATRL_MP20_DATASET`). **TODO before writeup**: checksum mirror contents
-against canonical CDVAE CSVs (sorted material-ID lists per split); if mismatch,
-rebuild cache from CDVAE CSVs.
+via `MATRL_MP20_DATASET`). **VERIFIED 2026-07-10** via
+`scripts/verify_mp20_mirror.py`: exact material-ID set match on all three
+splits (27136/9047/9046, zero missing/extra) and identical CIF text on
+spot-checks against the canonical CDVAE repo CSVs (cached under
+`data/mp20_canonical/`). The mirror is a faithful copy; cite CDVAE as the
+source and the script as provenance.
 
 ## 5. Conditioning: three prompt modes, one joint model
 

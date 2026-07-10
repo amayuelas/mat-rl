@@ -6,6 +6,9 @@
 #   run_eval_grid.sh <model-path> <outdir> local <gpu_id> <port>
 # OpenAI API model (e.g. gpt-5.4):
 #   run_eval_grid.sh <model-id>   <outdir> api
+# Gemini API model (e.g. gemini-2.5-pro), via Google's OpenAI-compatible
+# endpoint; needs GEMINI_API_KEY in the environment or .env:
+#   run_eval_grid.sh <model-id>   <outdir> gemini
 #
 # Env overrides: N (default 100), R (default 8).
 set -euo pipefail
@@ -39,6 +42,9 @@ if [ "$MODE" = "local" ]; then
   MODEL_ID=eval-model; BASE="http://localhost:$PORT/v1"; KEY=DUMMY_KEY
   # v6 models are evaluated no-think (matches the published v6 protocol).
   SAMPLING='{"extra_body": {"chat_template_kwargs": {"enable_thinking": false}}}'
+elif [ "$MODE" = "gemini" ]; then
+  MODEL_ID="$MODEL"; BASE="https://generativelanguage.googleapis.com/v1beta/openai"; KEY=GEMINI_API_KEY
+  SAMPLING=''   # OpenAI-compat endpoint; no vLLM chat-template kwargs
 else
   MODEL_ID="$MODEL"; BASE="https://api.openai.com/v1"; KEY=OPENAI_API_KEY
   SAMPLING=''   # gpt-5.4 has no enable_thinking chat-template kwarg

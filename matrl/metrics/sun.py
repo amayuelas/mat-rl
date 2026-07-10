@@ -28,6 +28,10 @@ class SUNMetrics:
     n_unique: int = 0
     n_novel: int = 0
     n_sun: int = 0
+    # Novel structures with no species-blind (fit_anonymous) match in the
+    # reference set: new prototypes, not element-swaps on known motifs.
+    # -1 when the structural-novelty pass was not requested.
+    n_novel_prototype: int = -1
     e_above_hull_threshold: float = STABLE_THRESHOLD_STRICT
     per_structure: list[dict[str, Any]] = field(default_factory=list)
 
@@ -75,12 +79,70 @@ def _matches_any_train(
     return False
 
 
+def _matches_any_train_anonymous(
+    structure: Any,
+    train_structures: Sequence[Any],
+    matcher: StructureMatcher,
+) -> bool:
+    """Species-blind match: does any reference share the structural prototype?
+
+    ``fit_anonymous`` permutes species assignments, so a rocksalt decorated with
+    new elements still matches a rocksalt reference. A structure with NO
+    anonymous match is a genuinely new prototype, not an element-swap on a
+    known motif (the cheap-novelty pattern in Park & Walsh's Regions I-IV).
+    Coverage is bounded by the reference set: refs fetched per chemical system
+    catch same-chemistry decorations only.
+    """
+    if structure is None:
+        return False
+    for ref in train_structures:
+        if ref is None:
+            continue
+        try:
+            if matcher.fit_anonymous(structure, ref):
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def constraint_satisfied(structure: Any, info: dict[str, Any]) -> dict[str, Any] | None:
+    """Did the generated structure honor its prompt constraint?
+
+    Returns None for unconditional prompts (nothing to satisfy) or when the
+    structure is missing. Otherwise a dict:
+    - ``satisfied``: literal reading — element_set prompts say "containing the
+      elements", so prompted set ⊆ generated set; formula prompts require the
+      exact reduced formula.
+    - ``exact``: strict reading for element_set — generated set == prompted set
+      (no extra elements smuggled in; S.U.N. pressure rewards drifting to easy
+      chemistries, which only this catches). Equal to ``satisfied`` for formula.
+    """
+    if structure is None:
+        return None
+    target_type = info.get("target_type")
+    if target_type == "element_set":
+        want = set(info.get("elements") or [])
+        if not want:
+            return None
+        got = {str(el) for el in structure.composition.elements}
+        return {"satisfied": want <= got, "exact": want == got}
+    if target_type == "formula":
+        want_formula = info.get("formula")
+        if not want_formula:
+            return None
+        ok = structure.composition.reduced_formula == want_formula
+        return {"satisfied": ok, "exact": ok}
+    return None
+
+
 def compute_sun_metrics(
     records: Sequence[StructureRecord],
     *,
     train_structures: Sequence[Any] | None = None,
     e_above_hull_threshold: float = STABLE_THRESHOLD_STRICT,
     matcher: StructureMatcher | None = None,
+    structural_novelty: bool = False,
 ) -> SUNMetrics:
     """Compute S.U.N. counts for a batch of generated structures.
 
@@ -114,6 +176,17 @@ def compute_sun_metrics(
         novel_flags.append(not _matches_any_train(structs[i], train, m))
     metrics.n_novel = sum(novel_flags)
 
+    # Novelty split: among novel structures, which are new *prototypes*?
+    # Only novel ones are checked (anonymous matching is looser, so
+    # prototype-novel ⊆ novel; skipping the rest saves matcher calls).
+    prototype_flags: list[bool] = [False] * n
+    if structural_novelty:
+        for i in range(n):
+            if not novel_flags[i]:
+                continue
+            prototype_flags[i] = not _matches_any_train_anonymous(structs[i], train, m)
+        metrics.n_novel_prototype = sum(prototype_flags)
+
     # SUN: stable + unique + novel, minus generated dupes among SUN candidates.
     sun_indices: list[int] = [
         i
@@ -138,6 +211,7 @@ def compute_sun_metrics(
                 "stable": stable_flags[i],
                 "unique": unique_flags[i],
                 "novel": novel_flags[i],
+                "novel_prototype": prototype_flags[i] if structural_novelty else None,
                 "sun": i in sun_indices and i not in dupes,
                 "e_above_hull": rec.e_above_hull,
                 "mp_id": rec.mp_id,

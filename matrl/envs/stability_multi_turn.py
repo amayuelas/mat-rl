@@ -15,6 +15,7 @@ from matrl.data.targets import (
     DEFAULT_WBM_MAX_ATOMS,
     SYSTEM_PROMPT_MULTITURN,
     build_mp20_dataset,
+    build_unconditional_eval_set,
     build_wbm_test_set,
     wbm_steps_from_env,
 )
@@ -123,6 +124,9 @@ def _format_multiturn_system_prompt(
 def load_environment(
     split: str = "train",
     eval_split: str = "val",
+    formula_frac: float = 0.2,
+    unconditional_frac: float = 0.0,
+    unconditional_eval_n: int | None = None,
     wbm_parquet: str | None = None,
     wbm_n: int | None = None,
     wbm_seed: int | None = None,
@@ -149,6 +153,8 @@ def load_environment(
     def _build_train_dataset():
         return build_mp20_dataset(
             split=split,
+            formula_frac=formula_frac,
+            unconditional_frac=unconditional_frac,
             max_rows=max_train_rows,
             multiturn=True,
             max_evaluations=max_evaluations,
@@ -162,7 +168,11 @@ def load_environment(
         raw = os.environ.get("MATRL_WBM_PARQUET", "").strip()
         wbm_path = os.path.expanduser(os.path.expandvars(raw)) if raw else None
 
-    if wbm_path:
+    if unconditional_eval_n is not None:
+        # Unconditional eval track (free-discovery / mSUN): n identical bare
+        # prompts; takes precedence over WBM / MP-20 eval selection.
+        eval_dataset = build_unconditional_eval_set(n=unconditional_eval_n)
+    elif wbm_path:
         if not os.path.isfile(wbm_path):
             raise FileNotFoundError(
                 f"WBM OOD parquet not found ({wbm_path!r}). "
