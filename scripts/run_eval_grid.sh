@@ -22,6 +22,9 @@ export CHGNET_DEVICE=cpu MACE_DEVICE=cpu
 mkdir -p "$ROOT/runs/$OUT"
 cd "$ROOT" && source .venv/bin/activate
 WBM='{"wbm_parquet": "data/wbm/wbm-initial-structures.parquet"}'
+# Unconditional (free-discovery / mSUN) track: n identical bare prompts,
+# diversity comes from sampling. See plans/matrl_eval_conditioning_plan.md §6.
+UNC="{\"unconditional_eval_n\": $N}"
 
 if [ "$MODE" = "local" ]; then
   export DUMMY_KEY=local
@@ -58,6 +61,8 @@ vf-eval matrl           "${COMMON[@]}" --output-dir "runs/$OUT/st_id"           
 vf-eval matrl           "${COMMON[@]}" --output-dir "runs/$OUT/st_ood" -a "$WBM" > "runs/$OUT/st_ood.log" 2>&1 && echo "DONE st_ood"
 vf-eval matrl-multiturn "${COMMON[@]}" --output-dir "runs/$OUT/mt_id"            > "runs/$OUT/mt_id.log" 2>&1  && echo "DONE mt_id"
 vf-eval matrl-multiturn "${COMMON[@]}" --output-dir "runs/$OUT/mt_ood" -a "$WBM" > "runs/$OUT/mt_ood.log" 2>&1 && echo "DONE mt_ood"
+vf-eval matrl           "${COMMON[@]}" --output-dir "runs/$OUT/st_uncond" -a "$UNC" > "runs/$OUT/st_uncond.log" 2>&1 && echo "DONE st_uncond"
+vf-eval matrl-multiturn "${COMMON[@]}" --output-dir "runs/$OUT/mt_uncond" -a "$UNC" > "runs/$OUT/mt_uncond.log" 2>&1 && echo "DONE mt_uncond"
 
 [ "${SERVER_PID:-}" ] && kill $SERVER_PID 2>/dev/null || true
 echo "EVALS_DONE $OUT"
