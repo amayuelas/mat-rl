@@ -29,6 +29,7 @@ from matrl.metrics.sun import (
     STABLE_THRESHOLD_METASTABLE,
     StructureRecord,
     compute_sun_metrics,
+    constraint_satisfied,
 )
 from matrl.wyckoff.parse import wyckoff_to_structure
 
@@ -294,7 +295,29 @@ async def main():
         m = compute_sun_metrics(
             records, train_structures=train,
             e_above_hull_threshold=STABLE_THRESHOLD_METASTABLE,
+            structural_novelty=True,
         )
+
+        # Constraint satisfaction (conditional prompts only): did the model
+        # honor its element set / formula? 'sat' = literal reading (prompted
+        # elements ⊆ generated), 'exact' = no extra elements smuggled in.
+        n_cond = n_sat = n_exact = 0
+        for row, s in zip(rows, structs):
+            info = row.get("info")
+            if isinstance(info, str):
+                try:
+                    info = json.loads(info)
+                except json.JSONDecodeError:
+                    info = None
+            if not isinstance(info, dict) or s is None:
+                continue
+            cs = constraint_satisfied(s, info)
+            if cs is None:
+                continue
+            n_cond += 1
+            n_sat += bool(cs["satisfied"])
+            n_exact += bool(cs["exact"])
+
         name = run_dir.rstrip("/").split("runs/")[-1]
         summary[name] = {
             "n": m.n_total,
@@ -302,8 +325,12 @@ async def main():
             "stable@0.1": m.n_stable,
             "unique": m.n_unique,
             "novel": m.n_novel,
+            "novel_prototype": m.n_novel_prototype,
             "SUN": m.n_sun,
             "sun_rate": round(m.n_sun / m.n_total, 4),
+            "constraint_n": n_cond,
+            "constraint_sat": round(n_sat / n_cond, 4) if n_cond else None,
+            "constraint_exact": round(n_exact / n_cond, 4) if n_cond else None,
         }
         print(name, "->", summary[name], flush=True)
     print("\n=== FINAL ===")

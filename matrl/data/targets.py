@@ -86,6 +86,14 @@ FORMULA_TEMPLATE = (
     "Propose a thermodynamically stable inorganic crystal structure with "
     "the formula {formula}."
 )
+# Unconditional mode: no composition constraint. Deliberately does NOT condition
+# on atom count (a diffusion-model artifact — the LLM choosing its own cell is
+# part of what we measure). Feeds the mSUN / PLaID++ / Park&Walsh comparison;
+# see plans/matrl_eval_conditioning_plan.md §5.
+UNCONDITIONAL_TEMPLATE = (
+    "Propose a thermodynamically stable, novel inorganic crystal structure. "
+    "Maximum 20 atoms per primitive cell."
+)
 
 # Default HF dataset; override via MATRL_MP20_DATASET.
 # The canonical `Materials-Project/MP-20` is no longer published on the Hub;
@@ -200,7 +208,24 @@ def wbm_row_to_structure(row: dict[str, Any]) -> Structure | None:
 
 
 def make_row(structure: Structure, mode: str, split_source: str) -> dict[str, Any] | None:
-    """Build one dataset row. mode ∈ {'element_set', 'formula'}."""
+    """Build one dataset row. mode ∈ {'element_set', 'formula', 'unconditional'}."""
+    if mode == "unconditional":
+        # No constraint, no reference answer: the source structure only sizes
+        # the corpus slice. Every unconditional prompt is identical — sample
+        # diversity comes from temperature sampling, and the in-group duplicate
+        # gate does the anti-collapse work during GRPO.
+        return {
+            "prompt": [{"role": "user", "content": UNCONDITIONAL_TEMPLATE}],
+            "answer": "",
+            "info": json.dumps(
+                {
+                    "target_type": "unconditional",
+                    "split_source": split_source,
+                    "max_atoms": 20,
+                }
+            ),
+        }
+
     elements = sorted({str(el) for el in structure.composition.elements})
     formula = structure.composition.reduced_formula
     try:
@@ -236,12 +261,16 @@ def _mp20_cache_path(
     split: str,
     seed: int,
     formula_frac: float,
+    unconditional_frac: float = 0.0,
     multiturn: bool = False,
     max_evaluations: int = 4,
     max_turns: int = 8,
 ) -> Path:
     cache_dir = Path(os.environ.get("MATRL_CACHE_DIR", str(DEFAULT_CACHE_DIR)))
     key = f"{ds_id.replace('/', '_')}__{split}__seed{seed}__ff{int(formula_frac * 100)}"
+    # Suffix only when nonzero so pre-existing caches stay valid.
+    if unconditional_frac > 0:
+        key = f"{key}__uf{int(unconditional_frac * 100)}"
     # Keep single-turn cache hits stable; only append a multi-turn suffix when
     # multiturn=True, even though current row contents are identical (the system
     # prompt is set on the env, not in rows). Defensive — see Task 1 plan §2.1.
@@ -253,6 +282,7 @@ def _mp20_cache_path(
 def build_mp20_dataset(
     split: str = "train",
     formula_frac: float = 0.2,
+    unconditional_frac: float = 0.0,
     seed: int = 0,
     dataset_id: str | None = None,
     max_rows: int | None = None,
@@ -260,7 +290,19 @@ def build_mp20_dataset(
     max_evaluations: int = 4,
     max_turns: int = 8,
 ) -> Dataset:
-    """Build prompts from MP-20 (canonical HF dataset; CDVAE-style splits if present)."""
+    """Build prompts from MP-20 (canonical HF dataset; CDVAE-style splits if present).
+
+    Mode mix: ``formula_frac`` + ``unconditional_frac`` of rows become formula /
+    unconditional prompts; the remainder are element_set. The planned joint-run
+    mix is 60/20/20 element_set/formula/unconditional (formula_frac=0.2,
+    unconditional_frac=0.2); the default keeps the historical 80/20 conditional
+    corpus. See plans/matrl_eval_conditioning_plan.md §5.
+    """
+    if formula_frac + unconditional_frac > 1.0:
+        raise ValueError(
+            f"formula_frac + unconditional_frac must be <= 1.0 "
+            f"(got {formula_frac} + {unconditional_frac})"
+        )
     rng = random.Random(seed)
     ds_id = dataset_id or DEFAULT_MP20_DATASET
     env_ds = os.environ.get("MATRL_MP20_DATASET")
@@ -272,6 +314,7 @@ def build_mp20_dataset(
         split,
         seed,
         formula_frac,
+        unconditional_frac=unconditional_frac,
         multiturn=multiturn,
         max_evaluations=max_evaluations,
         max_turns=max_turns,
@@ -313,7 +356,15 @@ def build_mp20_dataset(
             continue
         if len(struct) > 20:
             continue
-        mode = "formula" if rng.random() < formula_frac else "element_set"
+        # Single draw per row: identical to the legacy formula/element_set
+        # sequence for a given seed when unconditional_frac == 0.
+        r = rng.random()
+        if r < formula_frac:
+            mode = "formula"
+        elif r < formula_frac + unconditional_frac:
+            mode = "unconditional"
+        else:
+            mode = "element_set"
         row = make_row(struct, mode=mode, split_source=f"mp20_{split}")
         if row is None:
             n_fail += 1
@@ -416,3 +467,22 @@ def build_wbm_test_set(
         n_fail,
     )
     return Dataset.from_list(rows)
+
+
+def build_unconditional_eval_set(n: int = 800, seed: int = 0) -> Dataset:
+    """Eval track of ``n`` identical unconditional prompts (free-discovery / mSUN
+    comparison). All diversity comes from sampling; uniqueness-at-scale is the
+    load-bearing metric. ``seed`` is recorded in ``info`` only, to distinguish
+    otherwise-identical runs in saved results."""
+    info = {
+        "target_type": "unconditional",
+        "split_source": "unconditional_eval",
+        "max_atoms": 20,
+        "seed": seed,
+    }
+    row = {
+        "prompt": [{"role": "user", "content": UNCONDITIONAL_TEMPLATE}],
+        "answer": "",
+        "info": json.dumps(info),
+    }
+    return Dataset.from_list([dict(row) for _ in range(n)])
