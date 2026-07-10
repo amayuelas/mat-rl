@@ -189,6 +189,10 @@ cross-lineage comparison on identical prompts, not two heads of one model.
    traces — different output distributions, one cold-start each. The
    joint-training decision (mixed prompt modes, no staging) applies *within*
    each corpus: both get their unconditional slice.
+   **Distillation source: Gemini** (decided 2026-07-10, from-scratch restart —
+   old GPT-5.4 traces deleted with the wipe). `distill_sft_traces.py`
+   auto-routes `gemini-*` model ids through Google's OpenAI-compatible
+   endpoint (`GEMINI_API_KEY`).
 3. Constraint-satisfaction + anonymous-matcher structural-novelty columns in
    `scripts/sun_from_eval.py` / `scripts/aggregate_sun_metrics.py`.
 4. Per-`target_type` reward logging in the RL run (breakout of existing state).

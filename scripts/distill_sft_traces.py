@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import time
 from datetime import datetime
 from pathlib import Path
@@ -139,7 +140,16 @@ async def main_async(args: argparse.Namespace) -> None:
     if (in_price, out_price) == (0.0, 0.0):
         print(f"WARNING: unknown pricing for model {args.model!r}; cost will be reported as $0.")
 
-    client = AsyncOpenAI()
+    # Gemini models route through Google's OpenAI-compatible endpoint
+    # (SFT distillation source is Gemini per the 2026-07-10 from-scratch plan);
+    # anything else uses the stock OpenAI client. Override with --base-url /
+    # --api-key-env for other providers.
+    base_url = args.base_url
+    api_key_env = args.api_key_env
+    if args.model.startswith("gemini") and base_url is None:
+        base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+        api_key_env = "GEMINI_API_KEY"
+    client = AsyncOpenAI(base_url=base_url, api_key=os.environ.get(api_key_env))
     sem = asyncio.Semaphore(args.max_concurrent)
     file_lock = asyncio.Lock()
     n_done = 0
@@ -228,6 +238,8 @@ async def main_async(args: argparse.Namespace) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", default="gpt-5.4-mini", help="OpenAI model id (default: %(default)s)")
+    p.add_argument("--base-url", default=None, help="OpenAI-compatible endpoint (auto-set for gemini-* models)")
+    p.add_argument("--api-key-env", default="OPENAI_API_KEY", help="env var holding the API key (auto-set for gemini-* models)")
     p.add_argument("--split", default="train", choices=["train", "val", "test"])
     p.add_argument("--num-prompts", type=int, default=500)
     p.add_argument("--start-index", type=int, default=0,
