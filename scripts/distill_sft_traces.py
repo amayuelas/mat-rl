@@ -52,6 +52,11 @@ PRICING_USD_PER_M: dict[str, tuple[float, float]] = {
     "gpt-4.1-mini": (0.40, 1.60),
     "gpt-4o": (2.50, 10.00),
     "gpt-4o-mini": (0.15, 0.60),
+    # Gemini standard tier, prompts <= 200k tokens (ours are ~1k), per
+    # https://ai.google.dev/gemini-api/docs/pricing (checked 2026-07-10).
+    "gemini-3.1-pro-preview": (2.00, 12.00),
+    "gemini-2.5-pro": (1.25, 10.00),
+    "gemini-2.5-flash": (0.30, 2.50),
 }
 
 
