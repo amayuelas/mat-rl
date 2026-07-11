@@ -1,0 +1,50 @@
+# ST-lineage cold-start SFT for Qwen3.5-4B on matrl-sft-st-v3:
+# 1875 single-turn XML/Wyckoff traces distilled from gemini-3.1-pro-preview
+# (3000 train prompts, 60/20/20 element_set/formula/unconditional; rubric
+# rejection-sampled with validity == 1.0 and stability_reward > 0; kept mix
+# 55/17/27; unconditional slice is the most novel at 59% novelty >= 0.5).
+#
+# SEPARATE from the MT lineage (plan §7.2): this model only ever sees
+# single-turn XML traces; the MT corpus trains its own model.
+#
+# Launch (upgraded prime-rl worktree):
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync sft \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/sft/qwen35_st_v3_cold_start.toml
+#
+# Step math: 1875 examples / batch 8 ≈ 234 steps/epoch; 700 steps ≈ 3 epochs.
+
+max_steps = 700
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_st_v3"
+
+[deployment]
+num_gpus = 4
+
+[renderer]
+name = "qwen3.5"
+
+[model]
+name = "Qwen/Qwen3.5-4B"
+attn = "sdpa"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+# Traces are short (~460 tokens content, ~530 max) + ~400-token system prompt;
+# 2048 is comfortable.
+seq_len = 2048
+fsdp_cpu_offload = true
+
+[model.ac]
+freq = 1
+
+[ckpt]
+interval = 234   # one checkpoint per epoch; final weights used for eval
+
+[data]
+name = "amayuelas/matrl-sft-st-v3"
+seq_len = 2048
+batch_size = 8
+
+[optim]
+lr = 2e-5
