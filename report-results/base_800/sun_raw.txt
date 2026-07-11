@@ -1,0 +1,594 @@
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/chgnet/model/model.py:898: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  volumes = torch.tensor(volumes, dtype=TORCH_DTYPE, device=atomic_numbers.device)
+get_e_above_hull failed for Te6WSe6: No valid decomposition found for None ComputedStructureEntry - Te12 W2 Se12 (Te6WSe6)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ca2Mg: No valid decomposition found for None ComputedStructureEntry - Ca4 Mg2      (Ca2Mg)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ca2Mn8Ir8O: No valid decomposition found for None ComputedStructureEntry - Ca8 Mn32 Ir32 O4 (Ca2Mn8Ir8O)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+CHGNet predict_structure failed: CUDA out of memory. Tried to allocate 488.00 MiB. GPU 0 has a total capacity of 39.49 GiB of which 328.62 MiB is free. Including non-PyTorch memory, this process has 39.16 GiB memory in use. Of the allocated memory 36.63 GiB is allocated by PyTorch, and 2.03 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+get_e_above_hull failed for TaVNi8: No valid decomposition found for None ComputedStructureEntry - Ta2 V2 Ni16  (TaVNi8)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ta2V3Ni2: No valid decomposition found for None ComputedStructureEntry - Ta2 V3 Ni2   (Ta2V3Ni2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for V8FeNi8O3: No valid decomposition found for None ComputedStructureEntry - V8 Fe1 Ni8 O3 (V8FeNi8O3)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ge2TeAs: No valid decomposition found for None ComputedStructureEntry - Ge8 Te4 As4  (Ge2TeAs)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+CHGNet predict_structure failed: CUDA out of memory. Tried to allocate 406.00 MiB. GPU 0 has a total capacity of 39.49 GiB of which 212.62 MiB is free. Including non-PyTorch memory, this process has 39.28 GiB memory in use. Of the allocated memory 33.56 GiB is allocated by PyTorch, and 5.22 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+get_e_above_hull failed for Ge4Te5As7: No valid decomposition found for None ComputedStructureEntry - Ge32 Te40 As56 (Ge4Te5As7)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for GeTeAs: No valid decomposition found for None ComputedStructureEntry - Ge4 Te4 As4  (GeTeAs)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ge3Te4As3: No valid decomposition found for None ComputedStructureEntry - Ge24 Te32 As24 (Ge3Te4As3)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for CaTiO32: No valid decomposition found for None ComputedStructureEntry - Ca4 Ti4 O128 (CaTiO32)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for CaTiO36: No valid decomposition found for None ComputedStructureEntry - Ca1 Ti1 O36  (CaTiO36)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+CHGNet predict_structure failed: CUDA out of memory. Tried to allocate 812.00 MiB. GPU 0 has a total capacity of 39.49 GiB of which 528.62 MiB is free. Including non-PyTorch memory, this process has 38.97 GiB memory in use. Of the allocated memory 37.94 GiB is allocated by PyTorch, and 538.84 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+get_e_above_hull failed for CaTiO4: No valid decomposition found for None ComputedStructureEntry - Ca8 Ti8 O32  (CaTiO4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for HoMg2Ag: No valid decomposition found for None ComputedStructureEntry - Ho4 Mg8 Ag4  (HoMg2Ag)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for HoMgAg12: No valid decomposition found for None ComputedStructureEntry - Ho2 Mg2 Ag24 (HoMgAg12)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for HoMgAg: No valid decomposition found for None ComputedStructureEntry - Ho4 Mg4 Ag4  (HoMgAg)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ca(BN)2: No valid decomposition found for None ComputedStructureEntry - Ca4 B8 N8    (Ca(BN)2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ce4SiPt4: No valid decomposition found for None ComputedStructureEntry - Ce8 Si2 Pt8  (Ce4SiPt4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ce2Si2Pt: No valid decomposition found for None ComputedStructureEntry - Ce8 Si8 Pt4  (Ce2Si2Pt)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for CeSiPt16: No valid decomposition found for None ComputedStructureEntry - Ce4 Si4 Pt64 (CeSiPt16)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Er(PdRh)2: No valid decomposition found for None ComputedStructureEntry - Er8 Pd16 Rh16 (Er(PdRh)2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+CHGNet predict_structure failed: Structure graph_id=None has 2 isolated atom(s) with atom_graph_cutoff=6. CHGNet calculation will likely go wrong
+CHGNet predict_structure failed: CUDA out of memory. Tried to allocate 160.00 MiB. GPU 0 has a total capacity of 39.49 GiB of which 48.62 MiB is free. Including non-PyTorch memory, this process has 39.44 GiB memory in use. Of the allocated memory 35.51 GiB is allocated by PyTorch, and 3.43 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+get_e_above_hull failed for Pa2Fe3: No valid decomposition found for None ComputedStructureEntry - Pa8 Fe12     (Pa2Fe3)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for CeSb4As: No valid decomposition found for None ComputedStructureEntry - Ce2 Sb8 As2  (CeSb4As)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for CeSbAs: No valid decomposition found for None ComputedStructureEntry - Ce8 Sb8 As8  (CeSbAs)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for CeSb6As: No valid decomposition found for None ComputedStructureEntry - Ce2 Sb12 As2 (CeSb6As)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ca6Mg13: No valid decomposition found for None ComputedStructureEntry - Ca24 Mg52    (Ca6Mg13)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for UBRu: No valid decomposition found for None ComputedStructureEntry - U8 B8 Ru8    (UBRu)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+CHGNet predict_structure failed: CUDA out of memory. Tried to allocate 684.00 MiB. GPU 0 has a total capacity of 39.49 GiB of which 338.62 MiB is free. Including non-PyTorch memory, this process has 39.15 GiB memory in use. Of the allocated memory 38.04 GiB is allocated by PyTorch, and 635.35 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+CHGNet predict_structure failed: CUDA out of memory. Tried to allocate 1.38 GiB. GPU 0 has a total capacity of 39.49 GiB of which 462.62 MiB is free. Including non-PyTorch memory, this process has 39.03 GiB memory in use. Of the allocated memory 38.30 GiB is allocated by PyTorch, and 241.63 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+get_e_above_hull failed for CuPt3: No valid decomposition found for None ComputedStructureEntry - Cu8 Pt24     (CuPt3)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Cu4Pt: No valid decomposition found for None ComputedStructureEntry - Cu32 Pt8     (Cu4Pt)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ni13S12: No valid decomposition found for None ComputedStructureEntry - Ni52 S48     (Ni13S12)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+CHGNet predict_structure failed: CUDA out of memory. Tried to allocate 418.00 MiB. GPU 0 has a total capacity of 39.49 GiB of which 126.62 MiB is free. Including non-PyTorch memory, this process has 39.36 GiB memory in use. Of the allocated memory 35.74 GiB is allocated by PyTorch, and 3.13 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+CHGNet predict_structure failed: Structure graph_id=None has 2 isolated atom(s) with atom_graph_cutoff=6. CHGNet calculation will likely go wrong
+CHGNet predict_structure failed: CUDA out of memory. Tried to allocate 576.00 MiB. GPU 0 has a total capacity of 39.49 GiB of which 454.62 MiB is free. Including non-PyTorch memory, this process has 39.04 GiB memory in use. Of the allocated memory 38.30 GiB is allocated by PyTorch, and 249.83 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+get_e_above_hull failed for HoCu3Si4: No valid decomposition found for None ComputedStructureEntry - Ho8 Cu24 Si32 (HoCu3Si4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for HoCuSi: No valid decomposition found for None ComputedStructureEntry - Ho24 Cu24 Si24 (HoCuSi)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Y3In2Ni: No valid decomposition found for None ComputedStructureEntry - Y12 In8 Ni4  (Y3In2Ni)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for YInNi: No valid decomposition found for None ComputedStructureEntry - Y16 In16 Ni16 (YInNi)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Y2In2Ni3: No valid decomposition found for None ComputedStructureEntry - Y12 In12 Ni18 (Y2In2Ni3)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for YInNi2: No valid decomposition found for None ComputedStructureEntry - Y4 In4 Ni8   (YInNi2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for EuZrF6: No valid decomposition found for None ComputedStructureEntry - Eu1 Zr1 F6   (EuZrF6)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for EuZrF16: No valid decomposition found for None ComputedStructureEntry - Eu8 Zr8 F128 (EuZrF16)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for EuZrF: No valid decomposition found for None ComputedStructureEntry - Eu8 Zr8 F8   (EuZrF)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Eu4ZrF: No valid decomposition found for None ComputedStructureEntry - Eu16 Zr4 F4  (Eu4ZrF)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for EuZrF: No valid decomposition found for None ComputedStructureEntry - Eu4 Zr4 F4   (EuZrF)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_form_energy_per_atom failed for Ca(YbAl2)4: Element Yb
+get_e_above_hull failed for Ca(YbAl2)4: Unable to get decomposition for None ComputedStructureEntry - Ca1 Yb4 Al8  (Ca(YbAl2)4)
+Energy (Uncorrected)     = 97.8367   eV (7.5259   eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = 97.8367   eV (7.5259   eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for CaYb2Al7: Element Yb
+get_e_above_hull failed for CaYb2Al7: Unable to get decomposition for None ComputedStructureEntry - Ca2 Yb4 Al14 (CaYb2Al7)
+Energy (Uncorrected)     = 70.9790   eV (3.5490   eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = 70.9790   eV (3.5490   eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for CaYbAl: Element Yb
+get_e_above_hull failed for CaYbAl: Unable to get decomposition for None ComputedStructureEntry - Ca4 Yb4 Al4  (CaYbAl)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for CaYbAl2: Element Yb
+get_e_above_hull failed for CaYbAl2: Unable to get decomposition for None ComputedStructureEntry - Ca4 Yb4 Al8  (CaYbAl2)
+Energy (Uncorrected)     = -46.2917  eV (-2.8932  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -46.2917  eV (-2.8932  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for CaYbAl12: Element Yb
+get_e_above_hull failed for CaYbAl12: Unable to get decomposition for None ComputedStructureEntry - Ca2 Yb2 Al24 (CaYbAl12)
+Energy (Uncorrected)     = 228.8536  eV (8.1733   eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = 228.8536  eV (8.1733   eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for CaYb2Al: Element Yb
+get_e_above_hull failed for CaYb2Al: Unable to get decomposition for None ComputedStructureEntry - Ca4 Yb8 Al4  (CaYb2Al)
+Energy (Uncorrected)     = -22.6334  eV (-1.4146  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -22.6334  eV (-1.4146  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for CaYbAl2: Element Yb
+get_e_above_hull failed for CaYbAl2: Unable to get decomposition for None ComputedStructureEntry - Ca4 Yb4 Al8  (CaYbAl2)
+Energy (Uncorrected)     = -46.2917  eV (-2.8932  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -46.2917  eV (-2.8932  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_e_above_hull failed for LiTi2Zn2O8: No valid decomposition found for None ComputedStructureEntry - Li4 Ti8 Zn8 O32 (LiTi2Zn2O8)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Li4ZnO: No valid decomposition found for None ComputedStructureEntry - Li16 Zn4 O4  (Li4ZnO)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Li12Ti3ZnO4: No valid decomposition found for None ComputedStructureEntry - Li12 Ti3 Zn1 O4 (Li12Ti3ZnO4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for LiTiZnO: No valid decomposition found for None ComputedStructureEntry - Li8 Ti8 Zn8 O8 (LiTiZnO)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+CHGNet predict_structure failed: Structure graph_id=None has 2 isolated atom(s) with atom_graph_cutoff=6. CHGNet calculation will likely go wrong
+get_e_above_hull failed for Cs4CaF4: No valid decomposition found for None ComputedStructureEntry - Cs16 Ca4 F16 (Cs4CaF4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for TaNiSe4: No valid decomposition found for None ComputedStructureEntry - Ta8 Ni8 Se32 (TaNiSe4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Pr(NCl)2: No valid decomposition found for None ComputedStructureEntry - Pr4 N8 Cl8   (Pr(NCl)2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for PrNCl2: No valid decomposition found for None ComputedStructureEntry - Pr16 N16 Cl32 (PrNCl2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for PrNCl4: No valid decomposition found for None ComputedStructureEntry - Pr4 N4 Cl16  (PrNCl4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for PrNCl2: No valid decomposition found for None ComputedStructureEntry - Pr8 N8 Cl16  (PrNCl2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for TmInAu: No valid decomposition found for None ComputedStructureEntry - Tm4 In4 Au4  (TmInAu)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Na10SmO4: No valid decomposition found for None ComputedStructureEntry - Na80 Sm8 O32 (Na10SmO4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for RbAgF2: No valid decomposition found for None ComputedStructureEntry - Rb4 Ag4 F8   (RbAgF2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+CHGNet predict_structure failed: Structure graph_id=None has 1 isolated atom(s) with atom_graph_cutoff=6. CHGNet calculation will likely go wrong
+get_e_above_hull failed for RbAgF: No valid decomposition found for None ComputedStructureEntry - Rb4 Ag4 F4   (RbAgF)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for NaHgAu: No valid decomposition found for None ComputedStructureEntry - Na4 Hg4 Au4  (NaHgAu)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for NaHgAu: No valid decomposition found for None ComputedStructureEntry - Na4 Hg4 Au4  (NaHgAu)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ga: No valid decomposition found for None ComputedStructureEntry - Ga24         (Ga)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Ga: No valid decomposition found for None ComputedStructureEntry - Ga32         (Ga)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_form_energy_per_atom failed for Yb4Er4Rh: Element Yb
+get_e_above_hull failed for Yb4Er4Rh: Unable to get decomposition for None ComputedStructureEntry - Yb16 Er16 Rh4 (Yb4Er4Rh)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb(ErRh)2: Element Yb
+get_e_above_hull failed for Yb(ErRh)2: Unable to get decomposition for None ComputedStructureEntry - Yb4 Er8 Rh8  (Yb(ErRh)2)
+Energy (Uncorrected)     = -45.3677  eV (-2.2684  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -45.3677  eV (-2.2684  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb(ErRh8)2: Element Yb
+get_e_above_hull failed for Yb(ErRh8)2: Unable to get decomposition for None ComputedStructureEntry - Yb4 Er8 Rh64 (Yb(ErRh8)2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb(ErRh2)4: Element Yb
+get_e_above_hull failed for Yb(ErRh2)4: Unable to get decomposition for None ComputedStructureEntry - Yb2 Er8 Rh16 (Yb(ErRh2)4)
+Energy (Uncorrected)     = 119.5840  eV (4.5994   eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = 119.5840  eV (4.5994   eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_e_above_hull failed for Gd(ZnRh)2: No valid decomposition found for None ComputedStructureEntry - Gd4 Zn8 Rh8  (Gd(ZnRh)2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)

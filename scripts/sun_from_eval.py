@@ -129,17 +129,35 @@ def reconstruct_st(completion: list[dict]):
         return None
 
 
-async def score_all(structs, chgnet):
+async def score_all(structs, chgnet, per_struct_timeout=120):
+    """Raw CHGNet scoring with a per-structure wall-clock timeout.
+
+    The size guard in main() catches most pathological cells, but CHGNet's
+    line-graph construction can still blow up on dense in-range cells (observed:
+    90+ min on one base-model junk structure). CHGNet runs in an executor
+    thread, so SIGALRM (the MACE judge's approach) would escape the event loop
+    instead of the one call — asyncio.wait_for is the async-safe equivalent.
+    A timed-out call leaks its worker thread (can't be cancelled), which is an
+    accepted cost; the timed-out structure scores as a non-discovery."""
+    import asyncio as _asyncio
+
     out = []
+    n_timeout = 0
     for s in structs:
         if s is None:
             out.append(None)
             continue
         try:
-            r = await chgnet.score(s)
+            r = await _asyncio.wait_for(chgnet.score(s), timeout=per_struct_timeout)
             out.append(r.get("e_above_hull"))
+        except _asyncio.TimeoutError:
+            n_timeout += 1
+            out.append(None)
         except Exception:
             out.append(None)
+    if n_timeout:
+        print(f"[chgnet raw] {n_timeout}/{len(structs)} structures timed out "
+              f"(>{per_struct_timeout}s) -> scored as non-discovery", file=sys.stderr)
     return out
 
 
@@ -259,9 +277,11 @@ async def main():
             if s is None:
                 return False
             try:
-                if len(s) > 200:
+                if len(s) > 100:                 # MP-20/discovery cells are <=~50
                     return True
                 if s.volume / len(s) > 300:      # huge-volume / isolated atoms
+                    return True
+                if s.volume / len(s) < 3:        # super-dense: neighbor graph blowup
                     return True
                 if max(s.lattice.abc) > 50:      # absurd lattice parameter
                     return True
