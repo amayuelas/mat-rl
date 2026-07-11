@@ -10,10 +10,12 @@
 # endpoint; needs GEMINI_API_KEY in the environment or .env:
 #   run_eval_grid.sh <model-id>   <outdir> gemini
 #
-# Env overrides: N (default 100), R (default 8).
+# Env overrides: N (default 100), R (default 8), MAXTOK (default 4096 — raise
+# to >=16384 for thinking models like gemini-3.*, whose reasoning tokens count
+# against the completion cap and silently truncate half the rollouts at 4096).
 set -euo pipefail
 MODEL="$1"; OUT="$2"; MODE="${3:-local}"; GPU="${4:-0}"; PORT="${5:-8311}"
-N="${N:-100}"; R="${R:-8}"
+N="${N:-100}"; R="${R:-8}"; MAXTOK="${MAXTOK:-4096}"
 ROOT=/share/edc/home/aamayuelasfernandez/mat-rl
 UPGRADE=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
@@ -53,7 +55,7 @@ else
   SAMPLING=''   # gpt-5.4 has no enable_thinking chat-template kwarg
 fi
 
-COMMON=(-m "$MODEL_ID" -b "$BASE" -k "$KEY" -n "$N" -r "$R" --max-tokens 4096 --save-results --disable-tui)
+COMMON=(-m "$MODEL_ID" -b "$BASE" -k "$KEY" -n "$N" -r "$R" --max-tokens "$MAXTOK" --save-results --disable-tui)
 if [ -n "$SAMPLING" ]; then COMMON+=(--sampling-args "$SAMPLING"); fi
 
 # Track subset via TRACKS env var (default: all six), e.g.
