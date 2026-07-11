@@ -1,0 +1,51 @@
+# MT-lineage cold-start SFT for Qwen3.5-4B on matrl-sft-mt-v3:
+# 477 multi-turn tool-use traces distilled from gemini-3.1-pro-preview through
+# the real matrl-multiturn env (train split, 60/20/20 element_set/formula/
+# unconditional; kept mix 64/17/18), rejection-sampled by the converter gates
+# (explicit submit + validity + stability scored + novelty >= 0.5).
+#
+# SEPARATE from the ST lineage (plan §7.2): this model only ever sees
+# tool-call traces; the ST corpus trains its own model.
+#
+# Launch (upgraded prime-rl worktree):
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync sft \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/sft/qwen35_mt_v3_cold_start.toml
+#
+# Step math: 477 examples / batch 8 ≈ 60 steps/epoch; 180 steps ≈ 3 epochs
+# (v2 cold start saturated format within ~2 epochs).
+
+max_steps = 180
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_v3"
+
+[deployment]
+num_gpus = 4
+
+[renderer]
+name = "qwen3.5"
+
+[model]
+name = "Qwen/Qwen3.5-4B"
+attn = "sdpa"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+# Longest trace ~6.5k tokens (chars/4 estimate; p90 ~3.3k); 8192 covers all
+# with tokenizer-variance headroom.
+seq_len = 8192
+fsdp_cpu_offload = true
+
+[model.ac]
+freq = 1
+
+[ckpt]
+interval = 60   # one checkpoint per epoch; final weights used for eval
+
+[data]
+name = "amayuelas/matrl-sft-mt-v3"
+seq_len = 8192
+batch_size = 8
+
+[optim]
+lr = 2e-5
