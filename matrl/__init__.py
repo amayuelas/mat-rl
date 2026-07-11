@@ -15,6 +15,12 @@ else:
     if _env_file.is_file():
         _load_dotenv(_env_file, override=False)
 
+# Gemini 3 via OpenAI-compat requires thought signatures on replayed tool
+# calls; verifiers drops them. Harmless no-op for every other model.
+from matrl.gemini_compat import install as _install_gemini_compat
+
+_install_gemini_compat()
+
 from matrl.envs.stability_single_turn import load_environment
 
 __version__ = "0.1.0"

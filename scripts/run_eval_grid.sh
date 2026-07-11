@@ -56,13 +56,24 @@ fi
 COMMON=(-m "$MODEL_ID" -b "$BASE" -k "$KEY" -n "$N" -r "$R" --max-tokens 4096 --save-results --disable-tui)
 if [ -n "$SAMPLING" ]; then COMMON+=(--sampling-args "$SAMPLING"); fi
 
-echo "GRID_START $OUT mode=$MODE n=$N r=$R"
-vf-eval matrl           "${COMMON[@]}" --output-dir "runs/$OUT/st_id"            > "runs/$OUT/st_id.log" 2>&1  && echo "DONE st_id"
-vf-eval matrl           "${COMMON[@]}" --output-dir "runs/$OUT/st_ood" -a "$WBM" > "runs/$OUT/st_ood.log" 2>&1 && echo "DONE st_ood"
-vf-eval matrl-multiturn "${COMMON[@]}" --output-dir "runs/$OUT/mt_id"            > "runs/$OUT/mt_id.log" 2>&1  && echo "DONE mt_id"
-vf-eval matrl-multiturn "${COMMON[@]}" --output-dir "runs/$OUT/mt_ood" -a "$WBM" > "runs/$OUT/mt_ood.log" 2>&1 && echo "DONE mt_ood"
-vf-eval matrl           "${COMMON[@]}" --output-dir "runs/$OUT/st_uncond" -a "$UNC" > "runs/$OUT/st_uncond.log" 2>&1 && echo "DONE st_uncond"
-vf-eval matrl-multiturn "${COMMON[@]}" --output-dir "runs/$OUT/mt_uncond" -a "$UNC" > "runs/$OUT/mt_uncond.log" 2>&1 && echo "DONE mt_uncond"
+# Track subset via TRACKS env var (default: all six), e.g.
+#   TRACKS="mt_id mt_ood st_uncond mt_uncond" run_eval_grid.sh ...
+TRACKS="${TRACKS:-st_id st_ood mt_id mt_ood st_uncond mt_uncond}"
+echo "GRID_START $OUT mode=$MODE n=$N r=$R tracks=$TRACKS"
+for T in $TRACKS; do
+  case "$T" in
+    st_id)     ENV_ID=matrl;           EXTRA="" ;;
+    st_ood)    ENV_ID=matrl;           EXTRA="$WBM" ;;
+    mt_id)     ENV_ID=matrl-multiturn; EXTRA="" ;;
+    mt_ood)    ENV_ID=matrl-multiturn; EXTRA="$WBM" ;;
+    st_uncond) ENV_ID=matrl;           EXTRA="$UNC" ;;
+    mt_uncond) ENV_ID=matrl-multiturn; EXTRA="$UNC" ;;
+    *) echo "unknown track: $T"; exit 1 ;;
+  esac
+  CMD=(vf-eval "$ENV_ID" "${COMMON[@]}" --output-dir "runs/$OUT/$T")
+  if [ -n "$EXTRA" ]; then CMD+=(-a "$EXTRA"); fi
+  "${CMD[@]}" > "runs/$OUT/$T.log" 2>&1 && echo "DONE $T"
+done
 
 [ "${SERVER_PID:-}" ] && kill $SERVER_PID 2>/dev/null || true
 echo "EVALS_DONE $OUT"
