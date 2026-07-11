@@ -199,8 +199,12 @@ def load_environment(
             max_turns=max_turns,
         )
     else:
+        # Fractions default to the historical eval mix (0.2 / 0.0); pass them
+        # explicitly only for train-split trace distillation (plan §7.2).
         eval_dataset = build_mp20_dataset(
             split=eval_split,
+            formula_frac=formula_frac,
+            unconditional_frac=unconditional_frac,
             max_rows=max_eval_rows,
             multiturn=True,
             max_evaluations=max_evaluations,

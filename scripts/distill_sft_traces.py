@@ -121,7 +121,12 @@ def _load_done_ids(out_path: Path) -> set[str]:
 async def main_async(args: argparse.Namespace) -> None:
     # Build prompts up to start_index + num_prompts (uses cache if present).
     needed = args.start_index + args.num_prompts
-    ds = build_mp20_dataset(split=args.split, max_rows=needed if needed > 0 else None)
+    ds = build_mp20_dataset(
+        split=args.split,
+        formula_frac=args.formula_frac,
+        unconditional_frac=args.unconditional_frac,
+        max_rows=needed if needed > 0 else None,
+    )
     sliced = list(ds)[args.start_index : args.start_index + args.num_prompts]
     print(f"Built {len(sliced)} {args.split} prompts (start_index={args.start_index})")
 
@@ -246,6 +251,9 @@ def main() -> None:
     p.add_argument("--base-url", default=None, help="OpenAI-compatible endpoint (auto-set for gemini-* models)")
     p.add_argument("--api-key-env", default="OPENAI_API_KEY", help="env var holding the API key (auto-set for gemini-* models)")
     p.add_argument("--split", default="train", choices=["train", "val", "test"])
+    p.add_argument("--formula-frac", type=float, default=0.2)
+    p.add_argument("--unconditional-frac", type=float, default=0.0,
+                   help="pass 0.2 for the 60/20/20 joint-SFT mix (plan §5)")
     p.add_argument("--num-prompts", type=int, default=500)
     p.add_argument("--start-index", type=int, default=0,
                    help="Skip the first N rows of the split. Useful for sharding or extending.")
