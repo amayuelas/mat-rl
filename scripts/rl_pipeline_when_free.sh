@@ -38,7 +38,17 @@ wait_free() {
 }
 
 last_weights() {  # $1 = run dir
-  ls -d "$1"/weights/step_* 2>/dev/null | sort -t_ -k2 -n | tail -1
+  # sort -V, NOT -t_ -k2 -n: underscores in the run-dir path break field
+  # splitting and degrade to lexical order (step_80 > step_500).
+  ls -d "$1"/weights/step_* 2>/dev/null | sort -V | tail -1
+}
+
+wait_rl() {  # $1 = lineage — attach to an already-running RL instead of launching
+  echo "$(date '+%F %T') waiting for running $1 RL to finish..."
+  while pgrep -f "qwen35_$1_honest.toml" >/dev/null; do sleep 120; done
+  local w; w=$(last_weights "$ROOT/runs/rl/qwen35_$1_honest")
+  [ -z "$w" ] && { echo "${1^^}_RL_FAILED no weights after wait"; return 1; }
+  echo "${1^^}_RL_DONE last_weights=$w"
 }
 
 run_rl() {  # $1 = lineage (st|mt)
@@ -85,10 +95,18 @@ run_eval() {  # $1 = lineage (st|mt)
   echo "${1^^}_EVAL_DONE"
 }
 
-wait_free
-run_rl st || exit 1
-run_eval st || echo "st eval failed — continuing to mt"
-wait_free
-run_rl mt || exit 1
-run_eval mt || echo "mt eval failed"
+# STAGES: space-separated pipeline plan. Default = full run from scratch.
+# `wait_st`/`wait_mt` attach to an already-running RL instead of launching.
+STAGES="${STAGES:-st st_eval mt mt_eval}"
+for stage in $STAGES; do
+  case "$stage" in
+    st)      wait_free; run_rl st  || exit 1 ;;
+    mt)      wait_free; run_rl mt  || exit 1 ;;
+    wait_st) wait_rl st            || exit 1 ;;
+    wait_mt) wait_rl mt            || exit 1 ;;
+    st_eval) run_eval st || echo "st eval failed — continuing" ;;
+    mt_eval) run_eval mt || echo "mt eval failed — continuing" ;;
+    *) echo "unknown stage: $stage"; exit 1 ;;
+  esac
+done
 echo "RL_PIPELINE_DONE"
