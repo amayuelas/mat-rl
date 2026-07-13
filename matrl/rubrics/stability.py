@@ -302,9 +302,15 @@ async def stability_reward_honest(states, chgnet, **kwargs) -> list[float]:
     is on by default; set env MATRL_COMPOSITION_NOVELTY=0 to ablate it (it is the
     one n=1-motivated piece of the design)."""
     use_cn = os.environ.get("MATRL_COMPOSITION_NOVELTY", "1") != "0"
-    bases: list[float] = []
-    for state in states:
-        bases.append(await _honest_single(state, chgnet, use_cn))
+    # gather instead of a sequential loop: with the CHGNet worker pool
+    # (CHGNET_DEVICES/CHGNET_WORKERS_PER_DEVICE) states relax concurrently.
+    # Order-preserving and per-state independent, so reward values are
+    # identical to the serial path.
+    import asyncio as _asyncio
+
+    bases: list[float] = list(
+        await _asyncio.gather(*(_honest_single(s, chgnet, use_cn) for s in states))
+    )
     keys = _group_keys(states)
     out: list[float] = []
     for i, (base, key) in enumerate(zip(bases, keys)):

@@ -18,8 +18,14 @@ class MPConvexHullCache:
     """Caches MP entries and PhaseDiagram objects per chemical system."""
 
     def __init__(self) -> None:
+        import threading
+
         self._entries: dict[tuple[str, ...], list[Any]] = {}
         self._pd: dict[tuple[str, ...], PhaseDiagram] = {}
+        # Concurrent CHGNet workers (pool) can miss the same chemsys at once;
+        # without this, each would hit the MP API. Values are identical either
+        # way — the lock only deduplicates the fetch/construction work.
+        self._miss_lock = threading.Lock()
 
     def _els_key(self, structure: "Structure") -> tuple[str, ...]:
         return tuple(sorted(str(e) for e in structure.composition.elements))
@@ -28,13 +34,16 @@ class MPConvexHullCache:
         key = self._els_key(structure)
         if key in self._entries:
             return self._entries[key]
-        from matrl.evaluators.mp_client import fetch_entries_in_chemsys
+        with self._miss_lock:
+            if key in self._entries:  # populated while we waited
+                return self._entries[key]
+            from matrl.evaluators.mp_client import fetch_entries_in_chemsys
 
-        ents = fetch_entries_in_chemsys(
-            [str(el) for el in structure.composition.elements]
-        )
-        self._entries[key] = ents
-        return ents
+            ents = fetch_entries_in_chemsys(
+                [str(el) for el in structure.composition.elements]
+            )
+            self._entries[key] = ents
+            return ents
 
     def phase_diagram(self, structure: "Structure") -> PhaseDiagram | None:
         key = self._els_key(structure)
@@ -43,9 +52,12 @@ class MPConvexHullCache:
         ents = self.entries(structure)
         if not ents:
             return None
-        pd = PhaseDiagram(ents)
-        self._pd[key] = pd
-        return pd
+        with self._miss_lock:
+            if key in self._pd:
+                return self._pd[key]
+            pd = PhaseDiagram(ents)
+            self._pd[key] = pd
+            return pd
 
     def formation_energy_per_atom(self, structure: "Structure", e_tot: float) -> float:
         pd = self.phase_diagram(structure)

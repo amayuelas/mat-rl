@@ -48,27 +48,52 @@ def _chgnet_total_energy(model: Any, structure: "Structure") -> tuple[float, boo
     return float(arr.sum()), True
 
 
-class CHGNetEvaluator:
-    """Async wrapper around CHGNet for single-point energy evaluation."""
+class _Worker:
+    """One CHGNet model instance pinned to a device, with a lazy optimizer."""
 
-    def __init__(self, hull_cache: MPConvexHullCache | None = None) -> None:
+    def __init__(self, device: str | None) -> None:
         from chgnet.model.model import CHGNet
 
-        # Mirror MACE_DEVICE: lets orchestrator-side scoring run on CPU so it
-        # never competes with trainer/inference GPUs (CHGNet.load defaults to
-        # cuda when available).
-        device = os.environ.get("CHGNET_DEVICE")
-        self._model = CHGNet.load(use_device=device) if device else CHGNet.load()
-        self._hull = hull_cache or global_hull_cache()
-        self._async_lock = asyncio.Lock()
-        self._opt = None  # lazy StructOptimizer (reuses self._model)
+        self.model = CHGNet.load(use_device=device) if device else CHGNet.load()
+        self._opt = None
 
-    def _optimizer(self):
+    def optimizer(self):
         if self._opt is None:
             from chgnet.model import StructOptimizer
 
-            self._opt = StructOptimizer(model=self._model)
+            self._opt = StructOptimizer(model=self.model)
         return self._opt
+
+
+class CHGNetEvaluator:
+    """Async wrapper around CHGNet with a parallel worker pool.
+
+    Devices: ``CHGNET_DEVICES`` (comma list, e.g. ``cuda:6,cuda:7``) or the
+    legacy single ``CHGNET_DEVICE``; ``CHGNET_WORKERS_PER_DEVICE`` (default 1)
+    replicates workers on each device — CHGNet is small (~50 MB) and the
+    pathological-cell guard caps graph memory, so 2-3 workers share a 40 GB
+    GPU comfortably, overlapping Python graph construction with kernels.
+    Timing-only: per-structure results are identical to the serial evaluator;
+    only concurrency changes. Default (no env) = 1 worker = old behavior.
+    """
+
+    def __init__(self, hull_cache: MPConvexHullCache | None = None) -> None:
+        devices_env = os.environ.get("CHGNET_DEVICES", "").strip()
+        if devices_env:
+            devices = [d.strip() for d in devices_env.split(",") if d.strip()]
+        else:
+            single = os.environ.get("CHGNET_DEVICE")
+            devices = [single]  # None -> CHGNet default
+        per_dev = max(1, int(os.environ.get("CHGNET_WORKERS_PER_DEVICE", "1")))
+        self._workers: asyncio.Queue[_Worker] = asyncio.Queue()
+        n = 0
+        for d in devices:
+            for _ in range(per_dev):
+                self._workers.put_nowait(_Worker(d))
+                n += 1
+        if n > 1:
+            logger.info("CHGNet pool: %d workers on %s", n, devices)
+        self._hull = hull_cache or global_hull_cache()
 
     def _score_total(self, structure: "Structure", e_tot: float) -> dict[str, Any]:
         e_form = self._hull.formation_energy_per_atom(structure, e_tot)
@@ -87,7 +112,8 @@ class CHGNetEvaluator:
         relaxed structure. Returns the same keys as ``score`` plus
         ``relaxed_structure``. Field-standard (PLaID++-style) stability signal.
         """
-        async with self._async_lock:
+        worker = await self._workers.get()
+        try:
 
             def _run() -> dict[str, Any]:
                 nan = {"formation_energy": float("nan"), "e_above_hull": float("nan"),
@@ -95,7 +121,7 @@ class CHGNetEvaluator:
                 if pathological_cell(structure):
                     return nan
                 try:
-                    res = self._optimizer().relax(
+                    res = worker.optimizer().relax(
                         structure, fmax=fmax, steps=steps, verbose=False
                     )
                     relaxed = res["final_structure"]
@@ -103,15 +129,18 @@ class CHGNetEvaluator:
                     logger.warning("CHGNet relax failed: %s", e)
                     recover_cuda_after(e)
                     return nan
-                e_tot, valid = _chgnet_total_energy(self._model, relaxed)
+                e_tot, valid = _chgnet_total_energy(worker.model, relaxed)
                 if not valid:
                     return {**nan, "relaxed_structure": relaxed}
                 return {**self._score_total(relaxed, e_tot), "relaxed_structure": relaxed}
 
             return await asyncio.to_thread(_run)
+        finally:
+            self._workers.put_nowait(worker)
 
     async def score(self, structure: "Structure") -> dict[str, Any]:
-        async with self._async_lock:
+        worker = await self._workers.get()
+        try:
 
             def _run() -> dict[str, Any]:
                 if pathological_cell(structure):
@@ -120,7 +149,7 @@ class CHGNetEvaluator:
                         "e_above_hull": float("nan"),
                         "valid": False,
                     }
-                e_tot, valid = _chgnet_total_energy(self._model, structure)
+                e_tot, valid = _chgnet_total_energy(worker.model, structure)
                 if not valid:
                     return {
                         "formation_energy": float("nan"),
@@ -137,6 +166,8 @@ class CHGNetEvaluator:
                 }
 
             return await asyncio.to_thread(_run)
+        finally:
+            self._workers.put_nowait(worker)
 
 
 def build_chgnet() -> CHGNetEvaluator:

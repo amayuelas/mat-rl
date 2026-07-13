@@ -17,6 +17,11 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 # cuda:7 free for CHGNet/MACE (vLLM cohabitation previously segfaulted).
 export MACE_DEVICE=cuda:7
 export CHGNET_DEVICE=cuda:7
+# Parallel CHGNet scoring: 3 workers sharing GPU 7 (models are ~50 MB and the
+# pathological-cell guard caps graph memory). Timing-only — reward values are
+# identical to serial. Biggest win for MT (per-episode evaluate_structure
+# tool calls + rubric relax all funnel through the pool).
+export CHGNET_WORKERS_PER_DEVICE=3
 LOGDIR="$ROOT/runs/rl"
 mkdir -p "$LOGDIR"
 
