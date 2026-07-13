@@ -54,6 +54,9 @@ def _mace_total_energy(calc: Any, structure: "Structure") -> tuple[float, bool]:
         return e, True
     except Exception as e:
         logger.warning("MACE energy failed: %s", e)
+        from matrl.evaluators.guards import recover_cuda_after
+
+        recover_cuda_after(e)
         return 0.0, False
 
 
@@ -76,6 +79,10 @@ class MACEEvaluator:
         async with self._async_lock:
 
             def _run() -> dict[str, Any]:
+                from matrl.evaluators.guards import pathological_cell
+
+                if pathological_cell(structure):
+                    return {"formation_energy": float("nan"), "e_above_hull": float("nan")}
                 e_tot, valid = _mace_total_energy(self._calc, structure)
                 if not valid:
                     return {"formation_energy": float("nan"), "e_above_hull": float("nan")}

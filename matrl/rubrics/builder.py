@@ -87,8 +87,16 @@ def build_phase1_rubric(
         # terminal conjunction bonus; runs right after stability + novelty.
         funcs.append(sun_conjunction_bonus)
         weights.append(w["sun_bonus"])
-    funcs += [bulk_modulus_reward, hhi_reward]
-    weights += [w["bulk_modulus"], w["hhi"]]
+    # Zero-weight property rewards are skipped entirely, not just weighted 0:
+    # bulk_modulus_reward runs a MACE evaluation per rollout, which at 512
+    # rollouts/step kept MACE resident on the reward GPU for nothing — and
+    # contributed to the GPU-7 OOM that poisoned stability scoring (2026-07-13).
+    if w["bulk_modulus"] != 0.0:
+        funcs.append(bulk_modulus_reward)
+        weights.append(w["bulk_modulus"])
+    if w["hhi"] != 0.0:
+        funcs.append(hhi_reward)
+        weights.append(w["hhi"])
     if not honest_stability:
         # MACE consistency penalty — dropped in honest mode (DFT-shown unreliable
         # judge; also skips per-rollout MACE scoring for speed).

@@ -7,6 +7,7 @@ import logging
 import os
 from typing import TYPE_CHECKING, Any
 
+from matrl.evaluators.guards import pathological_cell, recover_cuda_after
 from matrl.evaluators.mp_convex_hull import MPConvexHullCache, global_hull_cache
 
 if TYPE_CHECKING:
@@ -20,6 +21,9 @@ def _chgnet_total_energy(model: Any, structure: "Structure") -> tuple[float, boo
         out = model.predict_structure(structure)
     except Exception as e:
         logger.warning("CHGNet predict_structure failed: %s", e)
+        from matrl.evaluators.guards import recover_cuda_after
+
+        recover_cuda_after(e)
         return 0.0, False
     # Dict-like prediction
     if isinstance(out, dict):
@@ -88,6 +92,8 @@ class CHGNetEvaluator:
             def _run() -> dict[str, Any]:
                 nan = {"formation_energy": float("nan"), "e_above_hull": float("nan"),
                        "valid": False, "relaxed_structure": structure}
+                if pathological_cell(structure):
+                    return nan
                 try:
                     res = self._optimizer().relax(
                         structure, fmax=fmax, steps=steps, verbose=False
@@ -95,6 +101,7 @@ class CHGNetEvaluator:
                     relaxed = res["final_structure"]
                 except Exception as e:
                     logger.warning("CHGNet relax failed: %s", e)
+                    recover_cuda_after(e)
                     return nan
                 e_tot, valid = _chgnet_total_energy(self._model, relaxed)
                 if not valid:
@@ -107,6 +114,12 @@ class CHGNetEvaluator:
         async with self._async_lock:
 
             def _run() -> dict[str, Any]:
+                if pathological_cell(structure):
+                    return {
+                        "formation_energy": float("nan"),
+                        "e_above_hull": float("nan"),
+                        "valid": False,
+                    }
                 e_tot, valid = _chgnet_total_energy(self._model, structure)
                 if not valid:
                     return {
