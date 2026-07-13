@@ -15,7 +15,10 @@
 #     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
 #     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_honest.toml
 
-max_steps = 120
+# Full training run: generous ceiling, stop on reward plateau (prime-rl
+# resume is broken, so over-provision and kill rather than extend). The old
+# 120 was the A/B decision budget, not convergence.
+max_steps = 400
 seq_len = 8192
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_honest"

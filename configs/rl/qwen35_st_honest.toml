@@ -15,7 +15,10 @@
 #     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
 #     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_st_honest.toml
 
-max_steps = 120
+# Full training run: generous ceiling, stop on reward plateau (prime-rl
+# resume is broken, so over-provision and kill rather than extend). Old ST
+# runs plateaued by ~200; 500 leaves headroom to see past it.
+max_steps = 500
 seq_len = 2048
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_st_honest"
