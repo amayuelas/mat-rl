@@ -232,6 +232,30 @@ async def mace_consistency(state, mace, **kwargs) -> float:
 # (periodic certification via scripts/dft_calibrate.py), not a second MLIP.
 HONEST_UNIQ_DUP_FACTOR = 0.05          # harsher than v6's 0.2
 COMPOSITION_KNOWN_FACTOR = 0.3         # polymorph of an on-hull composition earns less
+# Phase-1 (2026-07) measured constraint drift in both SFT students (~0.88 vs
+# teacher ~0.98), and S.U.N. pressure rewards drifting off the prompted
+# chemistry — the conditional-mode reward hack. Gate on the literal reading
+# (prompted elements ⊆ generated; exact formula for formula prompts).
+CONSTRAINT_VIOLATION_FACTOR = 0.3
+
+
+def _constraint_factor(state) -> float:
+    """1.0 if the prompt constraint is honored (or unconditional), else the
+    violation factor. Reads the row's info; stores the factor on state."""
+    import json as _json
+
+    from matrl.metrics.sun import constraint_satisfied
+
+    info = state.get("info") or {}
+    if isinstance(info, str):
+        try:
+            info = _json.loads(info)
+        except _json.JSONDecodeError:
+            info = {}
+    cs = constraint_satisfied(state.get("structure"), info) if isinstance(info, dict) else None
+    factor = 1.0 if (cs is None or cs["satisfied"]) else CONSTRAINT_VIOLATION_FACTOR
+    state["constraint_factor"] = factor
+    return factor
 
 
 def _composition_is_known_stable(struct) -> bool:
@@ -269,7 +293,7 @@ async def _honest_single(state, chgnet, use_composition_novelty: bool) -> float:
     if use_composition_novelty and _composition_is_known_stable(state["structure"]):
         comp_factor = COMPOSITION_KNOWN_FACTOR
     state["composition_known_factor"] = comp_factor
-    return (0.5 * sharp + 0.5 * soft) * nov_gate * comp_factor
+    return (0.5 * sharp + 0.5 * soft) * nov_gate * comp_factor * _constraint_factor(state)
 
 
 async def stability_reward_honest(states, chgnet, **kwargs) -> list[float]:
@@ -307,7 +331,13 @@ async def sun_conjunction_bonus(states, **kwargs) -> list[float]:
         key = keys[i]
         unique = key is not None and keys.count(key) == 1
         bonus = 1.0 if (stable and novel and unique) else 0.0
-        out.append(bonus * state.get("composition_known_factor", 1.0))
+        # Constraint-gated like the stability term: an off-prompt discovery
+        # must not collect the terminal bonus (state factor set by stability;
+        # recompute if stability didn't run on this state).
+        cf = state.get("constraint_factor")
+        if cf is None and state.get("structure") is not None:
+            cf = _constraint_factor(state)
+        out.append(bonus * state.get("composition_known_factor", 1.0) * (cf or 1.0))
     return out
 
 

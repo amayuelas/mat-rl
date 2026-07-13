@@ -160,3 +160,24 @@ def test_novelty_split_off_by_default():
     )
     assert m.n_novel_prototype == -1
     assert m.per_structure[0]["novel_prototype"] is None
+
+
+# ------------------------------------------------------- constraint gate ---
+
+
+def test_constraint_factor_gates_off_prompt_chemistry():
+    from matrl.rubrics.stability import CONSTRAINT_VIOLATION_FACTOR, _constraint_factor
+
+    s = _rocksalt(["Na", "Cl"], 5.64)
+    # honored element_set -> 1.0
+    st = {"structure": s, "info": {"target_type": "element_set", "elements": ["Na", "Cl"]}}
+    assert _constraint_factor(st) == 1.0
+    assert st["constraint_factor"] == 1.0
+    # prompted element missing -> gated
+    st = {"structure": s, "info": {"target_type": "element_set", "elements": ["K", "Cl"]}}
+    assert _constraint_factor(st) == CONSTRAINT_VIOLATION_FACTOR
+    # unconditional -> no gate; json-string info handled
+    st = {"structure": s, "info": json.dumps({"target_type": "unconditional"})}
+    assert _constraint_factor(st) == 1.0
+    # missing structure/info -> no gate
+    assert _constraint_factor({"structure": None, "info": {}}) == 1.0
