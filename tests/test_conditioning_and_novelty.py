@@ -181,3 +181,28 @@ def test_constraint_factor_gates_off_prompt_chemistry():
     assert _constraint_factor(st) == 1.0
     # missing structure/info -> no gate
     assert _constraint_factor({"structure": None, "info": {}}) == 1.0
+
+
+# ------------------------------------------------------ round-2 reward ---
+
+
+def test_repetition_memory_cross_call():
+    from matrl.rubrics.stability import RepetitionMemory
+
+    m = RepetitionMemory(size=3)
+    # first sighting: not seen; None never tracked
+    assert m.check_and_add([("NaCl", 225), None, ("KBr", 225)]) == [False, False, False]
+    # second call: both known keys flagged
+    assert m.check_and_add([("NaCl", 225), ("KBr", 225), ("CsI", 221)]) == [True, True, False]
+    # ring eviction: size 3, oldest (NaCl) evicted after CsI+2 more inserts
+    m.check_and_add([("A", 1), ("B", 2)])
+    assert m.check_and_add([("NaCl", 225)]) == [False]  # evicted -> fresh again
+
+
+def test_constraint_gate_hard_zero():
+    from matrl.rubrics.stability import CONSTRAINT_VIOLATION_FACTOR, _constraint_factor
+
+    assert CONSTRAINT_VIOLATION_FACTOR == 0.0
+    s = _rocksalt(["Na", "Cl"], 5.64)
+    st = {"structure": s, "info": {"target_type": "element_set", "elements": ["K", "Cl"]}}
+    assert _constraint_factor(st) == 0.0

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import os
+
+logger = logging.getLogger(__name__)
 
 # Calibration on 165 real MP-20 train structures (scripts/calibrate_rubric_thresholds.py):
 # CHGNet-predicted e_above_hull tracks MP-stored within ~0.01 eV/atom at the
@@ -236,7 +239,68 @@ COMPOSITION_KNOWN_FACTOR = 0.3         # polymorph of an on-hull composition ear
 # teacher ~0.98), and S.U.N. pressure rewards drifting off the prompted
 # chemistry — the conditional-mode reward hack. Gate on the literal reading
 # (prompted elements ⊆ generated; exact formula for formula prompts).
-CONSTRAINT_VIOLATION_FACTOR = 0.3
+# Round 2: 0.3 → 0.0. The ST round-1 eval showed drift WORSENED under the
+# soft gate (0.81 vs SFT's 0.88): keeping 30% of stability + SUN bonus on
+# off-prompt chemistry still netted positive. Hard zero removes the arbitrage;
+# in GRPO a zero is a clean bottom-of-group advantage signal.
+CONSTRAINT_VIOLATION_FACTOR = 0.0
+
+
+class RepetitionMemory:
+    """Round-2 fix for the measured cross-group uniqueness hack.
+
+    ST round 1: the in-group duplicate gate can't see across GRPO groups, and
+    the policy recycled a small stable portfolio between groups (st_uncond:
+    530/800 MACE-stable but 18 unique). This ring-buffer registry remembers
+    the last ``size`` scored structure keys ACROSS rubric calls; a key already
+    in memory earns the duplicate factor and no S.U.N. bonus. Keys reuse the
+    in-group coarseness (reduced_formula, spacegroup). At 512 rollouts/step,
+    4096 keys ≈ an 8-step memory.
+
+    Known limits: per-process (multiple env workers each keep their own);
+    rewards become mildly history-dependent (standard for exploration-style
+    penalties; called out in writeups). Disable via MATRL_REP_MEMORY=0.
+    """
+
+    def __init__(self, size: int | None = None) -> None:
+        import collections
+        import threading
+
+        self._size = size or int(os.environ.get("MATRL_REP_MEMORY_SIZE", "4096"))
+        self._order: collections.deque = collections.deque()
+        self._seen: set = set()
+        self._lock = threading.Lock()
+
+    def check_and_add(self, keys) -> list[bool]:
+        """For each key: True if seen recently (before this call). None keys
+        are never 'seen' and never stored. Duplicate keys within one call are
+        marked seen only from their second occurrence (in-group logic already
+        handles same-call duplicates; we still report them for consistency)."""
+        out: list[bool] = []
+        with self._lock:
+            for k in keys:
+                if k is None:
+                    out.append(False)
+                    continue
+                out.append(k in self._seen)
+                if k not in self._seen:
+                    self._seen.add(k)
+                    self._order.append(k)
+                    if len(self._order) > self._size:
+                        self._seen.discard(self._order.popleft())
+        return out
+
+
+_rep_memory: RepetitionMemory | None = None
+
+
+def _repetition_memory() -> RepetitionMemory | None:
+    if os.environ.get("MATRL_REP_MEMORY", "1") == "0":
+        return None
+    global _rep_memory
+    if _rep_memory is None:
+        _rep_memory = RepetitionMemory()
+    return _rep_memory
 
 
 def _constraint_factor(state) -> float:
@@ -312,11 +376,17 @@ async def stability_reward_honest(states, chgnet, **kwargs) -> list[float]:
         await _asyncio.gather(*(_honest_single(s, chgnet, use_cn) for s in states))
     )
     keys = _group_keys(states)
+    memory = _repetition_memory()
+    rep_hits = memory.check_and_add(keys) if memory else [False] * len(keys)
+    n_hits = sum(rep_hits)
+    if n_hits:
+        logger.info("repetition memory: %d/%d structures seen recently", n_hits, len(keys))
     out: list[float] = []
     for i, (base, key) in enumerate(zip(bases, keys)):
         dup = key is not None and keys.count(key) > 1
-        gate = HONEST_UNIQ_DUP_FACTOR if dup else 1.0
+        gate = HONEST_UNIQ_DUP_FACTOR if (dup or rep_hits[i]) else 1.0
         states[i]["uniq_stability_gate"] = gate
+        states[i]["repetition_hit"] = bool(rep_hits[i])
         out.append(base * gate)
     return out
 
@@ -336,7 +406,10 @@ async def sun_conjunction_bonus(states, **kwargs) -> list[float]:
         novel = _novelty_gate(state) >= 0.5
         key = keys[i]
         unique = key is not None and keys.count(key) == 1
-        bonus = 1.0 if (stable and novel and unique) else 0.0
+        # Round 2: a structure recycled from recent groups (repetition memory,
+        # set by stability) is not a fresh discovery — no terminal bonus.
+        fresh = not state.get("repetition_hit", False)
+        bonus = 1.0 if (stable and novel and unique and fresh) else 0.0
         # Constraint-gated like the stability term: an off-prompt discovery
         # must not collect the terminal bonus (state factor set by stability;
         # recompute if stability didn't run on this state).
