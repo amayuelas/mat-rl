@@ -206,3 +206,41 @@ def test_constraint_gate_hard_zero():
     s = _rocksalt(["Na", "Cl"], 5.64)
     st = {"structure": s, "info": {"target_type": "element_set", "elements": ["K", "Cl"]}}
     assert _constraint_factor(st) == 0.0
+
+
+def test_repetition_memory_wired_into_honest_reward():
+    """Integration: same structure scored in two separate rubric calls gets
+    the duplicate gate + loses SUN bonus on the second call."""
+    import asyncio
+    import matrl.rubrics.stability as stab
+
+    class FakeChgnet:
+        async def relax_score(self, structure, steps=20):
+            return {"formation_energy": -1.0, "e_above_hull": 0.0, "valid": True,
+                    "relaxed_structure": structure}
+
+    s = _rocksalt(["Na", "Cl"], 5.64)
+    def mk_state():
+        return {"valid": True, "structure": s.copy(),
+                "novelty": {"max_sim": 0.0, "nearest": None},
+                "info": {"target_type": "unconditional"}}
+
+    old_mem = stab._rep_memory
+    stab._rep_memory = stab.RepetitionMemory(size=100)
+    try:
+        import os
+        os.environ["MATRL_COMPOSITION_NOVELTY"] = "0"  # isolate: no MP calls
+        st1, st2 = mk_state(), mk_state()
+        r1 = asyncio.run(stab.stability_reward_honest([st1], chgnet=FakeChgnet()))
+        r2 = asyncio.run(stab.stability_reward_honest([st2], chgnet=FakeChgnet()))
+        assert r1[0] > 0.9, f"first sighting should score ~1.0, got {r1}"
+        assert abs(r2[0] - r1[0] * stab.HONEST_UNIQ_DUP_FACTOR) < 1e-6, \
+            f"second call should be gated: {r2} vs {r1}"
+        assert st2["repetition_hit"] is True
+        b2 = asyncio.run(stab.sun_conjunction_bonus([st2]))
+        assert b2[0] == 0.0, "repeated structure must not earn SUN bonus"
+        b1 = asyncio.run(stab.sun_conjunction_bonus([st1]))
+        assert b1[0] > 0.0, "fresh SUN structure should earn bonus"
+    finally:
+        stab._rep_memory = old_mem
+        os.environ.pop("MATRL_COMPOSITION_NOVELTY", None)
