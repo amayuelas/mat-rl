@@ -79,6 +79,10 @@ def _matches_any_train(
     return False
 
 
+class _ProtoTimeout(Exception):
+    pass
+
+
 def _matches_any_train_anonymous(
     structure: Any,
     train_structures: Sequence[Any],
@@ -95,15 +99,38 @@ def _matches_any_train_anonymous(
     """
     if structure is None:
         return False
-    for ref in train_structures:
-        if ref is None:
-            continue
-        try:
-            if matcher.fit_anonymous(structure, ref):
-                return True
-        except Exception:
-            continue
-    return False
+    # Per-candidate wall-clock cap: fit_anonymous permutation search can take
+    # minutes per pair on complex multi-species cells (measured: 4.5 h for one
+    # novelty-dense track). Timeout counts as "matches" (NOT a new prototype)
+    # — conservative for the novel_prototype column. Runs in the main thread,
+    # so SIGALRM is safe here (unlike the async evaluator paths).
+    import os
+    import signal
+
+    budget = int(os.environ.get("MATRL_PROTO_TIMEOUT_S", "20"))
+
+    def _alarm(signum, frame):
+        raise _ProtoTimeout()
+
+    old = signal.signal(signal.SIGALRM, _alarm)
+    signal.alarm(budget)
+    try:
+        for ref in train_structures:
+            if ref is None:
+                continue
+            try:
+                if matcher.fit_anonymous(structure, ref):
+                    return True
+            except _ProtoTimeout:
+                raise
+            except Exception:
+                continue
+        return False
+    except _ProtoTimeout:
+        return True  # conservative: unresolved -> not counted as new prototype
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
 
 
 def constraint_satisfied(structure: Any, info: dict[str, Any]) -> dict[str, Any] | None:
