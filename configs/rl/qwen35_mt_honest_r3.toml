@@ -1,0 +1,69 @@
+# ROUND 3 matched-pair config: exact constraint gate + repetition memory +
+# "composed only of" wording (all from shared code @ HEAD). Same recipe both
+# lineages — first controlled ST-vs-MT comparison. Launch pending DFT verdict.
+# HONEST reward (2026), motivated by the DFT calibration:
+#   - DROP the MACE ensemble gate + mace_consistency (DFT showed MACE is an
+#     unreliable judge — it over-rejects real halide/oxide discoveries).
+#   - relaxed CHGNet stability (score the relaxed geometry, the S.U.N. property).
+#   - composition-novelty: down-weight polymorphs of already-on-hull compositions
+#     (the one real reward-hack DFT caught, VPt). Ablate via MATRL_COMPOSITION_NOVELTY=0.
+#   - harsher cross-rollout uniqueness + a terminal S.U.N.-conjunction bonus.
+#   - DFT stays the backstop (periodic scripts/dft_calibrate.py), not a 2nd MLIP.
+# Fresh from sft270 to 120 steps; A/B partner of qwen35_mt_ab_control (single-point)
+# and qwen35_mt_ab_relaxed (relaxed + MACE gate). Compare all three at n>=200,
+# and DFT-certify the honest arm's claimed S.U.N. discoveries.
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#   CHGNET_DEVICE=cuda:7 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_honest.toml
+
+# Full training run: generous ceiling, stop on reward plateau (prime-rl
+# resume is broken, so over-provision and kill rather than extend). The old
+# 120 was the A/B decision budget, not convergence.
+max_steps = 400
+seq_len = 8192
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_honest_r3"
+
+[deployment]
+num_train_gpus = 3
+num_infer_gpus = 4
+
+[model]
+# 2026-07 from-scratch restart: MT-lineage v3 cold start (Gemini traces).
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_v3/weights/step_180"
+
+[inference]
+# 0.85: more KV cache -> more concurrent 8-turn episode generation (MT is
+# generation-bound). 0.65 dated from the ~16GB-squatter era.
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "qwen3.5"
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 512
+fsdp_cpu_offload = true
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 20
+
+[orchestrator]
+batch_size = 8
+rollouts_per_example = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+args = { max_eval_rows = 500, max_turns = 8, max_evaluations = 4, unconditional_frac = 0.2, rubric_weight_overrides = { group_diversity = 1.5, sun_bonus = 1.0 }, honest_stability = true }
