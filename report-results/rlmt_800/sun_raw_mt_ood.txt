@@ -1,0 +1,322 @@
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/chgnet/model/model.py:898: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  volumes = torch.tensor(volumes, dtype=TORCH_DTYPE, device=atomic_numbers.device)
+get_e_above_hull failed for BaSr2Y9(AgTe2)4: No valid decomposition found for None ComputedStructureEntry - Ba1 Sr2 Y9 Ag4 Te8 (BaSr2Y9(AgTe2)4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Pr2HfTiAs2: No valid decomposition found for None ComputedStructureEntry - Pr2 Hf1 Ti1 As2 (Pr2HfTiAs2)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_form_energy_per_atom failed for Yb4ZrAl8Ru3: Element Yb
+get_e_above_hull failed for Yb4ZrAl8Ru3: Unable to get decomposition for None ComputedStructureEntry - Yb4 Zr1 Al8 Ru3 (Yb4ZrAl8Ru3)
+Energy (Uncorrected)     = -75.9686  eV (-4.7480  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -75.9686  eV (-4.7480  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for YbTaTiAl4Ru3: Element Yb
+get_e_above_hull failed for YbTaTiAl4Ru3: Unable to get decomposition for None ComputedStructureEntry - Yb1 Ta1 Ti1 Al4 Ru3 (YbTaTiAl4Ru3)
+Energy (Uncorrected)     = -65.1302  eV (-6.5130  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -65.1302  eV (-6.5130  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb4TaTiNbAl8Ru: Element Yb
+get_e_above_hull failed for Yb4TaTiNbAl8Ru: Unable to get decomposition for None ComputedStructureEntry - Yb4 Ta1 Ti1 Nb1 Al8 Ru1 (Yb4TaTiNbAl8Ru)
+Energy (Uncorrected)     = -77.6613  eV (-4.8538  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -77.6613  eV (-4.8538  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for YbAl2Ru: Element Yb
+get_e_above_hull failed for YbAl2Ru: Unable to get decomposition for None ComputedStructureEntry - Yb4 Al8 Ru4  (YbAl2Ru)
+Energy (Uncorrected)     = -78.5178  eV (-4.9074  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -78.5178  eV (-4.9074  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb3Al4VRu4: Element Yb
+get_e_above_hull failed for Yb3Al4VRu4: Unable to get decomposition for None ComputedStructureEntry - Yb3 Al4 V1 Ru4 (Yb3Al4VRu4)
+Energy (Uncorrected)     = -64.8601  eV (-5.4050  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -64.8601  eV (-5.4050  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for YbTi(AlRu)2: Element Yb
+get_e_above_hull failed for YbTi(AlRu)2: Unable to get decomposition for None ComputedStructureEntry - Yb2 Ti2 Al4 Ru4 (YbTi(AlRu)2)
+Energy (Uncorrected)     = -67.0091  eV (-5.5841  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -67.0091  eV (-5.5841  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for YbAlRu: Element Yb
+get_e_above_hull failed for YbAlRu: Unable to get decomposition for None ComputedStructureEntry - Yb4 Al4 Ru4  (YbAlRu)
+Energy (Uncorrected)     = -54.9172  eV (-4.5764  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -54.9172  eV (-4.5764  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for YbZrTiNb(Al2Ru)4: Element Yb
+get_e_above_hull failed for YbZrTiNb(Al2Ru)4: Unable to get decomposition for None ComputedStructureEntry - Yb1 Zr1 Ti1 Nb1 Al8 Ru4 (YbZrTiNb(Al2Ru)4)
+Energy (Uncorrected)     = -85.9628  eV (-5.3727  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -85.9628  eV (-5.3727  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_e_above_hull failed for Cs4ZrS: No valid decomposition found for None ComputedStructureEntry - Cs8 Zr2 S2   (Cs4ZrS)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_form_energy_per_atom failed for Yb3TiCu4: Element Yb
+get_e_above_hull failed for Yb3TiCu4: Unable to get decomposition for None ComputedStructureEntry - Yb3 Ti1 Cu4  (Yb3TiCu4)
+Energy (Uncorrected)     = -22.0522  eV (-2.7565  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -22.0522  eV (-2.7565  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb3Cu4Au: Element Yb
+get_e_above_hull failed for Yb3Cu4Au: Unable to get decomposition for None ComputedStructureEntry - Yb3 Cu4 Au1  (Yb3Cu4Au)
+Energy (Uncorrected)     = -19.1347  eV (-2.3918  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -19.1347  eV (-2.3918  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb4TiCu3: Element Yb
+get_e_above_hull failed for Yb4TiCu3: Unable to get decomposition for None ComputedStructureEntry - Yb4 Ti1 Cu3  (Yb4TiCu3)
+Energy (Uncorrected)     = -20.6300  eV (-2.5787  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -20.6300  eV (-2.5787  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb4TiCu3: Element Yb
+get_e_above_hull failed for Yb4TiCu3: Unable to get decomposition for None ComputedStructureEntry - Yb4 Ti1 Cu3  (Yb4TiCu3)
+Energy (Uncorrected)     = -21.1856  eV (-2.6482  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -21.1856  eV (-2.6482  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb4TiCu2Ni: Element Yb
+get_e_above_hull failed for Yb4TiCu2Ni: Unable to get decomposition for None ComputedStructureEntry - Yb4 Ti1 Cu2 Ni1 (Yb4TiCu2Ni)
+Energy (Uncorrected)     = -21.9543  eV (-2.7443  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -21.9543  eV (-2.7443  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb4NbCu3: Element Yb
+get_e_above_hull failed for Yb4NbCu3: Unable to get decomposition for None ComputedStructureEntry - Yb4 Nb1 Cu3  (Yb4NbCu3)
+Energy (Uncorrected)     = -22.2239  eV (-2.7780  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -22.2239  eV (-2.7780  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb2Cu4NiAu: Element Yb
+get_e_above_hull failed for Yb2Cu4NiAu: Unable to get decomposition for None ComputedStructureEntry - Yb2 Cu4 Ni1 Au1 (Yb2Cu4NiAu)
+Energy (Uncorrected)     = -17.8784  eV (-2.2348  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -17.8784  eV (-2.2348  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for YbCu: Element Yb
+get_e_above_hull failed for YbCu: Unable to get decomposition for None ComputedStructureEntry - Yb4 Cu4      (YbCu)
+Energy (Uncorrected)     = -20.4440  eV (-2.5555  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -20.4440  eV (-2.5555  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for YbRhO6: Element Yb
+get_e_above_hull failed for YbRhO6: Unable to get decomposition for None ComputedStructureEntry - Yb4 Rh4 O24  (YbRhO6)
+Energy (Uncorrected)     = -137.7422 eV (-4.3044  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -137.7422 eV (-4.3044  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for YbNbRhO: Element Yb
+get_e_above_hull failed for YbNbRhO: Unable to get decomposition for None ComputedStructureEntry - Yb1 Nb1 Rh1 O1 (YbNbRhO)
+Energy (Uncorrected)     = -19.3680  eV (-4.8420  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -19.3680  eV (-4.8420  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb(RhO)2: Element Yb
+get_e_above_hull failed for Yb(RhO)2: Unable to get decomposition for None ComputedStructureEntry - Yb2 Rh4 O4   (Yb(RhO)2)
+Energy (Uncorrected)     = -54.4888  eV (-5.4489  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -54.4888  eV (-5.4489  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb3Ir(RhO2)4: Element Yb
+get_e_above_hull failed for Yb3Ir(RhO2)4: Unable to get decomposition for None ComputedStructureEntry - Yb3 Ir1 Rh4 O8 (Yb3Ir(RhO2)4)
+Energy (Uncorrected)     = -91.9671  eV (-5.7479  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -91.9671  eV (-5.7479  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb(RhO)2: Element Yb
+get_e_above_hull failed for Yb(RhO)2: Unable to get decomposition for None ComputedStructureEntry - Yb2 Rh4 O4   (Yb(RhO)2)
+Energy (Uncorrected)     = -47.9234  eV (-4.7923  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -47.9234  eV (-4.7923  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb2TiRu(RhO)4: Element Yb
+get_e_above_hull failed for Yb2TiRu(RhO)4: Unable to get decomposition for None ComputedStructureEntry - Yb2 Ti1 Ru1 Rh4 O4 (Yb2TiRu(RhO)4)
+Energy (Uncorrected)     = -69.1102  eV (-5.7592  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -69.1102  eV (-5.7592  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_form_energy_per_atom failed for Yb2MgTi(RhO2)4: Element Yb
+get_e_above_hull failed for Yb2MgTi(RhO2)4: Unable to get decomposition for None ComputedStructureEntry - Yb2 Mg1 Ti1 Rh4 O8 (Yb2MgTi(RhO2)4)
+Energy (Uncorrected)     = -91.2001  eV (-5.7000  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -91.2001  eV (-5.7000  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:
+get_e_above_hull failed for GdZn: No valid decomposition found for None ComputedStructureEntry - Gd6 Zn6      (GdZn)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for Y(PIr)2: No valid decomposition found for None ComputedStructureEntry - Y2 P4 Ir4    (Y(PIr)2)
+Energy (Uncorrected)     = -79.9252  eV (-7.9925  eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = -79.9252  eV (-7.9925  eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: -0.09829896666211013)
+get_e_above_hull failed for Er5Zr(OsC)4: No valid decomposition found for None ComputedStructureEntry - Er5 Zr1 Os4 C4 (Er5Zr(OsC)4)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+get_e_above_hull failed for BaTb3(GaGe)8: No valid decomposition found for None ComputedStructureEntry - Ba1 Tb3 Ga8 Ge8 (BaTb3(GaGe)8)
+Energy (Uncorrected)     = nan       eV (nan      eV/atom)
+Correction               = 0.0000    eV (0.0000   eV/atom)
+Energy (Final)           = nan       eV (nan      eV/atom)
+Energy Adjustments:
+  None
+Parameters:
+Data:! (e_h: nan)
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+CHGNet v0.3.0 initialized with 412,525 parameters
+CHGNet will run on cuda:1
+CHGNet v0.3.0 initialized with 412,525 parameters
+CHGNet will run on cuda:1
+CHGNet v0.3.0 initialized with 412,525 parameters
+CHGNet will run on cuda:1
+eval-rlmt-800/mt_ood -> {'n': 800, 'reconstructed': 786, 'stable@0.1': 26, 'unique': 23, 'novel': 23, 'novel_prototype': 0, 'SUN': 23, 'sun_rate': 0.0288, 'constraint_n': 786, 'constraint_sat': 0.6959, 'constraint_exact': 0.2634}
+
+=== FINAL ===
+{
+  "eval-rlmt-800/mt_ood": {
+    "n": 800,
+    "reconstructed": 786,
+    "stable@0.1": 26,
+    "unique": 23,
+    "novel": 23,
+    "novel_prototype": 0,
+    "SUN": 23,
+    "sun_rate": 0.0288,
+    "constraint_n": 786,
+    "constraint_sat": 0.6959,
+    "constraint_exact": 0.2634
+  }
+}

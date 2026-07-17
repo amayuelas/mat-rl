@@ -1,0 +1,236 @@
+{
+  "n_candidates": 14,
+  "elements": [
+    "Al",
+    "As",
+    "Ba",
+    "Bi",
+    "Co",
+    "Cr",
+    "Ge",
+    "Hf",
+    "Ir",
+    "N",
+    "Nb",
+    "O",
+    "Rb",
+    "S",
+    "Sc",
+    "Sr",
+    "Ta",
+    "Ti",
+    "W"
+  ],
+  "candidates": [
+    {
+      "tag": "relaxed_roll153_TaTiAl2",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 153,
+      "formula": "TaTiAl2",
+      "elements": [
+        "Al",
+        "Ta",
+        "Ti"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.04336725177294909,
+      "mace_e_above_hull_relaxed": 0.06667886676318346,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll170_RbTaS3",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 170,
+      "formula": "RbTaS3",
+      "elements": [
+        "Rb",
+        "S",
+        "Ta"
+      ],
+      "n_sites": 5,
+      "chgnet_e_above_hull_relaxed": 0.08330305824590134,
+      "mace_e_above_hull_relaxed": 0.4392894626648465,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll262_TaCoGe",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 262,
+      "formula": "TaCoGe",
+      "elements": [
+        "Co",
+        "Ge",
+        "Ta"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.09677350616211022,
+      "mace_e_above_hull_relaxed": 0.21598088836425866,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll326_TaAlCr2",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 326,
+      "formula": "TaAlCr2",
+      "elements": [
+        "Al",
+        "Cr",
+        "Ta"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.0942371914843747,
+      "mace_e_above_hull_relaxed": 0.02979551057617158,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll354_Ta2AlIr",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 354,
+      "formula": "Ta2AlIr",
+      "elements": [
+        "Al",
+        "Ir",
+        "Ta"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.058694333026270584,
+      "mace_e_above_hull_relaxed": 0.09652754683242293,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll385_TaAl",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 385,
+      "formula": "TaAl",
+      "elements": [
+        "Al",
+        "Ta"
+      ],
+      "n_sites": 2,
+      "chgnet_e_above_hull_relaxed": 0.016835030674609897,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll413_Sr2ScTaO6",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 413,
+      "formula": "Sr2ScTaO6",
+      "elements": [
+        "O",
+        "Sc",
+        "Sr",
+        "Ta"
+      ],
+      "n_sites": 40,
+      "chgnet_e_above_hull_relaxed": 0.03631012124414035,
+      "mace_e_above_hull_relaxed": 0.4342463700234376,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll436_NbAlIr2",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 436,
+      "formula": "NbAlIr2",
+      "elements": [
+        "Al",
+        "Ir",
+        "Nb"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.050017056257324555,
+      "mace_e_above_hull_relaxed": 0.008206066877441742,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll476_SrWN3",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 476,
+      "formula": "SrWN3",
+      "elements": [
+        "N",
+        "Sr",
+        "W"
+      ],
+      "n_sites": 5,
+      "chgnet_e_above_hull_relaxed": 0.0629167000859372,
+      "mace_e_above_hull_relaxed": 0.22453703089648336,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll512_TiAsIr",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 512,
+      "formula": "TiAsIr",
+      "elements": [
+        "As",
+        "Ir",
+        "Ti"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.07137933446800382,
+      "mace_e_above_hull_relaxed": 0.04286892288760047,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll639_TaNb2Al",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 639,
+      "formula": "TaNb2Al",
+      "elements": [
+        "Al",
+        "Nb",
+        "Ta"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.09393295356298914,
+      "mace_e_above_hull_relaxed": 0.08305820533300867,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll670_TiAlIr",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 670,
+      "formula": "TiAlIr",
+      "elements": [
+        "Al",
+        "Ir",
+        "Ti"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.016602264495444885,
+      "mace_e_above_hull_relaxed": 0.09428793852702011,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll756_HfCoBi",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 756,
+      "formula": "HfCoBi",
+      "elements": [
+        "Bi",
+        "Co",
+        "Hf"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.09082108709635328,
+      "mace_e_above_hull_relaxed": 0.0850558079622381,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll779_RbBaBi",
+      "source_run": "runs/eval-rlst-800/st_uncond",
+      "rollout_index": 779,
+      "formula": "RbBaBi",
+      "elements": [
+        "Ba",
+        "Bi",
+        "Rb"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.09007716236626306,
+      "mace_e_above_hull_relaxed": 0.08059350707248036,
+      "correction_risk": false
+    }
+  ]
+}

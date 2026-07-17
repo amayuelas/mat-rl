@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll212_CeAgRu2",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 212,
+  "formula": "CeAgRu2",
+  "elements": [
+    "Ag",
+    "Ce",
+    "Ru"
+  ],
+  "n_sites": 8,
+  "chgnet_e_above_hull_relaxed": 0.08375093425130142,
+  "mace_e_above_hull_relaxed": 0.0747749515852858,
+  "correction_risk": false
+}

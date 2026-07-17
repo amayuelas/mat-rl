@@ -1,0 +1,14 @@
+{
+  "tag": "relaxed_roll153_NiS2",
+  "source_run": "runs/eval-rlst-800/st_id",
+  "rollout_index": 153,
+  "formula": "NiS2",
+  "elements": [
+    "Ni",
+    "S"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.05669151347819046,
+  "mace_e_above_hull_relaxed": 0.6225325525000001,
+  "correction_risk": true
+}

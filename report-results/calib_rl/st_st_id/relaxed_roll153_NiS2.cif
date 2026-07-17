@@ -1,0 +1,38 @@
+# generated using pymatgen
+data_NiS2
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   7.99118678
+_cell_length_b   6.03029985
+_cell_length_c   4.86759952
+_cell_angle_alpha   89.99999941
+_cell_angle_beta   90.00000225
+_cell_angle_gamma   89.99998885
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   NiS2
+_chemical_formula_sum   'Ni4 S8'
+_cell_volume   234.56598206
+_cell_formula_units_Z   4
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Ni  Ni0  1  0.75247138  0.74999998  0.74291354  1
+  Ni  Ni1  1  0.25247219  0.74999985  0.75708592  1
+  Ni  Ni2  1  0.74752855  0.25000008  0.24291401  1
+  Ni  Ni3  1  0.24752777  0.24999997  0.25708651  1
+  S  S4  1  0.87212470  0.00040922  0.99530764  1
+  S  S5  1  0.87212461  0.49959577  0.99531525  1
+  S  S6  1  0.37212439  0.49959444  0.50468687  1
+  S  S7  1  0.62787550  0.99959071  0.49530769  1
+  S  S8  1  0.12787546  0.50040546  0.00468690  1
+  S  S9  1  0.62787556  0.50040440  0.49531521  1
+  S  S10  1  0.37212443  0.00040770  0.50469018  1
+  S  S11  1  0.12787541  0.99959240  0.00469028  1

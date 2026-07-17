@@ -1,0 +1,15 @@
+{
+  "tag": "val_unstable_Al2O3_8",
+  "formula": "Al2O3",
+  "elements": [
+    "Al",
+    "O"
+  ],
+  "n_sites": 10,
+  "label": "unstable",
+  "mp_e_above_hull": 0.28044962600000023,
+  "correction_risk": true,
+  "rare_earth": false,
+  "chgnet_e_above_hull_relaxed": NaN,
+  "mace_e_above_hull_relaxed": NaN
+}

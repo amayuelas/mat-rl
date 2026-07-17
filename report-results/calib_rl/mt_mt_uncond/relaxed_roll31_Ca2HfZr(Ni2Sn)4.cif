@@ -1,0 +1,42 @@
+# generated using pymatgen
+data_Ca2HfZr(Ni2Sn)4
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   6.41111682
+_cell_length_b   6.41111679
+_cell_length_c   6.40338655
+_cell_angle_alpha   89.99999928
+_cell_angle_beta   90.00000022
+_cell_angle_gamma   89.99999957
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Ca2HfZr(Ni2Sn)4
+_chemical_formula_sum   'Ca2 Hf1 Zr1 Ni8 Sn4'
+_cell_volume   263.19467505
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Hf  Hf0  1  0.00000003  0.00000011  0.00000004  1
+  Zr  Zr1  1  0.50000001  0.50000001  0.00000004  1
+  Ca  Ca2  1  0.50000015  0.00000005  0.50000008  1
+  Ca  Ca3  1  0.00000006  0.49999992  0.49999993  1
+  Ni  Ni4  1  0.75365911  0.24634089  0.78153709  1
+  Ni  Ni5  1  0.75365946  0.24634051  0.21846270  1
+  Ni  Ni6  1  0.75365904  0.75365901  0.21846291  1
+  Ni  Ni7  1  0.24634048  0.75365941  0.21846288  1
+  Ni  Ni8  1  0.24634075  0.24634075  0.21846290  1
+  Ni  Ni9  1  0.75365928  0.75365946  0.78153707  1
+  Ni  Ni10  1  0.24634063  0.75365929  0.78153709  1
+  Ni  Ni11  1  0.24634068  0.24634066  0.78153716  1
+  Sn  Sn12  1  0.50000022  0.50000007  0.50000018  1
+  Sn  Sn13  1  0.00000010  -0.00000007  0.50000002  1
+  Sn  Sn14  1  0.00000005  0.50000003  -0.00000004  1
+  Sn  Sn15  1  0.49999995  -0.00000010  -0.00000005  1

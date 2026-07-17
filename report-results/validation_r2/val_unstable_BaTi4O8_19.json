@@ -1,0 +1,16 @@
+{
+  "tag": "val_unstable_BaTi4O8_19",
+  "formula": "BaTi4O8",
+  "elements": [
+    "Ba",
+    "O",
+    "Ti"
+  ],
+  "n_sites": 13,
+  "label": "unstable",
+  "mp_e_above_hull": 0.2128756325669663,
+  "correction_risk": true,
+  "rare_earth": false,
+  "chgnet_e_above_hull_relaxed": NaN,
+  "mace_e_above_hull_relaxed": NaN
+}

@@ -1,0 +1,14 @@
+{
+  "tag": "relaxed_roll101_CaSb",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 101,
+  "formula": "CaSb",
+  "elements": [
+    "Ca",
+    "Sb"
+  ],
+  "n_sites": 2,
+  "chgnet_e_above_hull_relaxed": 0.005700027185057799,
+  "mace_e_above_hull_relaxed": 0.09520713015136639,
+  "correction_risk": false
+}

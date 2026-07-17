@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll243_K2USb8",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 243,
+  "formula": "K2USb8",
+  "elements": [
+    "K",
+    "Sb",
+    "U"
+  ],
+  "n_sites": 11,
+  "chgnet_e_above_hull_relaxed": 0.058847418490768355,
+  "mace_e_above_hull_relaxed": 0.151218578824575,
+  "correction_risk": false
+}

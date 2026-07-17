@@ -1,0 +1,14 @@
+{
+  "tag": "relaxed_roll8_CaMg3",
+  "source_run": "runs/eval-rlst-800/st_id",
+  "rollout_index": 8,
+  "formula": "CaMg3",
+  "elements": [
+    "Ca",
+    "Mg"
+  ],
+  "n_sites": 4,
+  "chgnet_e_above_hull_relaxed": 0.07686447132429475,
+  "mace_e_above_hull_relaxed": 0.06465457905134553,
+  "correction_risk": false
+}

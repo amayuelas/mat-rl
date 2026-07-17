@@ -1,0 +1,339 @@
+{
+  "n_candidates": 20,
+  "elements": [
+    "Ag",
+    "Al",
+    "As",
+    "Ca",
+    "Cd",
+    "Ce",
+    "Cu",
+    "Ga",
+    "Gd",
+    "Ge",
+    "H",
+    "Ho",
+    "Ir",
+    "K",
+    "La",
+    "Np",
+    "P",
+    "Pd",
+    "Pr",
+    "Pt",
+    "Rb",
+    "Rh",
+    "Ru",
+    "S",
+    "Sb",
+    "Sc",
+    "Se",
+    "Sn",
+    "Tb",
+    "Th",
+    "Ti",
+    "Tl",
+    "Tm",
+    "U",
+    "V",
+    "Y",
+    "Zn"
+  ],
+  "candidates": [
+    {
+      "tag": "relaxed_roll60_TbTmSb4",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 60,
+      "formula": "TbTmSb4",
+      "elements": [
+        "Sb",
+        "Tb",
+        "Tm"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.048084233102213325,
+      "mace_e_above_hull_relaxed": 0.31475000967285105,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll83_Ho(Ge2Rh)2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 83,
+      "formula": "Ho(Ge2Rh)2",
+      "elements": [
+        "Ge",
+        "Ho",
+        "Rh"
+      ],
+      "n_sites": 7,
+      "chgnet_e_above_hull_relaxed": 0.05806863606617618,
+      "mace_e_above_hull_relaxed": 0.1229740751705295,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll90_Al4V2Cu",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 90,
+      "formula": "Al4V2Cu",
+      "elements": [
+        "Al",
+        "Cu",
+        "V"
+      ],
+      "n_sites": 14,
+      "chgnet_e_above_hull_relaxed": 0.013442580587333275,
+      "mace_e_above_hull_relaxed": 0.0862733257393975,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll101_CaSb",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 101,
+      "formula": "CaSb",
+      "elements": [
+        "Ca",
+        "Sb"
+      ],
+      "n_sites": 2,
+      "chgnet_e_above_hull_relaxed": 0.005700027185057799,
+      "mace_e_above_hull_relaxed": 0.09520713015136639,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll103_CaSb3",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 103,
+      "formula": "CaSb3",
+      "elements": [
+        "Ca",
+        "Sb"
+      ],
+      "n_sites": 4,
+      "chgnet_e_above_hull_relaxed": 0.04841282607666031,
+      "mace_e_above_hull_relaxed": 0.20372512580505386,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll140_NpGeRu2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 140,
+      "formula": "NpGeRu2",
+      "elements": [
+        "Ge",
+        "Np",
+        "Ru"
+      ],
+      "n_sites": 8,
+      "chgnet_e_above_hull_relaxed": 0.03933800704752599,
+      "mace_e_above_hull_relaxed": 0.04595746047770177,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll142_Ge2Ru",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 142,
+      "formula": "Ge2Ru",
+      "elements": [
+        "Ge",
+        "Ru"
+      ],
+      "n_sites": 6,
+      "chgnet_e_above_hull_relaxed": 0.085273422360026,
+      "mace_e_above_hull_relaxed": 0.0817174887255856,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll173_TiRuRh2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 173,
+      "formula": "TiRuRh2",
+      "elements": [
+        "Rh",
+        "Ru",
+        "Ti"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.08328495415283044,
+      "mace_e_above_hull_relaxed": 0.20500431450439294,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll204_Ce(AsS2)2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 204,
+      "formula": "Ce(AsS2)2",
+      "elements": [
+        "As",
+        "Ce",
+        "S"
+      ],
+      "n_sites": 7,
+      "chgnet_e_above_hull_relaxed": 0.08893710299106061,
+      "mace_e_above_hull_relaxed": 0.43080536732560315,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll212_CeAgRu2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 212,
+      "formula": "CeAgRu2",
+      "elements": [
+        "Ag",
+        "Ce",
+        "Ru"
+      ],
+      "n_sites": 8,
+      "chgnet_e_above_hull_relaxed": 0.08375093425130142,
+      "mace_e_above_hull_relaxed": 0.0747749515852858,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll223_Gd(H2Ir)2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 223,
+      "formula": "Gd(H2Ir)2",
+      "elements": [
+        "Gd",
+        "H",
+        "Ir"
+      ],
+      "n_sites": 7,
+      "chgnet_e_above_hull_relaxed": 0.03189650866164584,
+      "mace_e_above_hull_relaxed": 0.22759102334496095,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll243_K2USb8",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 243,
+      "formula": "K2USb8",
+      "elements": [
+        "K",
+        "Sb",
+        "U"
+      ],
+      "n_sites": 11,
+      "chgnet_e_above_hull_relaxed": 0.058847418490768355,
+      "mace_e_above_hull_relaxed": 0.151218578824575,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll260_YTlPt2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 260,
+      "formula": "YTlPt2",
+      "elements": [
+        "Pt",
+        "Tl",
+        "Y"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.09180406202555336,
+      "mace_e_above_hull_relaxed": 0.0734539376664225,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll293_Sc2GeIr",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 293,
+      "formula": "Sc2GeIr",
+      "elements": [
+        "Ge",
+        "Ir",
+        "Sc"
+      ],
+      "n_sites": 4,
+      "chgnet_e_above_hull_relaxed": 0.07114641324706916,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll317_CeSn5",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 317,
+      "formula": "CeSn5",
+      "elements": [
+        "Ce",
+        "Sn"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.09128395706461578,
+      "mace_e_above_hull_relaxed": 0.04602162033365875,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll335_La(CdGa)2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 335,
+      "formula": "La(CdGa)2",
+      "elements": [
+        "Cd",
+        "Ga",
+        "La"
+      ],
+      "n_sites": 10,
+      "chgnet_e_above_hull_relaxed": 0.0017544874527244403,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll348_ThSn5",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 348,
+      "formula": "ThSn5",
+      "elements": [
+        "Sn",
+        "Th"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.09537934361653644,
+      "mace_e_above_hull_relaxed": 0.050732444711099944,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll369_GdZn3",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 369,
+      "formula": "GdZn3",
+      "elements": [
+        "Gd",
+        "Zn"
+      ],
+      "n_sites": 8,
+      "chgnet_e_above_hull_relaxed": 0.04760945426194407,
+      "mace_e_above_hull_relaxed": 0.05376446830003001,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll403_PrCuGe",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 403,
+      "formula": "PrCuGe",
+      "elements": [
+        "Cu",
+        "Ge",
+        "Pr"
+      ],
+      "n_sites": 12,
+      "chgnet_e_above_hull_relaxed": 0.09265509225748758,
+      "mace_e_above_hull_relaxed": 0.31376130360188803,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll409_Rb2P4PdSe2",
+      "source_run": "runs/eval-rlst-800/st_ood",
+      "rollout_index": 409,
+      "formula": "Rb2P4PdSe2",
+      "elements": [
+        "P",
+        "Pd",
+        "Rb",
+        "Se"
+      ],
+      "n_sites": 18,
+      "chgnet_e_above_hull_relaxed": 0.08380921187532486,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    }
+  ]
+}

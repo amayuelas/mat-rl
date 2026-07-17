@@ -1,0 +1,15 @@
+{
+  "tag": "val_stable_CaF2_11",
+  "formula": "CaF2",
+  "elements": [
+    "Ca",
+    "F"
+  ],
+  "n_sites": 3,
+  "label": "stable",
+  "mp_e_above_hull": 0.0,
+  "correction_risk": true,
+  "rare_earth": false,
+  "chgnet_e_above_hull_relaxed": NaN,
+  "mace_e_above_hull_relaxed": NaN
+}

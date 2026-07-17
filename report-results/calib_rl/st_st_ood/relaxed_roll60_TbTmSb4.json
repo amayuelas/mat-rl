@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll60_TbTmSb4",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 60,
+  "formula": "TbTmSb4",
+  "elements": [
+    "Sb",
+    "Tb",
+    "Tm"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.048084233102213325,
+  "mace_e_above_hull_relaxed": 0.31475000967285105,
+  "correction_risk": false
+}

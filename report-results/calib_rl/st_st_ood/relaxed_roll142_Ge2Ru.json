@@ -1,0 +1,14 @@
+{
+  "tag": "relaxed_roll142_Ge2Ru",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 142,
+  "formula": "Ge2Ru",
+  "elements": [
+    "Ge",
+    "Ru"
+  ],
+  "n_sites": 6,
+  "chgnet_e_above_hull_relaxed": 0.085273422360026,
+  "mace_e_above_hull_relaxed": 0.0817174887255856,
+  "correction_risk": false
+}

@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll48_Na(ZnBi)2",
+  "source_run": "runs/eval-rlmt-800/mt_uncond",
+  "rollout_index": 48,
+  "formula": "Na(ZnBi)2",
+  "elements": [
+    "Bi",
+    "Na",
+    "Zn"
+  ],
+  "n_sites": 10,
+  "chgnet_e_above_hull_relaxed": 0.038374229384464886,
+  "mace_e_above_hull_relaxed": null,
+  "correction_risk": false
+}

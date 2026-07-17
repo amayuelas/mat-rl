@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll64_Zr2TaTi(NiSn)4",
+  "source_run": "runs/eval-rlmt-800/mt_uncond",
+  "rollout_index": 64,
+  "formula": "Zr2TaTi(NiSn)4",
+  "elements": [
+    "Ni",
+    "Sn",
+    "Ta",
+    "Ti",
+    "Zr"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.059730328730468685,
+  "mace_e_above_hull_relaxed": null,
+  "correction_risk": true
+}

@@ -1,0 +1,15 @@
+{
+  "tag": "val_unstable_LiF_10",
+  "formula": "LiF",
+  "elements": [
+    "F",
+    "Li"
+  ],
+  "n_sites": 2,
+  "label": "unstable",
+  "mp_e_above_hull": 0.2875420599999998,
+  "correction_risk": true,
+  "rare_earth": false,
+  "chgnet_e_above_hull_relaxed": NaN,
+  "mace_e_above_hull_relaxed": NaN
+}

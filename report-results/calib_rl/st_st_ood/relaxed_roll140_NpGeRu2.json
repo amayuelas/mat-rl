@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll140_NpGeRu2",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 140,
+  "formula": "NpGeRu2",
+  "elements": [
+    "Ge",
+    "Np",
+    "Ru"
+  ],
+  "n_sites": 8,
+  "chgnet_e_above_hull_relaxed": 0.03933800704752599,
+  "mace_e_above_hull_relaxed": 0.04595746047770177,
+  "correction_risk": false
+}

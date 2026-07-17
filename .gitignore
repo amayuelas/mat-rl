@@ -227,3 +227,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# External reference PDFs (re-fetchable from arXiv, not our work)
+/papers/

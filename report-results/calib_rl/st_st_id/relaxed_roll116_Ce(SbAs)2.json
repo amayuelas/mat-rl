@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll116_Ce(SbAs)2",
+  "source_run": "runs/eval-rlst-800/st_id",
+  "rollout_index": 116,
+  "formula": "Ce(SbAs)2",
+  "elements": [
+    "As",
+    "Ce",
+    "Sb"
+  ],
+  "n_sites": 10,
+  "chgnet_e_above_hull_relaxed": 0.03704028240038859,
+  "mace_e_above_hull_relaxed": 0.28334498515917783,
+  "correction_risk": false
+}

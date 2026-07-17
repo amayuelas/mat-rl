@@ -1,0 +1,15 @@
+{
+  "tag": "val_stable_Fe2O3_13",
+  "formula": "Fe2O3",
+  "elements": [
+    "Fe",
+    "O"
+  ],
+  "n_sites": 10,
+  "label": "stable",
+  "mp_e_above_hull": 0.0,
+  "correction_risk": true,
+  "rare_earth": false,
+  "chgnet_e_above_hull_relaxed": NaN,
+  "mace_e_above_hull_relaxed": NaN
+}

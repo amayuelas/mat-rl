@@ -1,0 +1,15 @@
+{
+  "tag": "val_unstable_CaO_1",
+  "formula": "CaO",
+  "elements": [
+    "Ca",
+    "O"
+  ],
+  "n_sites": 4,
+  "label": "unstable",
+  "mp_e_above_hull": 0.20994023749999968,
+  "correction_risk": true,
+  "rare_earth": false,
+  "chgnet_e_above_hull_relaxed": NaN,
+  "mace_e_above_hull_relaxed": NaN
+}

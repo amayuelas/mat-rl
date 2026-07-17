@@ -1,0 +1,15 @@
+{
+  "tag": "val_unstable_Fe2O3_14",
+  "formula": "Fe2O3",
+  "elements": [
+    "Fe",
+    "O"
+  ],
+  "n_sites": 10,
+  "label": "unstable",
+  "mp_e_above_hull": 0.2364507489999994,
+  "correction_risk": true,
+  "rare_earth": false,
+  "chgnet_e_above_hull_relaxed": NaN,
+  "mace_e_above_hull_relaxed": NaN
+}

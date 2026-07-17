@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll168_Cs2PbBr4",
+  "source_run": "runs/eval-rlst-800/st_id",
+  "rollout_index": 168,
+  "formula": "Cs2PbBr4",
+  "elements": [
+    "Br",
+    "Cs",
+    "Pb"
+  ],
+  "n_sites": 14,
+  "chgnet_e_above_hull_relaxed": 0.031681270091617364,
+  "mace_e_above_hull_relaxed": 0.3940856846772758,
+  "correction_risk": true
+}

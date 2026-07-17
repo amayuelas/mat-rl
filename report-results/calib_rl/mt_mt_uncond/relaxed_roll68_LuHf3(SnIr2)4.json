@@ -1,0 +1,16 @@
+{
+  "tag": "relaxed_roll68_LuHf3(SnIr2)4",
+  "source_run": "runs/eval-rlmt-800/mt_uncond",
+  "rollout_index": 68,
+  "formula": "LuHf3(SnIr2)4",
+  "elements": [
+    "Hf",
+    "Ir",
+    "Lu",
+    "Sn"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.057369426548989466,
+  "mace_e_above_hull_relaxed": null,
+  "correction_risk": false
+}

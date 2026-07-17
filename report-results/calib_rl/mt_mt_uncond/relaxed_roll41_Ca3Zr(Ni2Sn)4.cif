@@ -1,0 +1,42 @@
+# generated using pymatgen
+data_Ca3Zr(Ni2Sn)4
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   6.48595949
+_cell_length_b   6.48595948
+_cell_length_c   6.48595957
+_cell_angle_alpha   89.99999714
+_cell_angle_beta   89.99999163
+_cell_angle_gamma   89.99999622
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Ca3Zr(Ni2Sn)4
+_chemical_formula_sum   'Ca3 Zr1 Ni8 Sn4'
+_cell_volume   272.84921015
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Zr  Zr0  1  -0.00000052  -0.00000007  -0.00000040  1
+  Ca  Ca1  1  0.50000012  0.49999985  0.00000006  1
+  Ca  Ca2  1  0.50000020  0.00000023  0.50000018  1
+  Ca  Ca3  1  0.00000018  0.49999996  0.50000001  1
+  Ni  Ni4  1  0.77016952  0.22983053  0.77016968  1
+  Ni  Ni5  1  0.77016980  0.22983062  0.22983035  1
+  Ni  Ni6  1  0.77016946  0.77016923  0.22983054  1
+  Ni  Ni7  1  0.22983029  0.77016983  0.22983034  1
+  Ni  Ni8  1  0.22982986  0.22983015  0.22982981  1
+  Ni  Ni9  1  0.77016913  0.77016948  0.77016936  1
+  Ni  Ni10  1  0.22983047  0.77016983  0.77016962  1
+  Ni  Ni11  1  0.22983055  0.22983018  0.77017004  1
+  Sn  Sn12  1  0.50000001  0.50000015  0.50000006  1
+  Sn  Sn13  1  0.00000031  -0.00000013  0.49999978  1
+  Sn  Sn14  1  0.00000071  0.50000054  0.00000008  1
+  Sn  Sn15  1  0.49999992  -0.00000038  0.00000051  1

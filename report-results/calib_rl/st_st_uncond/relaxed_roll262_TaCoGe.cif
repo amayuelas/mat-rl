@@ -1,0 +1,38 @@
+# generated using pymatgen
+data_TaCoGe
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   5.74667137
+_cell_length_b   5.74667115
+_cell_length_c   5.74667171
+_cell_angle_alpha   89.99999841
+_cell_angle_beta   90.00000031
+_cell_angle_gamma   90.00000024
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   TaCoGe
+_chemical_formula_sum   'Ta4 Co4 Ge4'
+_cell_volume   189.77941167
+_cell_formula_units_Z   4
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Ta  Ta0  1  -0.00000000  0.50000001  0.49999987  1
+  Ta  Ta1  1  -0.00000020  0.00000008  0.00000004  1
+  Ta  Ta2  1  0.50000007  0.00000019  0.50000019  1
+  Ta  Ta3  1  0.50000011  0.49999999  -0.00000004  1
+  Ge  Ge4  1  0.50000005  0.00000000  -0.00000004  1
+  Ge  Ge5  1  0.49999987  0.49999985  0.49999995  1
+  Ge  Ge6  1  -0.00000001  0.49999999  0.00000018  1
+  Ge  Ge7  1  0.00000001  0.00000001  0.49999992  1
+  Co  Co8  1  0.75000001  0.74999994  0.25000002  1
+  Co  Co9  1  0.25000003  0.24999995  0.25000005  1
+  Co  Co10  1  0.75000001  0.25000002  0.74999993  1
+  Co  Co11  1  0.25000006  0.74999996  0.74999992  1

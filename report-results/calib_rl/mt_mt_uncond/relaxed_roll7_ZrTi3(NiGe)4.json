@@ -1,0 +1,16 @@
+{
+  "tag": "relaxed_roll7_ZrTi3(NiGe)4",
+  "source_run": "runs/eval-rlmt-800/mt_uncond",
+  "rollout_index": 7,
+  "formula": "ZrTi3(NiGe)4",
+  "elements": [
+    "Ge",
+    "Ni",
+    "Ti",
+    "Zr"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.07129405035482339,
+  "mace_e_above_hull_relaxed": null,
+  "correction_risk": true
+}

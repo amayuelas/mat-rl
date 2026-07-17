@@ -1,0 +1,16 @@
+{
+  "tag": "relaxed_roll409_Rb2P4PdSe2",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 409,
+  "formula": "Rb2P4PdSe2",
+  "elements": [
+    "P",
+    "Pd",
+    "Rb",
+    "Se"
+  ],
+  "n_sites": 18,
+  "chgnet_e_above_hull_relaxed": 0.08380921187532486,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

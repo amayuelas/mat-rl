@@ -1,0 +1,14 @@
+{
+  "tag": "relaxed_roll317_CeSn5",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 317,
+  "formula": "CeSn5",
+  "elements": [
+    "Ce",
+    "Sn"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.09128395706461578,
+  "mace_e_above_hull_relaxed": 0.04602162033365875,
+  "correction_risk": false
+}

@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll403_PrCuGe",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 403,
+  "formula": "PrCuGe",
+  "elements": [
+    "Cu",
+    "Ge",
+    "Pr"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.09265509225748758,
+  "mace_e_above_hull_relaxed": 0.31376130360188803,
+  "correction_risk": false
+}

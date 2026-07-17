@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll96_ErPdRh2",
+  "source_run": "runs/eval-rlst-800/st_id",
+  "rollout_index": 96,
+  "formula": "ErPdRh2",
+  "elements": [
+    "Er",
+    "Pd",
+    "Rh"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.05014419304199169,
+  "mace_e_above_hull_relaxed": 0.04055499779052685,
+  "correction_risk": false
+}

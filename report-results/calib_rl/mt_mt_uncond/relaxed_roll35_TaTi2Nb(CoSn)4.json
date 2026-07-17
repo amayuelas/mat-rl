@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll35_TaTi2Nb(CoSn)4",
+  "source_run": "runs/eval-rlmt-800/mt_uncond",
+  "rollout_index": 35,
+  "formula": "TaTi2Nb(CoSn)4",
+  "elements": [
+    "Co",
+    "Nb",
+    "Sn",
+    "Ta",
+    "Ti"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.04376430997829761,
+  "mace_e_above_hull_relaxed": null,
+  "correction_risk": true
+}

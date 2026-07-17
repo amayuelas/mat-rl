@@ -1,0 +1,38 @@
+# generated using pymatgen
+data_ZrTi2Nb(FeSn)4
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   5.99860143
+_cell_length_b   5.99572253
+_cell_length_c   5.99572200
+_cell_angle_alpha   89.99999746
+_cell_angle_beta   90.00000066
+_cell_angle_gamma   89.99999814
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   ZrTi2Nb(FeSn)4
+_chemical_formula_sum   'Zr1 Ti2 Nb1 Fe4 Sn4'
+_cell_volume   215.64183602
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Zr  Zr0  1  -0.00000006  0.50000007  0.50000001  1
+  Nb  Nb1  1  0.00000011  -0.00000015  0.00000015  1
+  Ti  Ti2  1  0.50000006  -0.00000004  0.50000013  1
+  Ti  Ti3  1  0.49999987  0.49999993  0.00000005  1
+  Fe  Fe4  1  0.74220146  0.75667634  0.24332363  1
+  Fe  Fe5  1  0.25779849  0.24332366  0.24332362  1
+  Fe  Fe6  1  0.74220148  0.24332366  0.75667633  1
+  Fe  Fe7  1  0.25779846  0.75667642  0.75667639  1
+  Sn  Sn8  1  0.50000007  0.00000000  -0.00000006  1
+  Sn  Sn9  1  0.50000013  0.50000010  0.49999992  1
+  Sn  Sn10  1  0.00000003  0.50000014  -0.00000004  1
+  Sn  Sn11  1  -0.00000011  -0.00000013  0.49999988  1

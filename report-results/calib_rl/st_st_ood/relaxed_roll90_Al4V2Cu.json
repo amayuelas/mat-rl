@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll90_Al4V2Cu",
+  "source_run": "runs/eval-rlst-800/st_ood",
+  "rollout_index": 90,
+  "formula": "Al4V2Cu",
+  "elements": [
+    "Al",
+    "Cu",
+    "V"
+  ],
+  "n_sites": 14,
+  "chgnet_e_above_hull_relaxed": 0.013442580587333275,
+  "mace_e_above_hull_relaxed": 0.0862733257393975,
+  "correction_risk": true
+}

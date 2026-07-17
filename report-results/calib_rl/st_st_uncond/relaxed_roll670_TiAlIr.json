@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll670_TiAlIr",
+  "source_run": "runs/eval-rlst-800/st_uncond",
+  "rollout_index": 670,
+  "formula": "TiAlIr",
+  "elements": [
+    "Al",
+    "Ir",
+    "Ti"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.016602264495444885,
+  "mace_e_above_hull_relaxed": 0.09428793852702011,
+  "correction_risk": false
+}
