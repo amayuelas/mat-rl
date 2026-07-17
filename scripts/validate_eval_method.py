@@ -21,8 +21,11 @@ Stages:
 
 Usage:
   .venv/bin/python scripts/validate_eval_method.py build --out report-results/validation
-  # then, on that dir:
-  .venv/bin/python scripts/dft_calibrate.py selfconsistent report-results/validation --jobs 12 --cores 4
+  # then, on that dir — BOTH stages, in order (`selfconsistent` reuses the
+  # candidates' own vc-relax runs written by the `dft` stage; running it alone
+  # skips every material as "candidate DFT missing" — 2026-07-16 incident):
+  .venv/bin/python scripts/dft_calibrate.py dft report-results/validation --jobs 10 --cores 8
+  .venv/bin/python scripts/dft_calibrate.py selfconsistent report-results/validation --jobs 10 --cores 8
   .venv/bin/python scripts/validate_eval_method.py score report-results/validation
 """
 from __future__ import annotations
