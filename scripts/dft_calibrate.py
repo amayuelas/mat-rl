@@ -400,7 +400,17 @@ def stage_selfconsistent(args) -> None:
         s = Structure.from_file(cdir / f"{tag}.cif")
         pd = hull.phase_diagram(s)
         comps = []
-        for entry in pd.get_decomposition(s.composition):
+        try:
+            decomp = pd.get_decomposition(s.composition)
+        except ValueError as e:
+            # pymatgen edge case for on-hull compositions (seen: CaF2, Cu3Au:
+            # "No valid decomposition found") — fall back to the hull's own
+            # stable entries in this chemical system as the competitor set.
+            print(f"  {tag}: get_decomposition failed ({e}); using stable "
+                  f"entries of the chemsys as competitors", flush=True)
+            decomp = {e_: 1.0 for e_ in pd.stable_entries
+                      if hasattr(e_, "structure")}
+        for entry in decomp:
             f = entry.composition.reduced_formula
             comp_struct[f] = entry.structure
             comps.append(f)
