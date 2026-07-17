@@ -317,7 +317,12 @@ def _constraint_factor(state) -> float:
         except _json.JSONDecodeError:
             info = {}
     cs = constraint_satisfied(state.get("structure"), info) if isinstance(info, dict) else None
-    factor = 1.0 if (cs is None or cs["satisfied"]) else CONSTRAINT_VIOLATION_FACTOR
+    # Round 3: gate on the EXACT reading. Round 2 gated the literal one
+    # (prompted ⊆ generated) and the policy exploited it — kept the prompted
+    # elements, added extras, and did free-composition discovery on
+    # conditional prompts (constraint_exact collapsed to 0.26-0.30). The
+    # prompt template now says "composed only of" to match this contract.
+    factor = 1.0 if (cs is None or cs["exact"]) else CONSTRAINT_VIOLATION_FACTOR
     state["constraint_factor"] = factor
     return factor
 

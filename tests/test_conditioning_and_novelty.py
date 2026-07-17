@@ -244,3 +244,16 @@ def test_repetition_memory_wired_into_honest_reward():
     finally:
         stab._rep_memory = old_mem
         os.environ.pop("MATRL_COMPOSITION_NOVELTY", None)
+
+
+def test_constraint_gate_exact_round3():
+    """Round 3: the extra-elements exploit (prompted ⊆ generated but != ) is gated."""
+    from matrl.rubrics.stability import _constraint_factor
+
+    s = _rocksalt(["Na", "Cl"], 5.64)
+    # exploit case: prompt asked for Na only; structure adds Cl -> literal pass, exact fail
+    st = {"structure": s, "info": {"target_type": "element_set", "elements": ["Na"]}}
+    assert _constraint_factor(st) == 0.0
+    # exact match still passes
+    st = {"structure": s, "info": {"target_type": "element_set", "elements": ["Cl", "Na"]}}
+    assert _constraint_factor(st) == 1.0

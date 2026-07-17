@@ -78,9 +78,12 @@ Cl 4b 0.5000 0.5000 0.5000
 </structure>
 """
 
+# "composed only of": round-3 wording. The earlier "containing the elements"
+# permitted (and RL round 2 exploited) adding extra elements — the constraint
+# gate now enforces the exact element set, and the prompt states that contract.
 ELEMENT_SET_TEMPLATE = (
     "Propose a thermodynamically stable inorganic crystal structure "
-    "containing the elements: {elements}. Maximum 20 atoms per primitive cell."
+    "composed only of the elements: {elements}. Maximum 20 atoms per primitive cell."
 )
 FORMULA_TEMPLATE = (
     "Propose a thermodynamically stable inorganic crystal structure with "
@@ -268,6 +271,9 @@ def _mp20_cache_path(
 ) -> Path:
     cache_dir = Path(os.environ.get("MATRL_CACHE_DIR", str(DEFAULT_CACHE_DIR)))
     key = f"{ds_id.replace('/', '_')}__{split}__seed{seed}__ff{int(formula_frac * 100)}"
+    # Prompt-template version: bump when template TEXT changes so cached rows
+    # can't silently serve stale wording (v2 = "composed only of", round 3).
+    key = f"{key}__tv2"
     # Suffix only when nonzero so pre-existing caches stay valid.
     if unconditional_frac > 0:
         key = f"{key}__uf{int(unconditional_frac * 100)}"
