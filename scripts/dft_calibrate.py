@@ -465,7 +465,14 @@ def stage_selfconsistent(args) -> None:
                 ref_entries.append(ComputedStructureEntry(el_struct[el], e * len(el_struct[el])))
         pd_qe = PhaseDiagram(ref_entries)
         cand_entry = ComputedStructureEntry(s, e_cand * len(s))
-        e_hull_sc = float(pd_qe.get_e_above_hull(cand_entry, allow_negative=False))
+        try:
+            e_hull_sc = float(pd_qe.get_e_above_hull(cand_entry, allow_negative=False))
+        except ValueError:
+            # Candidate numerically below its own QE hull (it IS the ground
+            # state, e.g. known-stable validation materials at ~-1e-8):
+            # allow_negative raises here; compute signed and clamp to 0.
+            e_hull_sc = max(0.0, float(
+                pd_qe.get_e_above_hull(cand_entry, allow_negative=True)))
         m = manifest[tag]
         rec = {"tag": tag, "formula": m["formula"], "competitors": comps,
                "chgnet_e_hull": m["chgnet_e_above_hull_relaxed"],
