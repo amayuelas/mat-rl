@@ -364,8 +364,11 @@ def stage_dft(args) -> None:
             "correction_risk": c["correction_risk"],
         }
         results.append(rec)
-        print(f"  {tag:32} CHGNet {rec['chgnet_e_hull']:.3f}  "
-              f"MACE {rec['mace_e_hull']:.3f}  DFT {e_hull_dft:.3f}"
+
+        def _f(v):  # tolerate None (MACE column absent when extracted w/o --mace)
+            return f"{v:.3f}" if isinstance(v, (int, float)) and v == v else "  n/a"
+        print(f"  {tag:32} CHGNet {_f(rec['chgnet_e_hull'])}  "
+              f"MACE {_f(rec['mace_e_hull'])}  DFT {_f(e_hull_dft)}"
               f"{'  (corr-risk)' if c['correction_risk'] else ''}")
 
     runs.mkdir(parents=True, exist_ok=True)
@@ -479,7 +482,9 @@ def stage_selfconsistent(args) -> None:
                "dft_e_hull_anchored": None, "dft_e_hull_selfconsistent": e_hull_sc}
         out.append(rec)
         verdict = "near-hull" if e_hull_sc <= 0.1 else "ABOVE"
-        print(f"  {m['formula']:10} CHGNet {m['chgnet_e_above_hull_relaxed']:.3f}  "
+        _cg = m["chgnet_e_above_hull_relaxed"]
+        _cgs = f"{_cg:.3f}" if isinstance(_cg, (int, float)) and _cg == _cg else "n/a"
+        print(f"  {m['formula']:10} CHGNet {_cgs}  "
               f"DFT-selfconsistent {e_hull_sc:.3f}  [{verdict}]  vs {comps}")
     # merge anchored values from the cheap run for the comparison table
     try:
