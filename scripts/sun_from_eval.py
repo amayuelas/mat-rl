@@ -161,24 +161,53 @@ async def score_all(structs, chgnet, per_struct_timeout=120):
     return out
 
 
-def relax_and_score_all(structs, hull, relaxer):
+def relax_and_score_all(structs, hull, relaxer, per_struct_timeout=90):
     """PLaID++-style protocol: MLIP-relax each structure, score the relaxed
-    geometry/energy against the hull. Returns (relaxed_structs, e_hulls)."""
+    geometry/energy against the hull. Returns (relaxed_structs, e_hulls).
+
+    Guards (added 2026-07-17 after MT extracts ran past a 2.5h cap): skip
+    pathological cells before relaxing, and wall-clock-cap each 200-step
+    relax so a few spinning cells can't hold the whole batch hostage. Same
+    pattern as the raw CHGNet scorer and the RL reward path."""
+    import signal
+
+    def _alarm(signum, frame):
+        raise _Timeout()
+
+    signal.signal(signal.SIGALRM, _alarm)
     relaxed, e_hulls = [], []
+    n_timeout = n_path = 0
     for s in structs:
         if s is None:
             relaxed.append(None)
             e_hulls.append(None)
             continue
+        from matrl.evaluators.guards import pathological_cell
+
+        if pathological_cell(s):
+            n_path += 1
+            relaxed.append(None)
+            e_hulls.append(None)
+            continue
+        signal.alarm(per_struct_timeout)
         try:
             res = relaxer.relax(s, fmax=0.1, steps=200, verbose=False)
             s1 = res["final_structure"]
             e_tot = float(res["trajectory"].energies[-1])
             relaxed.append(s1)
             e_hulls.append(float(hull.e_above_hull(s1, e_tot)))
+        except _Timeout:
+            n_timeout += 1
+            relaxed.append(None)
+            e_hulls.append(None)
         except Exception:
             relaxed.append(s)
             e_hulls.append(None)
+        finally:
+            signal.alarm(0)
+    if n_timeout or n_path:
+        print(f"[relax] {n_path} pathological, {n_timeout} timed out "
+              f"(>{per_struct_timeout}s) -> scored as non-discovery", file=sys.stderr)
     return relaxed, e_hulls
 
 
