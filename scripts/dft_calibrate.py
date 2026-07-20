@@ -249,9 +249,18 @@ def read_qe_energy(workdir: Path) -> float | None:
     text = out.read_text()
     if "JOB DONE" not in text:
         return None
-    e_ry = float(re.findall(r"!\s+total energy\s+=\s+(-?[\d.]+)\s+Ry", text)[-1])
-    nat = int(re.search(r"number of atoms/cell\s+=\s+(\d+)", text).group(1))
-    return e_ry * 13.605693 / nat
+    # Never raise: a completed-but-malformed pw.out (missing final energy line,
+    # truncated) returns None like a missing/incomplete run. Callers already
+    # treat None as "this ref/candidate failed -> skip". Raising here crashed
+    # the whole batch in the prep phase (before per-candidate isolation).
+    try:
+        energies = re.findall(r"!\s+total energy\s+=\s+(-?[\d.]+)\s+Ry", text)
+        nat_m = re.search(r"number of atoms/cell\s+=\s+(\d+)", text)
+        if not energies or nat_m is None:
+            return None
+        return float(energies[-1]) * 13.605693 / int(nat_m.group(1))
+    except Exception:
+        return None
 
 
 # --------------------------------------------------------------------------- #
@@ -418,7 +427,9 @@ def stage_selfconsistent(args) -> None:
 
     # For each candidate: its structure, decomposition competitor structures, elements.
     comp_struct, el_struct, info = {}, {}, {}
+    good_tags = []
     for tag in tags:
+      try:  # per-tag prep isolation: a bad candidate drops out, never crashes setup
         s = Structure.from_file(cdir / f"{tag}.cif")
         pd = hull.phase_diagram(s)
         comps = []
@@ -443,6 +454,10 @@ def stage_selfconsistent(args) -> None:
                 if ref is not None:
                     el_struct[el] = ref.structure
         info[tag] = (s, comps, els)
+        good_tags.append(tag)
+      except Exception as e:
+        print(f"  {tag}: prep SKIPPED ({type(e).__name__}: {e})", flush=True)
+    tags = good_tags
 
     # DFT the competitor phases (candidates + elements already computed & cached).
     tasks = [(f"comp_{f}", st, runs / "competitors" / f) for f, st in comp_struct.items()]
