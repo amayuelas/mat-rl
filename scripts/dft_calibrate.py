@@ -354,7 +354,17 @@ def stage_dft(args) -> None:
         anchored = e_form_qe * n + sum(comp[el] * mu_mp[str(el)] for el in comp.elements)
         pd = hull.phase_diagram(s)
         entry = ComputedStructureEntry(s, anchored)
-        e_hull_dft = float(pd.get_e_above_hull(entry, allow_negative=False))
+        try:
+            e_hull_dft = float(pd.get_e_above_hull(entry, allow_negative=False))
+        except ValueError:
+            # on-hull / ground-state composition (pymatgen "No valid
+            # decomposition") — clamp the signed value to 0, same as the
+            # selfconsistent stage.
+            try:
+                e_hull_dft = max(0.0, float(pd.get_e_above_hull(entry, allow_negative=True)))
+            except ValueError:
+                print(f"  {tag}: hull placement failed — skipping anchored value", flush=True)
+                e_hull_dft = None
         rec = {
             "tag": tag, "formula": c["formula"],
             "chgnet_e_hull": c["chgnet_e_above_hull_relaxed"],
