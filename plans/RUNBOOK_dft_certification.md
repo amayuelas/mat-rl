@@ -72,11 +72,26 @@ python scripts/dft_calibrate.py selfconsistent report-results/calib_rl/certify50
 Then compute precision = fraction with DFT e_hull <= 0.1, broken out by
 stratum. ~8-14h wall clock; runs alongside anything GPU-bound (it's CPU-only).
 
-## Known-good numbers / gotchas
+## Resilience design (the systemic fix — why launches no longer crash)
+
+Both `stage_dft` and `stage_selfconsistent` wrap EACH candidate in
+try/except: a failure prints `SKIPPED (<error>)`, increments a skip counter,
+and the batch runs to completion. This is the backstop that makes the
+pipeline safe to launch unattended — no single pathological structure, hull
+quirk, or formatting edge case can kill a multi-hour run. Individual guards
+below stay as first-line handling; the isolation is what guarantees a result.
+Check the tail of `_dft.log` / `_sc.log` for `(N/M candidates skipped)`.
+
+## Known-good numbers / gotchas (all now caught by the isolation backstop too)
 
 - pymatgen `get_decomposition` raises "No valid decomposition found" on
-  on-hull compositions (CaF2, Cu3Au) — patched: fall back to chemsys stable
-  entries. `get_e_above_hull(allow_negative=False)` raises on ground-state
-  candidates (~-1e-8) — patched: clamp to 0. Both fixed in dft_calibrate.py.
+  on-hull compositions (CaF2, Cu3Au, HfCoBi) — patched in BOTH stages: fall
+  back to chemsys stable entries / clamp. `get_e_above_hull(allow_negative
+  =False)` raises on ground-state candidates (~-1e-8) — clamp to 0.
+- Summary prints tolerate None (MACE column absent when extracted w/o --mace).
+- `relax_and_score_all` (extract): pathological-cell guard + 90s/structure
+  cap — MT extracts otherwise run past their timeout on a few spinning cells.
 - Per-structure prototype match (`fit_anonymous`) can take hours on
   novelty-dense output — 20s cap in metrics/sun.py (timeout = not-new-proto).
+- Large/magnetic QE cells (60-74 atom Ba-Ti-O, Fe2O3) are the slow tail;
+  `run_qe` has a 4h per-job timeout.
