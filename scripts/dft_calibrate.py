@@ -334,14 +334,18 @@ def stage_dft(args) -> None:
     # Anchoring + hull scoring (cheap Python, post-DFT).
     print(f"\n=== anchoring {len(cands)} candidates onto the MP hull ===")
     results = []
+    n_skipped = 0
     for c in cands:
-        tag = c["tag"]
+      tag = c["tag"]
+      try:  # per-candidate isolation: one bad item must never kill the batch
         r = qe_out.get(tag)
         if not r or not r.get("ok"):
             print(f"  skip {tag}: DFT failed")
+            n_skipped += 1
             continue
         if not set(c["elements"]) <= set(e_elem):
             print(f"  skip {tag}: missing elemental ref(s)")
+            n_skipped += 1
             continue
         s = cand_struct[tag]
         comp = s.composition
@@ -380,6 +384,11 @@ def stage_dft(args) -> None:
         print(f"  {tag:32} CHGNet {_f(rec['chgnet_e_hull'])}  "
               f"MACE {_f(rec['mace_e_hull'])}  DFT {_f(e_hull_dft)}"
               f"{'  (corr-risk)' if c['correction_risk'] else ''}")
+      except Exception as e:
+        print(f"  {tag}: SKIPPED ({type(e).__name__}: {e})", flush=True)
+        n_skipped += 1
+    if n_skipped:
+        print(f"  ({n_skipped}/{len(cands)} candidates skipped)")
 
     runs.mkdir(parents=True, exist_ok=True)
     (runs / "calibration_summary.json").write_text(json.dumps(results, indent=2, default=str))
@@ -456,11 +465,14 @@ def stage_selfconsistent(args) -> None:
     # Build a pure-QE PhaseDiagram per candidate and read e_above_hull.
     print("\n=== self-consistent e_above_hull (pure QE, no anchoring) ===")
     out = []
+    n_skipped = 0
     for tag in tags:
+      try:  # per-candidate isolation: one bad item must never kill the batch
         s, comps, els = info[tag]
         e_cand = read_qe_energy(runs / "candidates" / tag)
         if e_cand is None:
             print(f"  {tag}: candidate DFT missing/failed -- skip")
+            n_skipped += 1
             continue
         ref_entries, ok = [], True
         for f in comps:
@@ -496,6 +508,11 @@ def stage_selfconsistent(args) -> None:
         _cgs = f"{_cg:.3f}" if isinstance(_cg, (int, float)) and _cg == _cg else "n/a"
         print(f"  {m['formula']:10} CHGNet {_cgs}  "
               f"DFT-selfconsistent {e_hull_sc:.3f}  [{verdict}]  vs {comps}")
+      except Exception as e:
+        print(f"  {tag}: SKIPPED ({type(e).__name__}: {e})", flush=True)
+        n_skipped += 1
+    if n_skipped:
+        print(f"  ({n_skipped}/{len(tags)} candidates skipped)")
     # merge anchored values from the cheap run for the comparison table
     try:
         cheap = {r["tag"]: r["dft_e_hull"] for r in
