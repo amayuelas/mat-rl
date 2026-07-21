@@ -81,6 +81,11 @@ PSEUDO_DIR = Path("/share/edc/home/aamayuelasfernandez/pseudos/sssp")
 QE = Path("/share/edc/home/aamayuelasfernandez/qe-env/bin")
 SSSP = json.load(open("/share/edc/home/aamayuelasfernandez/pseudos/sssp.json"))
 MAGNETIC = {"Ni": 0.5, "Ce": 0.5, "Fe": 0.5, "Co": 0.5, "Mn": 0.5, "Cr": 0.5}
+# f-electron lanthanides/actinides + more 3d/5f metals: treat as spin-polarized
+# for convergence (they dominate the RL model's output and fail non-magnetic).
+MAGNETIC = {**MAGNETIC, **{e: 0.3 for e in
+    ["Pr", "Nd", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er", "Tm", "Yb",
+     "U", "Pa", "Np", "V", "Ti", "Sc", "Ru", "Rh", "Os", "Ir"]}}
 # Species whose MP hull energies carry MP2020 corrections that raw PBE lacks,
 # so formation-energy anchoring is noisier for compounds containing them.
 CORRECTION_SPECIES = {"O", "F", "Cl", "Br", "I", "S", "N", "H",
@@ -194,7 +199,8 @@ def kgrid(s: Structure) -> tuple[int, int, int]:
     return tuple(grid)
 
 
-def write_pw_input(name: str, s: Structure, workdir: Path, calc: str = "vc-relax") -> Path:
+def write_pw_input(name: str, s: Structure, workdir: Path, calc: str = "vc-relax",
+                   robust: bool = False) -> Path:
     from pymatgen.io.pwscf import PWInput
     els = sorted({str(e) for e in s.composition.elements})
     ecutwfc = max(SSSP[e]["cutoff_wfc"] for e in els)
@@ -203,14 +209,22 @@ def write_pw_input(name: str, s: Structure, workdir: Path, calc: str = "vc-relax
     control = {"calculation": calc, "prefix": name, "outdir": "./tmp",
                "pseudo_dir": str(PSEUDO_DIR), "forc_conv_thr": 1e-3,
                "etot_conv_thr": 1e-5, "disk_io": "none"}
+    # robust: broader smearing + conservative local-TF mixing + more steps for
+    # hard magnetic/f-electron cells that oscillate under the default settings.
+    degauss = 0.02 if robust else 0.01
     system = {"ecutwfc": ecutwfc, "ecutrho": ecutrho, "occupations": "smearing",
-              "smearing": "marzari-vanderbilt", "degauss": 0.01}
+              "smearing": "marzari-vanderbilt", "degauss": degauss}
     mag_els = [e for e in els if e in MAGNETIC]
     if mag_els:
         system["nspin"] = 2
         for e in mag_els:
             system[f"starting_magnetization({els.index(e) + 1})"] = MAGNETIC[e]
-    electrons = {"conv_thr": 1e-8, "mixing_beta": 0.3, "electron_maxstep": 200}
+    if robust:
+        electrons = {"conv_thr": 1e-7, "mixing_beta": 0.2,
+                     "mixing_mode": "local-TF", "electron_maxstep": 400,
+                     "diagonalization": "david", "diago_david_ndim": 4}
+    else:
+        electrons = {"conv_thr": 1e-8, "mixing_beta": 0.3, "electron_maxstep": 200}
     pw = PWInput(s, pseudo=pseudo, control=control, system=system,
                  electrons=electrons, ions={}, cell={}, kpoints_grid=kgrid(s))
     workdir.mkdir(parents=True, exist_ok=True)
@@ -218,21 +232,37 @@ def write_pw_input(name: str, s: Structure, workdir: Path, calc: str = "vc-relax
     return workdir / "pw.in"
 
 
+def _converged(out: Path) -> bool:
+    return out.exists() and "JOB DONE" in out.read_text()[-2000:]
+
+
 def run_qe(name: str, s: Structure, workdir: Path, nproc: int,
            calc: str = "vc-relax") -> dict:
     out = workdir / "pw.out"
-    if out.exists() and "JOB DONE" in out.read_text()[-2000:]:
-        print(f"  skip {name} (already done)")
-    else:
-        write_pw_input(name, s, workdir, calc=calc)
-        print(f"  running {name} ({len(s)} sites, k {kgrid(s)})...", flush=True)
-        # --bind-to none so concurrent mpiruns don't fight over the same cores;
-        # OMP_NUM_THREADS=1 keeps each rank single-threaded (pure MPI).
-        env = {**os.environ, "OMP_NUM_THREADS": "1"}
+    env = {**os.environ, "OMP_NUM_THREADS": "1"}
+
+    def _run(robust: bool):
+        write_pw_input(name, s, workdir, calc=calc, robust=robust)
+        tag = " [robust]" if robust else ""
+        print(f"  running {name}{tag} ({len(s)} sites, k {kgrid(s)})...", flush=True)
         with open(out, "w") as f:
             subprocess.run([str(QE / "mpirun"), "--bind-to", "none", "-np", str(nproc),
                             str(QE / "pw.x"), "-in", "pw.in"], cwd=workdir, stdout=f,
                            stderr=subprocess.STDOUT, timeout=4 * 3600, env=env)
+
+    if _converged(out):
+        print(f"  skip {name} (already done)")
+    elif out.exists():
+        # a prior pw.out that never reached JOB DONE = already failed default
+        # settings — skip straight to robust (don't re-burn time on default).
+        print(f"  {name}: prior run failed — going straight to robust", flush=True)
+        _run(robust=True)
+    else:
+        _run(robust=False)
+        if not _converged(out):
+            # auto-retry hard magnetic/f-electron cells with robust settings
+            print(f"  {name}: default convergence failed — retrying robust", flush=True)
+            _run(robust=True)
     text = out.read_text()
     if "JOB DONE" not in text:
         return {"ok": False, "tail": text[-400:]}
