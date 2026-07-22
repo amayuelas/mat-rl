@@ -230,3 +230,15 @@ __marimo__/
 
 # External reference PDFs (re-fetchable from arXiv, not our work)
 /papers/
+
+# Claude Code personal project settings
+.claude/settings.local.json
+
+# MLIP benchmark artifacts: keep local, don't push (raw timing/energy JSONs)
+report-results/mlip_bench/
+
+# Local per-backend MLIP server venvs (setup_local_mlip_env.sh)
+.mlip-envs/
+
+# macOS
+.DS_Store

@@ -6,7 +6,7 @@ May 26 spec: [`plans/MatRL_Project_Definition_May26.md`](plans/MatRL_Project_Def
 
 ## Requirements
 
-- **Python 3.10–3.13** (verifiers constraint).
+- **Python 3.11–3.13** (verifiers constraint).
 - **CUDA** recommended for CHGNet and MACE (CPU may work but is slow).
 
 ## Install
