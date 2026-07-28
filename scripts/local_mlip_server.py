@@ -1,0 +1,110 @@
+"""Local (no-Modal) MLIP scoring/relaxation server: FastAPI + uvicorn.
+
+Serves the same backends and the exact same request/response contract as the
+Modal service (scripts/modal_mlip_server.py), but as a plain long-running
+process on a host you control — e.g. a cluster node with a reserved GPU.
+All backend logic comes from scripts/mlip_service_core.py.
+
+Endpoints:
+  POST /score  {"cifs": [...]}
+      -> {"backend", "energies_ev": [float|null,...], "errors": {"<i>": msg},
+          "wall_s": float}
+  POST /relax  {"cifs": [...], "steps": 500, "fmax": 0.02}
+      -> {"backend", "energies_ev", "relaxed_cifs", "errors",
+          "batched": bool, "wall_s": float}
+  GET  /health -> {"backend": ..., "ready": true}
+
+The model loads ONCE at startup and stays in GPU memory; requests are
+served from the warm process (mirror of Modal's @modal.enter semantics).
+
+Cluster (no Modal) deployment
+-----------------------------
+1. One-time per backend, build an isolated venv mirroring the Modal image
+   pins (venvs should live on /share, not /local — see the script):
+
+       bash scripts/setup_local_mlip_env.sh orb-mpa
+
+2. Launch on the reserved GPU (either pinning style works):
+
+       export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
+       CUDA_VISIBLE_DEVICES=7 .mlip-envs/orb-mpa/bin/python \
+           scripts/local_mlip_server.py --backend orb-mpa --port 8300
+       # or: --device cuda:7 without CUDA_VISIBLE_DEVICES
+
+3. Point matrl at it in the prime-rl launch env (matrl's RemoteMLIP
+   already switches on MATRL_MLIP_SCORE_URL — no code change needed):
+
+       export MATRL_MLIP_SCORE_URL=http://127.0.0.1:8300/score
+       export MATRL_MLIP_RELAX_URL=http://127.0.0.1:8300/relax
+
+   MP_API_KEY (for the hull cache) comes from the matrl .env as usual;
+   gated backends (eqv2/esen, eqv3 ckpt repo) additionally need HF_TOKEN
+   exported in the server's environment.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+# Import the core from this file's directory regardless of cwd.
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from mlip_service_core import BACKENDS  # noqa: E402
+
+
+def build_app(backend_name: str, device: str):
+    from fastapi import FastAPI
+
+    impl = BACKENDS[backend_name]()
+    print(f"[local_mlip_server] loading backend={backend_name} device={device} ...")
+    impl.load(device=device)
+    print(f"[local_mlip_server] backend={backend_name} ready")
+
+    app = FastAPI(title=f"matrl-mlip-local-{backend_name}")
+
+    @app.get("/health")
+    def health() -> dict:
+        return {"backend": impl.backend, "ready": True}
+
+    @app.post("/score")
+    def score(payload: dict) -> dict:
+        return impl.serve_score(payload)
+
+    @app.post("/relax")
+    def relax(payload: dict) -> dict:
+        return impl.serve_relax(payload)
+
+    return app
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--backend", required=True, choices=sorted(BACKENDS),
+        help="MLIP backend to serve (one warm model per process)",
+    )
+    parser.add_argument("--port", type=int, default=8300)
+    parser.add_argument(
+        "--host", default="127.0.0.1",
+        help="bind address (default loopback; use 0.0.0.0 to expose)",
+    )
+    parser.add_argument(
+        "--device", default="cuda",
+        help='torch device, e.g. "cuda", "cuda:7", "cpu". On a shared host '
+             "CUDA_VISIBLE_DEVICES=7 with --device cuda is the most robust "
+             "way to pin the reserved GPU.",
+    )
+    args = parser.parse_args()
+
+    import uvicorn
+
+    app = build_app(args.backend, args.device)
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+
+
+if __name__ == "__main__":
+    main()

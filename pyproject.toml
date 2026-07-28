@@ -7,7 +7,7 @@ name = "matrl"
 version = "0.1.0"
 description = "MatRL: verifiers environments for LLM crystal structure RL"
 readme = "README.md"
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     # Prime Intellect verifiers (PyPI name may resolve to unrelated stubs on some indexes)
     "verifiers @ git+https://github.com/PrimeIntellect-ai/verifiers.git",

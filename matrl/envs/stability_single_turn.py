@@ -17,6 +17,7 @@ from matrl.data.targets import (
 )
 from matrl.evaluators.chgnet_wrapper import build_chgnet
 from matrl.evaluators.mace_wrapper import build_mace
+from matrl.evaluators.remote_mlip import build_remote_mlip
 from matrl.evaluators.reference_db import build_ref_db
 from matrl.rubrics.builder import build_phase1_rubric
 
@@ -42,7 +43,11 @@ def load_environment(
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
 
-    chgnet = build_chgnet()
+    # Remote MLIP service (Modal) replaces local CHGNet when configured.
+    if os.environ.get("MATRL_MLIP_SCORE_URL", "").strip():
+        chgnet = build_remote_mlip()
+    else:
+        chgnet = build_chgnet()
     mace = build_mace()
     ref_db = build_ref_db()
 
