@@ -265,19 +265,54 @@ def mace_relax_and_score_all(structs, hull, calc, per_struct_timeout=60):
     return relaxed, e_hulls
 
 
+async def remote_relax_and_score_all(structs, evaluator, steps=200):
+    """Held-out judge via a remote MLIP service (orb-mpa / eqv3 / esen). Relaxes
+    + scores each structure through RemoteMLIPEvaluator (which micro-batches and
+    does hull math against the same MPConvexHullCache). Concurrent via gather so
+    the server batches the requests. A model the reward never saw -> valid
+    anti-hacking judge, same role as the MACE relax judge."""
+    import asyncio as _asyncio
+
+    async def _one(s):
+        if s is None:
+            return None, None
+        r = await evaluator.relax_score(s, steps=steps, fmax=0.02)
+        rs = r.get("relaxed_structure", s)
+        eh = r.get("e_above_hull")
+        if eh is None or eh != eh:  # NaN / invalid -> non-discovery
+            return (rs if rs is not None else s), None
+        return rs, float(eh)
+
+    results = await _asyncio.gather(*(_one(s) for s in structs))
+    relaxed = [r[0] for r in results]
+    e_hulls = [r[1] for r in results]
+    n_fail = sum(1 for e in e_hulls if e is None) - sum(1 for s in structs if s is None)
+    if n_fail > 0:
+        print(f"[remote judge] {n_fail} structures scored invalid/failed "
+              f"-> non-discovery", file=sys.stderr)
+    return relaxed, e_hulls
+
+
 async def main():
     relax = "--relax" in sys.argv
     mace_judge = "--mace" in sys.argv  # held-out MACE relax judge (with --relax)
+    remote_judge = "--remote" in sys.argv  # held-out remote-MLIP relax judge
     submit_fallback = "--submit-fallback" in sys.argv  # opt-in diagnostic only
     specs = [a for a in sys.argv[1:] if not a.startswith("--")]
     chgnet = build_chgnet()
     ref_db = build_ref_db()
     relaxer = None
     mace_calc = None
+    remote_eval = None
     if relax:
         from matrl.evaluators.mp_convex_hull import global_hull_cache
         hull = global_hull_cache()
-        if mace_judge:
+        if remote_judge:
+            # URLs from MATRL_MLIP_SCORE_URL / MATRL_MLIP_RELAX_URL — point at
+            # whichever judge backend's server is up (orb-mpa / eqv3 / esen).
+            from matrl.evaluators.remote_mlip import build_remote_mlip
+            remote_eval = build_remote_mlip()
+        elif mace_judge:
             from matrl.evaluators.mace_wrapper import build_mace
             mace_calc = build_mace()._calc
         else:
@@ -318,7 +353,9 @@ async def main():
                 return True
             return False
         structs = [None if _pathological(s) else s for s in structs]
-        if relax and mace_judge:
+        if relax and remote_judge:
+            structs, e_hulls = await remote_relax_and_score_all(structs, remote_eval)
+        elif relax and mace_judge:
             structs, e_hulls = mace_relax_and_score_all(structs, hull, mace_calc)
         elif relax:
             structs, e_hulls = relax_and_score_all(structs, hull, relaxer)
