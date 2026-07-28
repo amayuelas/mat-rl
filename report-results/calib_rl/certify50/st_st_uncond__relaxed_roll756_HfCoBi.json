@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll756_HfCoBi",
+  "source_run": "runs/eval-rlst-800/st_uncond",
+  "rollout_index": 756,
+  "formula": "HfCoBi",
+  "elements": [
+    "Bi",
+    "Co",
+    "Hf"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.09082108709635328,
+  "mace_e_above_hull_relaxed": 0.0850558079622381,
+  "correction_risk": true
+}

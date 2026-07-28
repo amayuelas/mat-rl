@@ -1,0 +1,33 @@
+# generated using pymatgen
+data_Ge(TeAs2)2
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   3.98191874
+_cell_length_b   3.92308697
+_cell_length_c   12.94833889
+_cell_angle_alpha   90.04062821
+_cell_angle_beta   89.65956655
+_cell_angle_gamma   89.81534043
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Ge(TeAs2)2
+_chemical_formula_sum   'Ge1 Te2 As4'
+_cell_volume   202.26668160
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Ge  Ge0  1  -0.00688063  0.00569457  0.00036436  1
+  As  As1  1  0.04524770  0.49992579  0.59642604  1
+  As  As2  1  0.45081132  -0.00171038  0.59653482  1
+  As  As3  1  -0.04606479  0.49875050  0.40345037  1
+  As  As4  1  0.55188090  -0.00105094  0.40342179  1
+  Te  Te5  1  0.51033485  0.49885394  0.89208924  1
+  Te  Te6  1  0.49467065  0.49953650  0.10771341  1

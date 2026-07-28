@@ -1,0 +1,16 @@
+{
+  "tag": "relaxed_roll96_ErTi3(PdRh2)4",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 96,
+  "formula": "ErTi3(PdRh2)4",
+  "elements": [
+    "Er",
+    "Pd",
+    "Rh",
+    "Ti"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.05643557541381927,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

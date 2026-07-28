@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll95_Ce3(SiPt)2",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 95,
+  "formula": "Ce3(SiPt)2",
+  "elements": [
+    "Ce",
+    "Pt",
+    "Si"
+  ],
+  "n_sites": 7,
+  "chgnet_e_above_hull_relaxed": 0.01993748366266601,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

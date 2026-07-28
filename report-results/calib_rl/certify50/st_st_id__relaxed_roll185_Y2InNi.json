@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll185_Y2InNi",
+  "source_run": "runs/eval-rlst-800/st_id",
+  "rollout_index": 185,
+  "formula": "Y2InNi",
+  "elements": [
+    "In",
+    "Ni",
+    "Y"
+  ],
+  "n_sites": 4,
+  "chgnet_e_above_hull_relaxed": 0.009801853709404895,
+  "mace_e_above_hull_relaxed": 0.02796219687957091,
+  "correction_risk": true
+}

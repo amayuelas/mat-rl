@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll12_Sr(AgTe)2",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 12,
+  "formula": "Sr(AgTe)2",
+  "elements": [
+    "Ag",
+    "Sr",
+    "Te"
+  ],
+  "n_sites": 5,
+  "chgnet_e_above_hull_relaxed": 0.026479784573242515,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

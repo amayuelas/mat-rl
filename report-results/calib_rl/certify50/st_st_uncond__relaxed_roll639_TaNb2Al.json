@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll639_TaNb2Al",
+  "source_run": "runs/eval-rlst-800/st_uncond",
+  "rollout_index": 639,
+  "formula": "TaNb2Al",
+  "elements": [
+    "Al",
+    "Nb",
+    "Ta"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.09393295356298914,
+  "mace_e_above_hull_relaxed": 0.08305820533300867,
+  "correction_risk": false
+}

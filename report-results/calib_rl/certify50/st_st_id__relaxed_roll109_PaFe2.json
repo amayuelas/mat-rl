@@ -1,0 +1,14 @@
+{
+  "tag": "relaxed_roll109_PaFe2",
+  "source_run": "runs/eval-rlst-800/st_id",
+  "rollout_index": 109,
+  "formula": "PaFe2",
+  "elements": [
+    "Fe",
+    "Pa"
+  ],
+  "n_sites": 6,
+  "chgnet_e_above_hull_relaxed": 0.009460307057292283,
+  "mace_e_above_hull_relaxed": 0.08848366826334697,
+  "correction_risk": true
+}

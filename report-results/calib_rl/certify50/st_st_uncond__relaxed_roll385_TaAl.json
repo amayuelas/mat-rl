@@ -1,0 +1,14 @@
+{
+  "tag": "relaxed_roll385_TaAl",
+  "source_run": "runs/eval-rlst-800/st_uncond",
+  "rollout_index": 385,
+  "formula": "TaAl",
+  "elements": [
+    "Al",
+    "Ta"
+  ],
+  "n_sites": 2,
+  "chgnet_e_above_hull_relaxed": 0.016835030674609897,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

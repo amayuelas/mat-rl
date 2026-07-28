@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll120_Ca3(PrAs)2",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 120,
+  "formula": "Ca3(PrAs)2",
+  "elements": [
+    "As",
+    "Ca",
+    "Pr"
+  ],
+  "n_sites": 7,
+  "chgnet_e_above_hull_relaxed": 0.0775635173144531,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

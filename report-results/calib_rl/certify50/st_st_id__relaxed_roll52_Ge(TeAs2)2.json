@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll52_Ge(TeAs2)2",
+  "source_run": "runs/eval-rlst-800/st_id",
+  "rollout_index": 52,
+  "formula": "Ge(TeAs2)2",
+  "elements": [
+    "As",
+    "Ge",
+    "Te"
+  ],
+  "n_sites": 7,
+  "chgnet_e_above_hull_relaxed": 0.022477189691221255,
+  "mace_e_above_hull_relaxed": 0.48700622716680764,
+  "correction_risk": false
+}

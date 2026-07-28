@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll476_SrWN3",
+  "source_run": "runs/eval-rlst-800/st_uncond",
+  "rollout_index": 476,
+  "formula": "SrWN3",
+  "elements": [
+    "N",
+    "Sr",
+    "W"
+  ],
+  "n_sites": 5,
+  "chgnet_e_above_hull_relaxed": 0.0629167000859372,
+  "mace_e_above_hull_relaxed": 0.22453703089648336,
+  "correction_risk": true
+}

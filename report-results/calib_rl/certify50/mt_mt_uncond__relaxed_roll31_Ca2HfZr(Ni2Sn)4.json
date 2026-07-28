@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll31_Ca2HfZr(Ni2Sn)4",
+  "source_run": "runs/eval-rlmt-800/mt_uncond",
+  "rollout_index": 31,
+  "formula": "Ca2HfZr(Ni2Sn)4",
+  "elements": [
+    "Ca",
+    "Hf",
+    "Ni",
+    "Sn",
+    "Zr"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.06976559497363333,
+  "mace_e_above_hull_relaxed": null,
+  "correction_risk": true
+}

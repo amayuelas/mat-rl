@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll326_TaAlCr2",
+  "source_run": "runs/eval-rlst-800/st_uncond",
+  "rollout_index": 326,
+  "formula": "TaAlCr2",
+  "elements": [
+    "Al",
+    "Cr",
+    "Ta"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.0942371914843747,
+  "mace_e_above_hull_relaxed": 0.02979551057617158,
+  "correction_risk": true
+}

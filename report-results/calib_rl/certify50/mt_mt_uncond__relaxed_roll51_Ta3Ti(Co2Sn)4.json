@@ -1,0 +1,16 @@
+{
+  "tag": "relaxed_roll51_Ta3Ti(Co2Sn)4",
+  "source_run": "runs/eval-rlmt-800/mt_uncond",
+  "rollout_index": 51,
+  "formula": "Ta3Ti(Co2Sn)4",
+  "elements": [
+    "Co",
+    "Sn",
+    "Ta",
+    "Ti"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.047478615917806444,
+  "mace_e_above_hull_relaxed": null,
+  "correction_risk": true
+}

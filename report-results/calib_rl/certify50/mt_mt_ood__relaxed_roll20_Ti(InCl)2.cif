@@ -1,0 +1,31 @@
+# generated using pymatgen
+data_Ti(InCl)2
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   5.03374354
+_cell_length_b   4.65355695
+_cell_length_c   7.03290034
+_cell_angle_alpha   106.22084187
+_cell_angle_beta   111.29925546
+_cell_angle_gamma   62.54094091
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Ti(InCl)2
+_chemical_formula_sum   'Ti1 In2 Cl2'
+_cell_volume   134.94723234
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Ti  Ti0  1  -0.00000122  -0.00000078  -0.00000444  1
+  In  In1  1  0.59452778  0.65841547  0.89703019  1
+  In  In2  1  0.40547283  0.34158468  0.10296893  1
+  Cl  Cl3  1  0.86828391  0.87264332  0.64571932  1
+  Cl  Cl4  1  0.13171671  0.12735732  0.35428606  1
