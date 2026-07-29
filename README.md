@@ -46,6 +46,11 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_WBM_SEED` | RNG seed for shuffling / subsampling WBM (default `0`). |
 | `MATRL_WBM_MAX_ATOMS` | Skip structures with more than this many sites (default `20`, aligned with MP-20 cap). |
 | `MATRL_WBM_STEPS` | Optional substitution rounds to keep, e.g. `4,5` or inclusive range `3-5` (parsed from `material_id` like `wbm-4-…`). Unset = all rounds. |
+| `MATRL_MLIP_SCORE_URL` | Remote MLIP `/score` endpoint. **When set, replaces local CHGNet as the reward engine** (see [MLIP backends](#mlip-backends)). |
+| `MATRL_MLIP_RELAX_URL` | Remote MLIP `/relax` endpoint (needed for the relax-in-reward path). |
+| `MATRL_MLIP_EXPECT_BACKEND` | Backend the server on those URLs **must** report (e.g. `equflashv2`). Verified against `/health` at launch; a mismatch raises instead of silently training against the wrong potential. |
+| `MATRL_MLIP_TIMEOUT_S` | HTTP timeout for MLIP requests (default `3600`). |
+| `MATRL_MLIP_MAX_BATCH` | Max structures coalesced into one `/score` request (default `256`). |
 
 ## Datasets
 
@@ -152,6 +157,112 @@ vf-eval matrl-multiturn -p openai -m gpt-5.4 -n 300 -r 2 --max-tokens 4096 \
 python scripts/convert_rollouts_to_sft.py runs/distill-mt-gpt54/evals/*/*/results.jsonl \
   --output data/sft/multiturn_traces_gpt54.jsonl
 ```
+
+## MLIP backends
+
+The reward engine and the evaluation judges are deliberately **different
+models**: the policy is trained against one potential and scored by three it
+never saw, so a SUN number can't be an artifact of hacking the reward model.
+
+| Role | Backend | Port | Why |
+|------|---------|------|-----|
+| **Training reward** | `equflashv2` (Samsung GGNN EquFlashV2-OAM) | 8300 | OAM training data → MP-hull-compatible reference; fastest batched relax of the six (flashTP kernels), which is what an RL loop is bottlenecked on. |
+| **Test judge** | `orb-mpa` (ORB v3 conservative-inf-**mpa**) | 8301 | MPtrj+sAlex reference. Use the *mpa* variant against the MP hull — the `orb` (OMat24) variant sits ~85 meV/atom off. |
+| **Test judge** | `eqv3` (EquiformerV3, omat24-mptrj-salex) | 8302 | Independent architecture + fork; serial relax only. |
+| **Test judge** | `esen` (eSEN-30M-OAM) | 8303 | The PLaID-comparable reference judge. |
+
+One warm process per backend, one GPU each (conflicting torch/fairchem pins
+never share a process). Build the venvs once, then launch the fleet:
+
+```bash
+bash scripts/setup_local_mlip_env.sh equflashv2 orb-mpa eqv3 esen   # one-time
+bash scripts/run_mlip_servers.sh                    # 4 backends, last 4 GPUs
+bash scripts/run_mlip_servers.sh --gpus 4,5,6,7     # explicit placement
+bash scripts/run_mlip_servers.sh --status           # health + compute so far
+bash scripts/run_mlip_servers.sh --stop
+```
+
+**Training** points matrl at the equflashv2 server. `MATRL_MLIP_EXPECT_BACKEND`
+makes the launch *fail* if that port is serving anything else — without it, a
+stale judge server on 8300 would silently train the policy against the wrong
+reward:
+
+```bash
+export MATRL_MLIP_SCORE_URL=http://127.0.0.1:8300/score
+export MATRL_MLIP_RELAX_URL=http://127.0.0.1:8300/relax
+export MATRL_MLIP_EXPECT_BACKEND=equflashv2
+```
+
+**Testing** scores every structure through all three held-out judges in
+parallel (one HTTP fan-out, each judge on its own GPU), reporting a SUN row
+per judge plus unanimous/majority consensus:
+
+```bash
+.venv/bin/python scripts/sun_from_eval.py --judges mt:runs/eval-X/mt_id
+.venv/bin/python scripts/sun_from_eval.py \
+    --judges orb-mpa@http://n1:8301,esen@http://n2:8303 st:runs/eval-Y/st_id
+```
+
+### Measuring compute and time
+
+Three levels, all without an external profiler:
+
+1. **Per-request** — every `/score` and `/relax` response carries `wall_s`
+   (the model's own compute for that batch).
+2. **Per-server, cumulative** — `GET /stats` on any backend returns request and
+   structure counts, per-structure latency percentiles (p50/p90/p99), busy
+   GPU-seconds, GPU utilization fraction and peak GPU memory for that process.
+   `run_mlip_servers.sh --status` prints it for the whole fleet.
+3. **Head-to-head** — [`scripts/bench_mlip_servers.py`](scripts/bench_mlip_servers.py)
+   fires an identical workload at every running backend **concurrently** and
+   tabulates load time, per-structure score/relax cost, batch-scaling curves,
+   GPU-seconds attributable to the sweep, and peak memory. Because each backend
+   owns a GPU, sweep wall time is the slowest backend, not the sum — the output
+   states the serial-vs-parallel comparison explicitly.
+
+```bash
+# all four backends, 16 structures, eval-style relax (PLaID: 500 steps/0.02)
+.venv/bin/python scripts/bench_mlip_servers.py
+
+# time the RL reward path instead (20 steps / fmax 0.1), with a scaling curve
+.venv/bin/python scripts/bench_mlip_servers.py --n 32 --batches 1,8,32 \
+    --steps 20 --fmax 0.1
+```
+
+Results land in `report-results/mlip_bench/local-<timestamp>.json`. The client
+side is instrumented too: `RemoteMLIPEvaluator.timing_stats()` reports what an
+RL run or eval pass spent waiting on the MLIP, split into client wall time
+(what the rollout feels) and server compute (the gap is transport overhead) —
+`sun_from_eval --judges` prints it per judge.
+
+For cloud GPUs instead of the cluster,
+[`scripts/modal_bench_mlips.py`](scripts/modal_bench_mlips.py) benchmarks the
+same backends on Modal (one image per model, arms fan out in parallel).
+
+### Where a rollout's time goes
+
+[`scripts/rollout_timing.py`](scripts/rollout_timing.py) breaks rollouts into
+LLM time, tool time and rubric time. `verifiers` already records phase and
+per-turn spans into every `results.jsonl`, so this works **retroactively on
+runs recorded long before the script existed**:
+
+```bash
+.venv/bin/python scripts/rollout_timing.py runs/eval-rlmt-800/mt_id
+.venv/bin/python scripts/rollout_timing.py "runs/eval-*/mt_id"      # compare arms
+.venv/bin/python scripts/rollout_timing.py runs/eval-rlmt-800/mt_id \
+    --servers equflashv2@http://127.0.0.1:8300   # reconcile with server /stats
+```
+
+What verifiers does *not* record is which **tool** consumed a turn — a 20 s
+env span could be `evaluate_structure` (the MLIP), `retrieve_materials` (the
+MP API) or `check_novelty`. [`matrl/tools/timing.py`](matrl/tools/timing.py)
+closes that gap: each tool is wrapped to accumulate its own wall time into the
+rollout state, surfaced as zero-weight `<tool>_s` metrics next to the existing
+`<tool>_calls` columns. The wrapper preserves the tool's name, docstring and
+signature, so the schema the agent sees is byte-identical — timing observes,
+it never changes behaviour. This applies to runs started after it landed;
+older runs still get the phase/turn breakdown, and the report says so rather
+than printing zeros.
 
 ## Tests
 
