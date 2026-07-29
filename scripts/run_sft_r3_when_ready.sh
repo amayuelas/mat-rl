@@ -1,121 +1,128 @@
 #!/usr/bin/env bash
-# Round-3 pipeline stage 2: wait for data collection, evaluate the collected
-# data, size the SFT runs, then train both lineages when GPUs free up.
+# Round-3 pipeline stage 2: evaluate collected data and run SFT per lineage,
+# each as soon as ITS data is ready (ST filtering finishes hours before the
+# MT teacher rollouts — no reason to serialize behind the full collection).
 #
-#   bash scripts/run_sft_r3_when_ready.sh          # normally via nohup
+#   bash scripts/run_sft_r3_when_ready.sh st   # wait for ST data -> ST SFT
+#   bash scripts/run_sft_r3_when_ready.sh mt   # wait for full collection -> MT SFT
 #
-# Chain (all logged to runs/sft_r3_chain.log):
-#   1. Wait for COLLECTION_EXIT=0 in runs/collect_r3.log (abort on nonzero).
-#   2. Data evaluation: row counts + acceptance rates vs v3, mode mix,
-#      trace-length estimate. Aborts if counts fall below sanity floors
-#      (ST >= 600, MT >= 150) so a broken filter never trains a model.
-#   3. max_steps := ceil(rows / batch) * 3 epochs, patched into the r3 SFT
-#      configs (same 3-epoch recipe as v3).
-#   4. Wait for 4 GPUs with <2GB used (stable for 2 min), then run ST SFT,
-#      then MT SFT, sequentially, via the prime-rl worktree.
+# Both lineages log to runs/sft_r3_chain.log. GPU acquisition is serialized
+# through a lock file so the two chains never claim the same 4 GPUs.
 set -uo pipefail
 
 REPO=/share/edc/home/aamayuelasfernandez/mat-rl
 PRIME=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 UV=/share/edc/home/aamayuelasfernandez/.uv-latest/uv
 LOG=$REPO/runs/sft_r3_chain.log
+GPU_LOCK=$REPO/runs/.sft_gpu_lock
+LINEAGE="${1:?usage: run_sft_r3_when_ready.sh <st|mt>}"
 cd "$REPO"
-say() { echo "[sft-chain] $(date '+%F %T') $*" >> "$LOG"; }
+say() { echo "[sft-chain:$LINEAGE] $(date '+%F %T') $*" >> "$LOG"; }
 
-say "waiting for data collection (runs/collect_r3.log)"
-while ! grep -q "^COLLECTION_EXIT=" runs/collect_r3.log 2>/dev/null; do sleep 60; done
-CODE=$(grep -m1 "^COLLECTION_EXIT=" runs/collect_r3.log | cut -d= -f2)
-if [ "$CODE" != "0" ]; then
-  say "ABORT: collection exited $CODE — see runs/collect_r3.log"
-  exit 1
-fi
-say "collection done"
-
-say "evaluating collected data"
-.venv/bin/python - >> "$LOG" 2>&1 <<'PY'
-import json, statistics, sys
-
-def report(path, n_input, v3_rows, floor):
-    rows = [json.loads(l) for l in open(path)]
-    n = len(rows)
-    modes = {}
-    lengths = []
-    for r in rows:
-        meta = r.get("metadata") or {}
-        info = meta.get("info") or {}
-        if isinstance(info, str):
-            try: info = json.loads(info)
-            except Exception: info = {}
-        modes[info.get("target_type", "?")] = modes.get(info.get("target_type", "?"), 0) + 1
-        lengths.append(sum(len(str(m.get("content") or "")) for m in r.get("messages", [])) // 4)
-    ls = sorted(lengths)
-    print(f"--- {path}")
-    print(f"  rows: {n} / {n_input} input ({100*n/n_input:.1f}% accepted; v3 kept {v3_rows})")
-    print(f"  mode mix: {modes}")
-    if ls:
-        print(f"  est tokens: p50={ls[len(ls)//2]} p90={ls[int(0.9*(len(ls)-1))]} max={ls[-1]}")
-    if n < floor:
-        print(f"  ABORT: below sanity floor {floor}")
-        sys.exit(2)
-    return n
-
-st = report("data/sft/st_filtered_r3.jsonl", 3000, 1875, 600)
-mt = report("data/sft/mt_traces_r3.jsonl", 1000, 477, 150)
-json.dump({"st": st, "mt": mt}, open("data/sft/r3_row_counts.json", "w"))
-PY
-[ $? -eq 0 ] || { say "ABORT: data evaluation failed sanity checks"; exit 2; }
-
-say "sizing SFT runs (3 epochs, like v3)"
-.venv/bin/python - >> "$LOG" 2>&1 <<'PY'
-import json, math, re
-
-counts = json.load(open("data/sft/r3_row_counts.json"))
-for lineage, cfg in (("st", "configs/sft/qwen35_st_r3_cold_start.toml"),
-                     ("mt", "configs/sft/qwen35_mt_r3_cold_start.toml")):
-    s = open(cfg).read()
-    batch = int(re.search(r"batch_size = (\d+)", s).group(1))
-    steps = math.ceil(counts[lineage] / batch) * 3
-    s = re.sub(r"max_steps = \d+", f"max_steps = {steps}", s, count=1)
-    open(cfg, "w").write(s)
-    print(f"{cfg}: rows={counts[lineage]} batch={batch} -> max_steps={steps}")
-PY
-
-wait_gpus() {  # wait_gpus <n> -> echoes comma-joined ids of n free GPUs
-  local n=$1 ids
-  while true; do
-    ids=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits \
-      | awk -F', ' '$2 < 2000 {print $1}' | head -n "$n" | paste -sd,)
-    if [ "$(echo "$ids" | tr ',' '\n' | grep -c .)" -ge "$n" ]; then
-      sleep 120  # must stay free — don't race a job that is still loading
-      local again
-      again=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits \
-        | awk -F', ' '$2 < 2000 {print $1}' | paste -sd,)
-      local ok=1 id
-      for id in ${ids//,/ }; do echo ",$again," | grep -q ",$id," || ok=0; done
-      [ "$ok" = "1" ] && { echo "$ids"; return; }
-    fi
-    sleep 120
+# ---- 1. wait for this lineage's data ---------------------------------------
+if [ "$LINEAGE" = "st" ]; then
+  say "waiting for ST data (hub push marker in runs/collect_r3.log)"
+  while ! grep -q "matrl-sft-st-r3" runs/collect_r3.log 2>/dev/null; do
+    grep -q "^COLLECTION_EXIT=[^0]" runs/collect_r3.log 2>/dev/null && {
+      say "ABORT: collection failed before ST data"; exit 1; }
+    sleep 60
   done
-}
+  DATA=data/sft/st_filtered_r3.jsonl; N_IN=3000; V3=1875; FLOOR=600
+  CFG=configs/sft/qwen35_st_r3_cold_start.toml
+else
+  say "waiting for full collection (COLLECTION_EXIT in runs/collect_r3.log)"
+  while ! grep -q "^COLLECTION_EXIT=" runs/collect_r3.log 2>/dev/null; do sleep 60; done
+  CODE=$(grep -m1 "^COLLECTION_EXIT=" runs/collect_r3.log | cut -d= -f2)
+  [ "$CODE" = "0" ] || { say "ABORT: collection exited $CODE"; exit 1; }
+  DATA=data/sft/mt_traces_r3.jsonl; N_IN=1000; V3=477; FLOOR=150
+  CFG=configs/sft/qwen35_mt_r3_cold_start.toml
+fi
+say "data ready: $DATA"
 
-run_sft() {  # run_sft <lineage> <config>
-  local lineage=$1 cfg=$2 gpus
-  say "waiting for 4 free GPUs for $lineage SFT"
-  gpus=$(wait_gpus 4)
-  say "starting $lineage SFT on GPUs $gpus"
-  ( cd "$PRIME" && \
-    CUDA_VISIBLE_DEVICES=$gpus \
-    HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
-    "$UV" run --no-sync sft @ "$REPO/$cfg" \
-    > "$REPO/runs/sft_r3_${lineage}.log" 2>&1 )
-  local code=$?
-  say "$lineage SFT exited $code (log: runs/sft_r3_${lineage}.log)"
-  return $code
-}
+# ---- 2. evaluate + size ----------------------------------------------------
+ROWS=$(.venv/bin/python - "$DATA" "$N_IN" "$V3" "$FLOOR" 2>>"$LOG" <<'PY'
+import json, sys
 
-run_sft st configs/sft/qwen35_st_r3_cold_start.toml || exit 3
-run_sft mt configs/sft/qwen35_mt_r3_cold_start.toml || exit 4
+path, n_in, v3, floor = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+rows = [json.loads(l) for l in open(path)]
+modes, lengths = {}, []
+for r in rows:
+    meta = r.get("metadata") or {}
+    info = meta.get("info") or {}
+    if isinstance(info, str):
+        try: info = json.loads(info)
+        except Exception: info = {}
+    key = info.get("target_type", "?")
+    modes[key] = modes.get(key, 0) + 1
+    lengths.append(sum(len(str(m.get("content") or "")) for m in r.get("messages", [])) // 4)
+ls = sorted(lengths)
+print(f"--- {path}", file=sys.stderr)
+print(f"  rows: {len(rows)} / {n_in} input ({100*len(rows)/n_in:.1f}%; v3 kept {v3})", file=sys.stderr)
+print(f"  mode mix: {modes}", file=sys.stderr)
+if ls:
+    print(f"  est tokens: p50={ls[len(ls)//2]} p90={ls[int(0.9*(len(ls)-1))]} max={ls[-1]}", file=sys.stderr)
+if len(rows) < floor:
+    print(f"  ABORT: below sanity floor {floor}", file=sys.stderr)
+    sys.exit(2)
+print(len(rows))
+PY
+)
+[ $? -eq 0 ] && [ -n "$ROWS" ] || { say "ABORT: data evaluation failed sanity checks"; exit 2; }
+say "data evaluation passed: $ROWS rows"
 
-say "SFT chain complete:"
-ls -d "$REPO"/runs/sft/qwen35_st_r3/weights/step_* "$REPO"/runs/sft/qwen35_mt_r3/weights/step_* >> "$LOG" 2>&1
-say "next: RL matched pair (configs/rl/qwen35_{st,mt}_honest_r3.toml, source scripts/r3_reward_env.sh)"
+.venv/bin/python - "$CFG" "$ROWS" >> "$LOG" 2>&1 <<'PY'
+import math, re, sys
+
+cfg, rows = sys.argv[1], int(sys.argv[2])
+s = open(cfg).read()
+batch = int(re.search(r"batch_size = (\d+)", s).group(1))
+steps = math.ceil(rows / batch) * 3   # 3 epochs, the v3 recipe
+s = re.sub(r"max_steps = \d+", f"max_steps = {steps}", s, count=1)
+open(cfg, "w").write(s)
+print(f"{cfg}: rows={rows} batch={batch} -> max_steps={steps}")
+PY
+
+# ---- 3. acquire 4 stable-free GPUs (serialized between lineages) -----------
+say "waiting for 4 free GPUs"
+exec 9>"$GPU_LOCK"
+flock 9
+GPUS=""
+while [ -z "$GPUS" ]; do
+  IDS=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits \
+    | awk -F', ' '$2 < 2000 && $1 != 7 {print $1}' | head -4 | paste -sd,)
+  if [ "$(echo "$IDS" | tr ',' '\n' | grep -c .)" -ge 4 ]; then
+    sleep 120  # must stay free — don't race a job that is still loading
+    AGAIN=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits \
+      | awk -F', ' '$2 < 2000 {print $1}' | paste -sd,)
+    OK=1
+    for id in ${IDS//,/ }; do echo ",$AGAIN," | grep -q ",$id," || OK=0; done
+    [ "$OK" = "1" ] && GPUS=$IDS
+  fi
+  [ -z "$GPUS" ] && sleep 120
+done
+
+# ---- 4. train --------------------------------------------------------------
+say "starting $LINEAGE SFT on GPUs $GPUS (config: $CFG)"
+( cd "$PRIME" && \
+  CUDA_VISIBLE_DEVICES=$GPUS \
+  HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+  "$UV" run --no-sync sft @ "$REPO/$CFG" \
+  > "$REPO/runs/sft_r3_${LINEAGE}.log" 2>&1 ) &
+TRAIN_PID=$!
+sleep 300   # holding the lock through warmup so the partner chain sees the GPUs as busy
+flock -u 9
+wait $TRAIN_PID
+CODE=$?
+say "$LINEAGE SFT exited $CODE (log: runs/sft_r3_${LINEAGE}.log)"
+[ $CODE -eq 0 ] || exit $CODE
+WEIGHTS=$(ls -d "$REPO"/runs/sft/qwen35_${LINEAGE}_r3/weights/step_* 2>/dev/null | sort -t_ -k2 -n | tail -1)
+say "final weights: $WEIGHTS"
+
+# ---- 5. stage-3 eval: grid the fresh SFT model on GPU 7 (serialized with
+# the baseline evals through the same lock; the MLIP server shares GPU 7).
+if [ "$LINEAGE" = "st" ]; then TRACKS="st_id st_ood st_uncond st_app"; else TRACKS="mt_id mt_ood mt_uncond mt_app"; fi
+say "queueing eval grid for $WEIGHTS (tracks: $TRACKS)"
+flock "$REPO/runs/.eval_gpu7_lock" env N=100 R=8 TRACKS="$TRACKS" \
+  bash "$REPO/scripts/run_eval_grid.sh" "$WEIGHTS" "eval-r3-sft${LINEAGE}-800" local 7 831$([ "$LINEAGE" = "st" ] && echo 1 || echo 2) \
+  >> "$LOG" 2>&1
+say "$LINEAGE SFT eval grid done -> runs/eval-r3-sft${LINEAGE}-800"

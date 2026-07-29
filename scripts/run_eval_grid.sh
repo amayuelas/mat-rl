@@ -23,10 +23,21 @@ export CHGNET_DEVICE=cpu MACE_DEVICE=cpu
 
 mkdir -p "$ROOT/runs/$OUT"
 cd "$ROOT" && source .venv/bin/activate
+# Round-3: rollout-time scoring (evaluate tool / rubric) must use the same
+# reward engine as training. SKIP_R3_REWARD_ENV=1 restores local CHGNet for
+# re-evals of pre-r3 checkpoints.
+if [ "${SKIP_R3_REWARD_ENV:-0}" != "1" ]; then
+  source scripts/r3_reward_env.sh
+fi
 WBM='{"wbm_parquet": "data/wbm/wbm-initial-structures.parquet"}'
 # Unconditional (free-discovery / mSUN) track: n identical bare prompts,
 # diversity comes from sampling. See plans/matrl_eval_conditioning_plan.md §6.
 UNC="{\"unconditional_eval_n\": $N}"
+# r3 multi-turn env shape (matches qwen35_mt_honest_r3.toml).
+MT_R3='"max_turns": 10, "max_evaluations": 8'
+# Application track (lead-free perovskites): eval_n per reference target;
+# 20 x 3 refs x R=8 = 480 rollouts. Needs cache/applications table.
+APP_N=$(( (N + 4) / 5 ))
 
 if [ "$MODE" = "local" ]; then
   export DUMMY_KEY=local
@@ -66,10 +77,12 @@ for T in $TRACKS; do
   case "$T" in
     st_id)     ENV_ID=matrl;           EXTRA="" ;;
     st_ood)    ENV_ID=matrl;           EXTRA="$WBM" ;;
-    mt_id)     ENV_ID=matrl-multiturn; EXTRA="" ;;
-    mt_ood)    ENV_ID=matrl-multiturn; EXTRA="$WBM" ;;
+    mt_id)     ENV_ID=matrl-multiturn; EXTRA="{$MT_R3}" ;;
+    mt_ood)    ENV_ID=matrl-multiturn; EXTRA="${WBM%\}}, $MT_R3}" ;;
     st_uncond) ENV_ID=matrl;           EXTRA="$UNC" ;;
-    mt_uncond) ENV_ID=matrl-multiturn; EXTRA="$UNC" ;;
+    mt_uncond) ENV_ID=matrl-multiturn; EXTRA="${UNC%\}}, $MT_R3}" ;;
+    st_app)    ENV_ID=matrl;           EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N}" ;;
+    mt_app)    ENV_ID=matrl-multiturn; EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $MT_R3}" ;;
     *) echo "unknown track: $T"; exit 1 ;;
   esac
   CMD=(vf-eval "$ENV_ID" "${COMMON[@]}" --output-dir "runs/$OUT/$T")
