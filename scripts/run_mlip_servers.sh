@@ -135,6 +135,12 @@ read -r -a BACKEND_ARR <<< "$BACKENDS"
 
 : "${HF_HOME:=/share/edc/home/aamayuelasfernandez/HUGGINGFACE}"
 export HF_HOME
+# uv-managed Pythons ship without the system CA path wired up, so the
+# checkpoint downloads (urllib in mlip_service_core) fail cert verification
+# on this host. Prefer the venv's certifi bundle; fall back to the system one.
+if [ -z "${SSL_CERT_FILE:-}" ]; then
+  export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
+fi
 
 echo "==> launching ${#BACKEND_ARR[@]} MLIP servers (logs: $RUN_DIR)"
 for i in "${!BACKEND_ARR[@]}"; do
