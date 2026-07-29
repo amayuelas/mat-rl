@@ -34,11 +34,31 @@ base() {
     [ "${USED:-99999}" -lt 15000 ] && break
     sleep 120
   done
-  say "base: starting Qwen/Qwen3.5-4B grid (8 tracks, n=100 r=8)"
-  flock "$REPO/runs/.eval_gpu7_lock" env N=100 R=8 TRACKS="$ALL_TRACKS" \
-    bash scripts/run_eval_grid.sh Qwen/Qwen3.5-4B eval-r3-base-800 local 7 8313 \
-    >> "$LOG" 2>&1
-  say "base grid exited $? -> runs/eval-r3-base-800"
+  # Track-level parallelism: if GPU 6 is also free, run the MT tracks on a
+  # second vLLM server there (roughly halves the grid's wall time). GPU 6 is
+  # inside the SFT chains' pool (0-6), but the base grid finishes hours
+  # before MT SFT's data exists, so the temporary claim never blocks them.
+  GPU6=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | awk -F', ' '$1==6 {print $2}')
+  if [ "${GPU6:-99999}" -lt 2000 ]; then
+    say "base: parallel grids — ST tracks on GPU 7, MT tracks on GPU 6"
+    flock "$REPO/runs/.eval_gpu7_lock" env N=100 R=8 TRACKS="st_id st_ood st_uncond st_app" \
+      bash scripts/run_eval_grid.sh Qwen/Qwen3.5-4B eval-r3-base-800 local 7 8313 \
+      >> "$LOG" 2>&1 &
+    ST_PID=$!
+    env N=100 R=8 TRACKS="mt_id mt_ood mt_uncond mt_app" \
+      bash scripts/run_eval_grid.sh Qwen/Qwen3.5-4B eval-r3-base-800 local 6 8314 \
+      >> "$LOG" 2>&1 &
+    MT_PID=$!
+    wait $ST_PID; ST_CODE=$?
+    wait $MT_PID; MT_CODE=$?
+    say "base grids exited st=$ST_CODE mt=$MT_CODE -> runs/eval-r3-base-800"
+  else
+    say "base: single-GPU grid (8 tracks, serial) on GPU 7"
+    flock "$REPO/runs/.eval_gpu7_lock" env N=100 R=8 TRACKS="$ALL_TRACKS" \
+      bash scripts/run_eval_grid.sh Qwen/Qwen3.5-4B eval-r3-base-800 local 7 8313 \
+      >> "$LOG" 2>&1
+    say "base grid exited $? -> runs/eval-r3-base-800"
+  fi
 }
 
 teacher & T=$!

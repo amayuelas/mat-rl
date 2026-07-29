@@ -45,7 +45,7 @@ if [ "$MODE" = "local" ]; then
     --served-model-name eval-model --port $PORT --max-model-len 32768 \
     --gpu-memory-utilization 0.5 --reasoning-parser qwen3 \
     --enable-auto-tool-choice --tool-call-parser qwen3_coder \
-    > "$ROOT/runs/$OUT/vllm.log" 2>&1 &
+    > "$ROOT/runs/$OUT/vllm_$PORT.log" 2>> "$ROOT/runs/$OUT/vllm.log" 2>&1 &1 &
   SERVER_PID=$!
   trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
   for i in $(seq 1 180); do
