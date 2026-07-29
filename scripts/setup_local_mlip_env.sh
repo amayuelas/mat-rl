@@ -2,7 +2,11 @@
 # Build a per-backend uv venv for the local (no-Modal) MLIP server.
 #
 # Usage:
-#   bash scripts/setup_local_mlip_env.sh <orb|orb-mpa|eqv3|eqv2|esen|equflashv2>
+#   bash scripts/setup_local_mlip_env.sh <backend> [backend ...]
+#     backend: orb | orb-mpa | eqv3 | eqv2 | esen | equflashv2
+#
+#   # the matrl fleet: training reward + the three held-out test judges
+#   bash scripts/setup_local_mlip_env.sh equflashv2 orb-mpa eqv3 esen
 #
 # Pins EXACTLY mirror the corresponding modal.Image in
 # scripts/modal_mlip_server.py (which itself mirrors modal_bench_mlips.py):
@@ -25,14 +29,29 @@
 
 set -euo pipefail
 
-BACKEND="${1:-}"
-case "$BACKEND" in
-  orb|orb-mpa|eqv3|eqv2|esen|equflashv2) ;;
-  *)
-    echo "usage: $0 <orb|orb-mpa|eqv3|eqv2|esen|equflashv2>" >&2
-    exit 1
-    ;;
-esac
+[ $# -ge 1 ] || {
+  echo "usage: $0 <backend> [backend ...]" >&2
+  echo "  backend: orb | orb-mpa | eqv3 | eqv2 | esen | equflashv2" >&2
+  exit 1
+}
+for b in "$@"; do
+  case "$b" in
+    orb|orb-mpa|eqv3|eqv2|esen|equflashv2) ;;
+    *) echo "unknown backend: $b" >&2; exit 1 ;;
+  esac
+done
+
+# Several backends requested: build each in its own invocation so one
+# failure doesn't leave the rest half-built (and the pins never mix).
+if [ $# -gt 1 ]; then
+  for b in "$@"; do
+    echo "############ $b ############"
+    bash "$0" "$b"
+  done
+  exit 0
+fi
+
+BACKEND="$1"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_ROOT="${MLIP_ENV_ROOT:-$REPO_ROOT/.mlip-envs}"

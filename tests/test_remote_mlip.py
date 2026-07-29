@@ -204,3 +204,150 @@ def test_constructor_requires_score_url(monkeypatch):
     monkeypatch.delenv("MATRL_MLIP_RELAX_URL", raising=False)
     with pytest.raises(ValueError):
         RemoteMLIPEvaluator(hull_cache=_FakeHull())
+
+
+# --- backend pinning ---------------------------------------------------------
+
+
+def test_health_url_derived_from_score_url():
+    from matrl.evaluators.remote_mlip import health_url_for
+
+    assert health_url_for("http://h:8300/score") == "http://h:8300/health"
+    assert health_url_for("http://h:8300/relax") == "http://h:8300/health"
+    assert health_url_for("http://h:8300/score/") == "http://h:8300/health"
+    # Modal-style hostname endpoints have no path to strip.
+    assert (
+        health_url_for("https://x--esen-score.modal.run")
+        == "https://x--esen-score.modal.run/health"
+    )
+
+
+def test_check_backend_accepts_match(monkeypatch):
+    import matrl.evaluators.remote_mlip as rm
+
+    monkeypatch.setattr(rm, "probe_backend", lambda url, timeout_s=30.0: "equflashv2")
+    ev = _evaluator(expect_backend="equflashv2")
+    assert ev.check_backend() == "equflashv2"
+    assert ev.backend == "equflashv2"
+
+
+def test_check_backend_rejects_mismatch(monkeypatch):
+    """A judge server on the reward port must fail the launch, not train."""
+    import matrl.evaluators.remote_mlip as rm
+
+    monkeypatch.setattr(rm, "probe_backend", lambda url, timeout_s=30.0: "esen")
+    ev = _evaluator(expect_backend="equflashv2")
+    with pytest.raises(RuntimeError, match="backend mismatch"):
+        ev.check_backend()
+
+
+def test_expect_backend_from_env(monkeypatch):
+    monkeypatch.setenv("MATRL_MLIP_EXPECT_BACKEND", "equflashv2")
+    ev = RemoteMLIPEvaluator(score_url="http://fake/score", hull_cache=_FakeHull())
+    assert ev.expect_backend == "equflashv2"
+
+
+@pytest.mark.asyncio
+async def test_response_backend_mismatch_logged_not_raised(monkeypatch, caplog):
+    """Scoring keeps its never-raise contract even when the model is wrong."""
+    ev = _evaluator(expect_backend="equflashv2")
+
+    async def _post(url: str, payload: dict) -> dict:
+        return {"backend": "esen", "energies_ev": [-40.0], "errors": {},
+                "wall_s": 0.5}
+
+    monkeypatch.setattr(ev, "_post", _post)
+    with caplog.at_level("ERROR"):
+        out = await ev.score(_na_cl())
+    assert out["valid"] is True
+    assert ev.backend == "esen"
+    assert any(
+        "backend mismatch" in r.getMessage().lower() for r in caplog.records
+    )
+
+
+# --- timing accounting -------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_timing_stats_accumulate(monkeypatch):
+    ev = _evaluator()
+
+    async def _post(url: str, payload: dict) -> dict:
+        n = len(payload["cifs"])
+        return {"backend": "equflashv2", "energies_ev": [-40.0] * n,
+                "errors": {}, "wall_s": 0.25 * n}
+
+    monkeypatch.setattr(ev, "_post", _post)
+    await asyncio.gather(ev.score(_na_cl()), ev.score(_k_br()))
+    stats = ev.timing_stats()
+    assert stats["backend"] == "equflashv2"
+    score = stats["endpoints"]["score"]
+    assert score["structures"] == 2
+    assert score["failed_requests"] == 0
+    # Server-reported compute is tracked separately from elapsed wall time.
+    assert stats["total_server_s"] == pytest.approx(0.5)
+    assert score["server_s_per_structure"] == pytest.approx(0.25)
+    assert score["wall_span_s"] >= 0
+    assert score["structures_per_s"] is None or score["structures_per_s"] > 0
+
+
+@pytest.mark.asyncio
+async def test_timing_counts_failed_requests(monkeypatch):
+    ev = _evaluator()
+
+    async def _post(url: str, payload: dict) -> dict:
+        raise RuntimeError("connection refused")
+
+    monkeypatch.setattr(ev, "_post", _post)
+    out = await ev.score(_na_cl())
+    assert out["valid"] is False
+    score = ev.timing_stats()["endpoints"]["score"]
+    assert score["requests"] == 1 and score["failed_requests"] == 1
+    assert score["server_s"] == 0.0
+
+
+@pytest.mark.asyncio
+async def test_relax_records_timing(monkeypatch):
+    ev = _evaluator()
+    s = _na_cl()
+
+    async def _post(url: str, payload: dict) -> dict:
+        return {"backend": "orb-mpa", "energies_ev": [-40.0],
+                "relaxed_cifs": [s.to(fmt="cif")], "errors": {}, "wall_s": 3.0}
+
+    monkeypatch.setattr(ev, "_post", _post)
+    await ev.relax_score(s, steps=20, fmax=0.1)
+    relax = ev.timing_stats()["endpoints"]["relax"]
+    assert relax["requests"] == 1 and relax["structures"] == 1
+    assert relax["server_s"] == pytest.approx(3.0)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_waits_do_not_inflate_elapsed_time(monkeypatch):
+    """N simultaneous 0.2s relaxes take ~0.2s of wall, not N*0.2s.
+
+    Summing per-request waits (inflight_s) overcounts under concurrency, so
+    throughput must come from the wall span — otherwise a judge pass looks
+    ~N times more expensive than it is.
+    """
+    ev = _evaluator()
+    s = _na_cl()
+    cif = s.to(fmt="cif")
+
+    async def _post(url: str, payload: dict) -> dict:
+        await asyncio.sleep(0.2)
+        return {"backend": "esen", "energies_ev": [-40.0],
+                "relaxed_cifs": [cif], "errors": {}, "wall_s": 0.2}
+
+    monkeypatch.setattr(ev, "_post", _post)
+    n = 5
+    await asyncio.gather(*(ev.relax_score(s) for _ in range(n)))
+    relax = ev.timing_stats()["endpoints"]["relax"]
+    assert relax["structures"] == n
+    # Elapsed span is one request's latency, not n of them.
+    assert relax["wall_span_s"] < 0.2 * n
+    assert relax["inflight_s"] > relax["wall_span_s"]
+    assert relax["mean_concurrency"] > 1.5
+    # Throughput is derived from the span, so it reflects the parallelism.
+    assert relax["structures_per_s"] > n / (0.2 * n)

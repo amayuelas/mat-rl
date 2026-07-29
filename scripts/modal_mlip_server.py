@@ -159,7 +159,9 @@ class _ModalWrapper:
         import mlip_service_core as _core  # container-side import
 
         self.impl = _core.BACKENDS[self.core_backend]()
-        self.impl.load(device="cuda")
+        # load_timed records model-construction time into impl.stats, so cold
+        # start shows up in the same accounting as request wall time.
+        self.impl.load_timed(device="cuda")
         hf_cache.commit()
 
 
@@ -187,6 +189,10 @@ class OrbServer(_ModalWrapper):
     def relax(self, payload: dict) -> dict:
         return self.impl.serve_relax(payload)
 
+    @modal.fastapi_endpoint(method="GET")
+    def stats(self) -> dict:
+        return self.impl.stats_snapshot()
+
 
 @app.cls(
     image=eqv3_image,
@@ -210,6 +216,10 @@ class Eqv3Server(_ModalWrapper):
     def relax(self, payload: dict) -> dict:
         # eqv3's forked stack has no working torch-sim pairing yet: serial.
         return self.impl.serve_relax(payload)
+
+    @modal.fastapi_endpoint(method="GET")
+    def stats(self) -> dict:
+        return self.impl.stats_snapshot()
 
 
 @app.cls(
@@ -235,6 +245,10 @@ class Eqv2Server(_ModalWrapper):
     def relax(self, payload: dict) -> dict:
         return self.impl.serve_relax(payload)
 
+    @modal.fastapi_endpoint(method="GET")
+    def stats(self) -> dict:
+        return self.impl.stats_snapshot()
+
 
 @app.cls(
     image=fairchem1_image,
@@ -258,6 +272,10 @@ class EsenServer(_ModalWrapper):
     @modal.fastapi_endpoint(method="POST")
     def relax(self, payload: dict) -> dict:
         return self.impl.serve_relax(payload)
+
+    @modal.fastapi_endpoint(method="GET")
+    def stats(self) -> dict:
+        return self.impl.stats_snapshot()
 
 
 @app.cls(
@@ -285,6 +303,10 @@ class OrbMpaServer(_ModalWrapper):
     def relax(self, payload: dict) -> dict:
         return self.impl.serve_relax(payload)
 
+    @modal.fastapi_endpoint(method="GET")
+    def stats(self) -> dict:
+        return self.impl.stats_snapshot()
+
 
 @app.cls(
     image=equflashv2_image,
@@ -309,3 +331,7 @@ class EquflashV2Server(_ModalWrapper):
     @modal.fastapi_endpoint(method="POST")
     def relax(self, payload: dict) -> dict:
         return self.impl.serve_relax(payload)
+
+    @modal.fastapi_endpoint(method="GET")
+    def stats(self) -> dict:
+        return self.impl.stats_snapshot()

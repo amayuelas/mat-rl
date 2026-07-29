@@ -12,7 +12,16 @@ Endpoints:
   POST /relax  {"cifs": [...], "steps": 500, "fmax": 0.02}
       -> {"backend", "energies_ev", "relaxed_cifs", "errors",
           "batched": bool, "wall_s": float}
-  GET  /health -> {"backend": ..., "ready": true}
+  GET  /health -> {"backend", "ready": true, "device", "load_s"}
+  GET  /stats  -> cumulative timing/compute for this process: per-endpoint
+                  request/structure counts, wall seconds, per-structure
+                  latency percentiles, GPU-seconds busy, peak GPU memory.
+
+Backend policy (see README "MLIP backends"): equflashv2 serves the RL
+training reward; orb-mpa + eqv3 + esen serve as held-out test judges, so no
+judge shares weights or training data with the reward model. Launch the whole
+fleet — one backend per GPU — with scripts/run_mlip_servers.sh, and time them
+against each other with scripts/bench_mlip_servers.py.
 
 The model loads ONCE at startup and stays in GPU memory; requests are
 served from the warm process (mirror of Modal's @modal.enter semantics).
@@ -36,6 +45,12 @@ Cluster (no Modal) deployment
 
        export MATRL_MLIP_SCORE_URL=http://127.0.0.1:8300/score
        export MATRL_MLIP_RELAX_URL=http://127.0.0.1:8300/relax
+       export MATRL_MLIP_EXPECT_BACKEND=equflashv2   # fail fast on a mismatch
+
+   MATRL_MLIP_EXPECT_BACKEND makes build_remote_mlip() check /health at
+   startup and refuse to run if the server on that port is serving a
+   different model — without it, pointing at a stale judge server silently
+   trains the policy against the wrong reward.
 
    MP_API_KEY (for the hull cache) comes from the matrl .env as usual;
    gated backends (eqv2/esen, eqv3 ckpt repo) additionally need HF_TOKEN
@@ -61,14 +76,27 @@ def build_app(backend_name: str, device: str):
 
     impl = BACKENDS[backend_name]()
     print(f"[local_mlip_server] loading backend={backend_name} device={device} ...")
-    impl.load(device=device)
-    print(f"[local_mlip_server] backend={backend_name} ready")
+    load_s = impl.load_timed(device=device)
+    print(f"[local_mlip_server] backend={backend_name} ready in {load_s:.1f}s")
 
     app = FastAPI(title=f"matrl-mlip-local-{backend_name}")
 
     @app.get("/health")
     def health() -> dict:
-        return {"backend": impl.backend, "ready": True}
+        """Identity + readiness. Clients (RemoteMLIPEvaluator's
+        MATRL_MLIP_EXPECT_BACKEND check) use `backend` to refuse to train or
+        judge against the wrong model."""
+        return {
+            "backend": impl.backend,
+            "ready": True,
+            "device": device,
+            "load_s": round(load_s, 2),
+        }
+
+    @app.get("/stats")
+    def stats() -> dict:
+        """Cumulative timing/compute accounting for this warm process."""
+        return impl.stats_snapshot()
 
     @app.post("/score")
     def score(payload: dict) -> dict:

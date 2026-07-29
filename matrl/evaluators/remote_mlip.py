@@ -12,6 +12,21 @@ Endpoints (set via constructor args or env):
     MATRL_MLIP_RELAX_URL  POST {"cifs": [...], "steps": int, "fmax": float} ->
         adds {"relaxed_cifs": [str|null, ...]}
 
+Backend pinning: matrl's policy is to train the reward against **equflashv2**
+and judge with held-out models (orb-mpa / eqv3 / esen). Set
+``MATRL_MLIP_EXPECT_BACKEND=equflashv2`` and ``build_remote_mlip`` checks the
+server's ``/health`` at construction, raising if a different model is serving
+that port — a stale judge server on the reward port would otherwise train the
+policy against the wrong energy model, silently and expensively. Responses are
+also checked per request (logged once, never raised, to keep the never-raise
+scoring contract).
+
+Timing: every request records its wall span and the server's own ``wall_s``;
+``timing_stats()`` returns the accumulated view so an RL run or an eval pass
+can report what the MLIP cost without external profiling. Note that scoring is
+concurrent — see ``timing_stats`` for why summed in-flight time is not elapsed
+time, and which number to quote.
+
 Failure convention mirrors chgnet_wrapper: any transport / server / parse
 error yields NaN formation_energy / e_above_hull with ``valid: False`` —
 score() and relax_score() never raise.
@@ -30,6 +45,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 from typing import TYPE_CHECKING, Any
 
 from matrl.evaluators.guards import pathological_cell
@@ -47,6 +63,60 @@ def _nan_result() -> dict[str, Any]:
     return {"formation_energy": _NAN, "e_above_hull": _NAN, "valid": False}
 
 
+def health_url_for(score_url: str) -> str:
+    """/health URL implied by a /score URL (both server flavors expose it)."""
+    base = score_url.rstrip("/")
+    for suffix in ("/score", "/relax"):
+        if base.endswith(suffix):
+            return base[: -len(suffix)] + "/health"
+    return base + "/health"
+
+
+def probe_backend(score_url: str, timeout_s: float = 30.0) -> str:
+    """Blocking probe -> the backend name the server is actually serving.
+
+    Tries ``GET /health`` first (the local FastAPI server); falls back to an
+    empty ``POST /score`` — which every backend answers with its ``backend``
+    field and no compute — so the probe also works against Modal deployments,
+    where each endpoint is its own hostname and there is no /health route.
+    Raises RuntimeError if neither route yields a name.
+    """
+    import json
+    import urllib.request
+
+    health = health_url_for(score_url)
+    errors = []
+    try:
+        with urllib.request.urlopen(health, timeout=timeout_s) as resp:  # noqa: S310
+            payload = json.loads(resp.read().decode())
+        backend = str(payload.get("backend") or "").strip()
+        if backend:
+            return backend
+        errors.append(f"{health}: no 'backend' field in {payload!r}")
+    except Exception as e:  # noqa: BLE001 — fall through to the POST probe
+        errors.append(f"{health}: {e}")
+
+    try:
+        req = urllib.request.Request(
+            score_url,
+            data=json.dumps({"cifs": []}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # noqa: S310
+            payload = json.loads(resp.read().decode())
+        backend = str(payload.get("backend") or "").strip()
+        if backend:
+            return backend
+        errors.append(f"{score_url}: no 'backend' field in {payload!r}")
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"{score_url}: {e}")
+
+    raise RuntimeError(
+        "could not determine the served MLIP backend — " + "; ".join(errors)
+    )
+
+
 class RemoteMLIPEvaluator:
     """Score/relax structures against a remote MLIP HTTP service."""
 
@@ -57,6 +127,7 @@ class RemoteMLIPEvaluator:
         hull_cache: MPConvexHullCache | None = None,
         timeout_s: float | None = None,
         max_batch: int | None = None,
+        expect_backend: str | None = None,
     ) -> None:
         self._score_url = score_url or os.environ.get("MATRL_MLIP_SCORE_URL", "").strip()
         self._relax_url = relax_url or os.environ.get("MATRL_MLIP_RELAX_URL", "").strip()
@@ -72,10 +143,130 @@ class RemoteMLIPEvaluator:
         self._max_batch = max_batch if max_batch is not None else int(
             os.environ.get("MATRL_MLIP_MAX_BATCH", "256")
         )
+        self.expect_backend = (
+            expect_backend
+            if expect_backend is not None
+            else os.environ.get("MATRL_MLIP_EXPECT_BACKEND", "").strip()
+        ) or None
+        # Backend name as reported by the server (from /health or responses).
+        self.backend: str | None = None
+        self._backend_warned = False
         # Micro-batch state: pending (cif, future) pairs + the single drainer.
         self._pending: list[tuple[str, asyncio.Future]] = []
         self._flush_task: asyncio.Task | None = None
         self._session: Any = None  # aiohttp.ClientSession, lazily created
+        self._timing: dict[str, dict[str, float]] = {}
+
+    # -- identity ------------------------------------------------------------
+
+    def check_backend(self, timeout_s: float = 30.0) -> str:
+        """Verify the live server serves ``expect_backend``; return its name.
+
+        Raises RuntimeError on mismatch or if /health is unreachable. Called at
+        construction by ``build_remote_mlip`` when MATRL_MLIP_EXPECT_BACKEND is
+        set, so a misrouted reward server fails the launch instead of quietly
+        training against the wrong model.
+        """
+        served = probe_backend(self._score_url, timeout_s=timeout_s)
+        self.backend = served
+        if self.expect_backend and served != self.expect_backend:
+            raise RuntimeError(
+                f"MLIP backend mismatch at {health_url_for(self._score_url)}: "
+                f"expected {self.expect_backend!r}, server is serving "
+                f"{served!r}. Point MATRL_MLIP_SCORE_URL at the "
+                f"{self.expect_backend} server (scripts/run_mlip_servers.sh "
+                f"prints the per-backend ports) or clear "
+                f"MATRL_MLIP_EXPECT_BACKEND."
+            )
+        return served
+
+    def _note_backend(self, resp: dict[str, Any]) -> None:
+        """Record/verify the backend named in a response payload."""
+        served = resp.get("backend")
+        if not served:
+            return
+        self.backend = str(served)
+        if (
+            self.expect_backend
+            and self.backend != self.expect_backend
+            and not self._backend_warned
+        ):
+            self._backend_warned = True
+            logger.error(
+                "MLIP backend mismatch: expected %s, server at %s is serving "
+                "%s — scores are NOT from the configured model",
+                self.expect_backend, self._score_url, self.backend,
+            )
+
+    # -- timing --------------------------------------------------------------
+
+    def _record(
+        self, endpoint: str, n_structs: int, t0: float, resp: dict[str, Any] | None
+    ) -> None:
+        t1 = time.perf_counter()
+        b = self._timing.setdefault(
+            endpoint,
+            {"requests": 0.0, "structures": 0.0, "failed_requests": 0.0,
+             "inflight_s": 0.0, "server_s": 0.0,
+             "first_start": t0, "last_end": t1},
+        )
+        b["requests"] += 1
+        b["structures"] += n_structs
+        b["inflight_s"] += t1 - t0
+        # Wall span of the whole endpoint's traffic: requests issued
+        # concurrently overlap, so summed in-flight time is NOT elapsed time.
+        b["first_start"] = min(b["first_start"], t0)
+        b["last_end"] = max(b["last_end"], t1)
+        if resp is None:
+            b["failed_requests"] += 1
+        else:
+            try:
+                b["server_s"] += float(resp.get("wall_s") or 0.0)
+            except (TypeError, ValueError):
+                pass
+
+    def timing_stats(self) -> dict[str, Any]:
+        """Accumulated cost of this evaluator.
+
+        Three different seconds, deliberately kept apart:
+
+        ``server_s``     the model's own compute, as reported by the service.
+                         Sums correctly — this is the GPU cost.
+        ``wall_span_s``  first request issued to last response received. With
+                         concurrent scoring this is the elapsed time a caller
+                         actually waits, and the honest denominator for
+                         throughput.
+        ``inflight_s``   sum of per-request waits. Requests issued in parallel
+                         overlap, so this OVERCOUNTS elapsed time (N
+                         simultaneous 25 s waits are 25 s, not N*25 s). Useful
+                         only as a queueing-pressure signal: inflight_s much
+                         greater than wall_span_s means requests are stacking
+                         up behind the server.
+        """
+        out: dict[str, Any] = {"backend": self.backend, "endpoints": {}}
+        total_server = total_span = 0.0
+        for name, b in self._timing.items():
+            n = b["structures"]
+            span = max(b["last_end"] - b["first_start"], 0.0)
+            out["endpoints"][name] = {
+                "requests": int(b["requests"]),
+                "failed_requests": int(b["failed_requests"]),
+                "structures": int(n),
+                "server_s": round(b["server_s"], 3),
+                "wall_span_s": round(span, 3),
+                "inflight_s": round(b["inflight_s"], 3),
+                "server_s_per_structure": round(b["server_s"] / n, 4) if n else None,
+                "wall_s_per_structure": round(span / n, 4) if n else None,
+                "structures_per_s": round(n / span, 3) if span > 0 else None,
+                "mean_concurrency": (
+                    round(b["inflight_s"] / span, 2) if span > 0 else None
+                ),
+            }
+            total_server += b["server_s"]
+            total_span += span
+        out["total_server_s"] = round(total_server, 3)
+        out["total_wall_span_s"] = round(total_span, 3)
+        return out
 
     # -- hull ----------------------------------------------------------------
 
@@ -145,15 +336,19 @@ class RemoteMLIPEvaluator:
             batch = self._pending[: self._max_batch]
             del self._pending[: len(batch)]
             energies: list[Any]
+            t0 = time.perf_counter()
             try:
                 resp = await self._post(
                     self._score_url, {"cifs": [cif for cif, _ in batch]}
                 )
+                self._note_backend(resp)
+                self._record("score", len(batch), t0, resp)
                 energies = resp.get("energies_ev") or []
                 errors = resp.get("errors") or {}
                 if errors:
                     logger.warning("remote MLIP score errors: %s", errors)
             except Exception as e:  # noqa: BLE001 — resolve futures, never leak
+                self._record("score", len(batch), t0, None)
                 logger.warning("remote MLIP score request failed: %s", e)
                 energies = []
             for i, (_, fut) in enumerate(batch):
@@ -204,12 +399,16 @@ class RemoteMLIPEvaluator:
         except Exception as e:  # noqa: BLE001
             logger.warning("CIF serialization failed: %s", e)
             return nan
+        t0 = time.perf_counter()
         try:
             resp = await self._post(
                 self._relax_url,
                 {"cifs": [cif], "steps": int(steps), "fmax": float(fmax)},
             )
+            self._note_backend(resp)
+            self._record("relax", 1, t0, resp)
         except Exception as e:  # noqa: BLE001
+            self._record("relax", 1, t0, None)
             logger.warning("remote MLIP relax request failed: %s", e)
             return nan
         energies = resp.get("energies_ev") or [None]
@@ -243,5 +442,15 @@ class RemoteMLIPEvaluator:
 
 
 def build_remote_mlip() -> RemoteMLIPEvaluator:
-    """Factory mirroring ``build_chgnet``: URLs from env, shared hull cache."""
-    return RemoteMLIPEvaluator(hull_cache=global_hull_cache())
+    """Factory mirroring ``build_chgnet``: URLs from env, shared hull cache.
+
+    When ``MATRL_MLIP_EXPECT_BACKEND`` is set, the served backend is verified
+    against it before the evaluator is handed out — a mismatch (or an
+    unreachable server) raises here, at launch, rather than producing a run
+    scored by the wrong model.
+    """
+    ev = RemoteMLIPEvaluator(hull_cache=global_hull_cache())
+    if ev.expect_backend:
+        served = ev.check_backend()
+        logger.info("remote MLIP backend verified: %s", served)
+    return ev

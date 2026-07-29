@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any
 
@@ -20,6 +21,8 @@ from matrl.evaluators.mace_wrapper import build_mace
 from matrl.evaluators.remote_mlip import build_remote_mlip
 from matrl.evaluators.reference_db import build_ref_db
 from matrl.rubrics.builder import build_phase1_rubric
+
+logger = logging.getLogger(__name__)
 
 
 def load_environment(
@@ -43,9 +46,12 @@ def load_environment(
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
 
-    # Remote MLIP service (Modal) replaces local CHGNet when configured.
+    # Remote MLIP service (equflashv2 is the training reward engine; see
+    # README "MLIP backends") replaces local CHGNet when configured. Set
+    # MATRL_MLIP_EXPECT_BACKEND to make a wrong/stale server fail the launch.
     if os.environ.get("MATRL_MLIP_SCORE_URL", "").strip():
         chgnet = build_remote_mlip()
+        logger.info("reward engine: remote MLIP backend=%s", chgnet.backend)
     else:
         chgnet = build_chgnet()
     mace = build_mace()

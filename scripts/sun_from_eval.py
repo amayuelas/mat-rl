@@ -12,6 +12,20 @@ MP entries for each batch's chemical systems via ReferenceDB.
 
 Usage:
   python scripts/sun_from_eval.py st:runs/eval-X/st_id mt:runs/eval-Y/mt_id ...
+
+Judging (see README "MLIP backends"):
+  --relax            CHGNet relax+score (default judge)
+  --mace             held-out MACE relax judge
+  --remote           single remote MLIP server (MATRL_MLIP_SCORE_URL)
+  --judges [spec]    held-out MLIP panel, all judges in parallel. Bare
+                     --judges = orb-mpa + eqv3 + esen on the default ports
+                     (scripts/run_mlip_servers.sh); or pass
+                     "orb-mpa@http://host:8301,esen@http://host:8303".
+                     Emits one SUN row per judge plus a consensus row, and
+                     per-judge wall/compute timing. Implies --relax.
+  --limit N          score only the first N rows of each run (smoke-testing
+                     the judge fleet; truncated SUN rates are not comparable
+                     to full-run numbers).
 """
 
 from __future__ import annotations
@@ -21,6 +35,7 @@ import asyncio
 import glob
 import json
 import sys
+import time
 
 import matrl  # noqa: F401  (.env autoload)
 from matrl.evaluators.chgnet_wrapper import build_chgnet
@@ -293,21 +308,199 @@ async def remote_relax_and_score_all(structs, evaluator, steps=200):
     return relaxed, e_hulls
 
 
+# Held-out test panel: none of these three is the training reward engine
+# (equflashv2), so agreement between them is evidence the policy found real
+# stability rather than a quirk of the model it was rewarded by. Ports match
+# scripts/run_mlip_servers.sh.
+DEFAULT_TEST_JUDGES = (
+    "orb-mpa@http://127.0.0.1:8301,"
+    "eqv3@http://127.0.0.1:8302,"
+    "esen@http://127.0.0.1:8303"
+)
+
+
+def parse_judges(spec: str) -> list[tuple[str, str]]:
+    """``"backend@base_url,..."`` -> [(backend, base_url)].
+
+    ``default`` expands to the three held-out judges above. A bare backend
+    name (``esen``) takes that backend's default port. Base URLs are given
+    without the endpoint: /score, /relax and /health are derived.
+    """
+    defaults = dict(
+        pair.split("@", 1) for pair in DEFAULT_TEST_JUDGES.split(",")
+    )
+    if spec.strip() in ("", "default", "all"):
+        spec = DEFAULT_TEST_JUDGES
+    out: list[tuple[str, str]] = []
+    for item in spec.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        if "@" in item:
+            backend, url = item.split("@", 1)
+        elif item in defaults:
+            backend, url = item, defaults[item]
+        else:
+            raise SystemExit(
+                f"--judges: {item!r} has no default port; use backend@url "
+                f"(known defaults: {', '.join(sorted(defaults))})"
+            )
+        out.append((backend.strip(), url.strip().rstrip("/")))
+    return out
+
+
+def build_judges(specs: list[tuple[str, str]]):
+    """One verified RemoteMLIPEvaluator per judge (fails fast on mismatch)."""
+    from matrl.evaluators.mp_convex_hull import global_hull_cache
+    from matrl.evaluators.remote_mlip import RemoteMLIPEvaluator
+
+    hull = global_hull_cache()
+    judges = []
+    for backend, base in specs:
+        ev = RemoteMLIPEvaluator(
+            score_url=f"{base}/score",
+            relax_url=f"{base}/relax",
+            hull_cache=hull,
+            expect_backend=backend,
+        )
+        # Raises if that port is serving a different model — otherwise a
+        # mislabeled judge column silently becomes the headline number.
+        ev.check_backend()
+        print(f"[judge] {backend} ready at {base}", file=sys.stderr)
+        judges.append((backend, ev))
+    return judges
+
+
+async def judge_all_parallel(structs, judges, steps=200):
+    """Relax + score the same structures through every judge concurrently.
+
+    Judges live on separate servers/GPUs, so the gather is real parallelism:
+    wall time is the slowest judge, not the sum. Each judge returns its OWN
+    relaxed geometries — SUN is then computed per judge on its own output,
+    which is what makes the columns comparable.
+    """
+    async def _one(name, ev):
+        t0 = time.perf_counter()
+        relaxed, e_hulls = await remote_relax_and_score_all(
+            structs, ev, steps=steps
+        )
+        return {
+            "judge": name,
+            "structs": relaxed,
+            "e_hulls": e_hulls,
+            "wall_s": time.perf_counter() - t0,
+            "timing": ev.timing_stats(),
+        }
+
+    t0 = time.perf_counter()
+    results = await asyncio.gather(*(_one(n, ev) for n, ev in judges))
+    total = time.perf_counter() - t0
+    slowest = max((r["wall_s"] for r in results), default=0.0)
+    serial = sum(r["wall_s"] for r in results)
+    print(
+        f"[judges] {len(results)} judges in {total:.1f}s wall "
+        f"(slowest judge {slowest:.1f}s; serial would be {serial:.1f}s, "
+        f"speedup {serial / total:.2f}x)",
+        file=sys.stderr,
+    )
+    return results
+
+
+def consensus_counts(per_judge_flags: dict[str, list[dict]]) -> dict:
+    """Unanimous / majority SUN across judges, per structure index."""
+    names = list(per_judge_flags)
+    if not names:
+        return {}
+    n = len(per_judge_flags[names[0]])
+    votes = [
+        sum(bool(per_judge_flags[j][i].get("sun")) for j in names)
+        for i in range(n)
+    ]
+    need = len(names) // 2 + 1
+    return {
+        "judges": names,
+        "n": n,
+        "sun_unanimous": sum(1 for v in votes if v == len(names)),
+        "sun_majority": sum(1 for v in votes if v >= need),
+        "sun_any": sum(1 for v in votes if v > 0),
+        "sun_per_judge": {
+            j: sum(1 for f in per_judge_flags[j] if f.get("sun")) for j in names
+        },
+    }
+
+
+def _judges_arg(argv: list[str]) -> tuple[str | None, list[str]]:
+    """Extract ``--judges [spec]`` -> (spec or None, argv minus the flag+value).
+
+    A bare ``--judges`` means the default panel. The value is only consumed
+    when it looks like a judge spec (``backend@url``, ``default``/``all``, or a
+    known backend name) so it can never swallow a ``st:runs/...`` run spec.
+    """
+    known = {p.split("@", 1)[0] for p in DEFAULT_TEST_JUDGES.split(",")}
+    rest: list[str] = []
+    spec: str | None = None
+    skip = False
+    for i, a in enumerate(argv):
+        if skip:
+            skip = False
+            continue
+        if a.startswith("--judges="):
+            spec = a.split("=", 1)[1] or "default"
+            continue
+        if a == "--judges":
+            nxt = argv[i + 1] if i + 1 < len(argv) else ""
+            if nxt in ("default", "all") or "@" in nxt or nxt in known:
+                spec, skip = nxt, True
+            else:
+                spec = "default"
+            continue
+        rest.append(a)
+    return spec, rest
+
+
+def _limit_arg(argv: list[str]) -> tuple[int, list[str]]:
+    """Extract ``--limit N`` / ``--limit=N`` -> (N or 0, argv without it)."""
+    rest: list[str] = []
+    limit = 0
+    skip = False
+    for i, a in enumerate(argv):
+        if skip:
+            skip = False
+            continue
+        if a.startswith("--limit="):
+            limit = int(a.split("=", 1)[1])
+            continue
+        if a == "--limit" and i + 1 < len(argv):
+            limit, skip = int(argv[i + 1]), True
+            continue
+        rest.append(a)
+    return limit, rest
+
+
 async def main():
-    relax = "--relax" in sys.argv
-    mace_judge = "--mace" in sys.argv  # held-out MACE relax judge (with --relax)
-    remote_judge = "--remote" in sys.argv  # held-out remote-MLIP relax judge
-    submit_fallback = "--submit-fallback" in sys.argv  # opt-in diagnostic only
-    specs = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv = sys.argv[1:]
+    # --judges [spec]: score through several held-out MLIP servers in parallel
+    # (default panel: orb-mpa + eqv3 + esen). Implies --relax.
+    judges_spec, argv = _judges_arg(argv)
+    multi_judge = judges_spec is not None
+    relax = "--relax" in argv or multi_judge
+    mace_judge = "--mace" in argv  # held-out MACE relax judge (with --relax)
+    remote_judge = "--remote" in argv  # held-out remote-MLIP relax judge
+    submit_fallback = "--submit-fallback" in argv  # opt-in diagnostic only
+    limit, argv = _limit_arg(argv)
+    specs = [a for a in argv if not a.startswith("--")]
     chgnet = build_chgnet()
     ref_db = build_ref_db()
     relaxer = None
     mace_calc = None
     remote_eval = None
+    judges: list = []
     if relax:
         from matrl.evaluators.mp_convex_hull import global_hull_cache
         hull = global_hull_cache()
-        if remote_judge:
+        if multi_judge:
+            judges = build_judges(parse_judges(judges_spec or "default"))
+        elif remote_judge:
             # URLs from MATRL_MLIP_SCORE_URL / MATRL_MLIP_RELAX_URL — point at
             # whichever judge backend's server is up (orb-mpa / eqv3 / esen).
             from matrl.evaluators.remote_mlip import build_remote_mlip
@@ -323,6 +516,11 @@ async def main():
         kind, run_dir = spec.split(":", 1)
         path = sorted(glob.glob(f"{run_dir}/evals/*/*/results.jsonl"))[-1]
         rows = [json.loads(l) for l in open(path)]
+        if limit:
+            # Smoke-test size: SUN rates from a truncated set are not
+            # comparable to full-run numbers, so this is for checking the
+            # judge fleet end to end, not for reporting.
+            rows = rows[:limit]
         if kind == "st":
             structs = [reconstruct_st(r.get("completion") or []) for r in rows]
         else:
@@ -353,16 +551,32 @@ async def main():
                 return True
             return False
         structs = [None if _pathological(s) else s for s in structs]
-        if relax and remote_judge:
-            structs, e_hulls = await remote_relax_and_score_all(structs, remote_eval)
+        # Each entry is one scored view of this run: (judge label, structures
+        # as that judge relaxed them, e_above_hull under that judge). The
+        # single-judge paths produce exactly one entry, so everything below
+        # (metrics, constraints, summary) is judge-agnostic.
+        judged: list[tuple[str, list, list]] = []
+        judge_timings: dict[str, dict] = {}
+        if relax and multi_judge:
+            for res in await judge_all_parallel(structs, judges):
+                judged.append((res["judge"], res["structs"], res["e_hulls"]))
+                judge_timings[res["judge"]] = {
+                    "wall_s": round(res["wall_s"], 2), **res["timing"],
+                }
+        elif relax and remote_judge:
+            judged.append(
+                ("", *await remote_relax_and_score_all(structs, remote_eval))
+            )
         elif relax and mace_judge:
-            structs, e_hulls = mace_relax_and_score_all(structs, hull, mace_calc)
+            judged.append(("", *mace_relax_and_score_all(structs, hull, mace_calc)))
         elif relax:
-            structs, e_hulls = relax_and_score_all(structs, hull, relaxer)
+            judged.append(("", *relax_and_score_all(structs, hull, relaxer)))
         else:
-            e_hulls = await score_all(structs, chgnet)
+            judged.append(("", structs, await score_all(structs, chgnet)))
 
         # Novelty reference: MP entries for every chemsys in the batch.
+        # Composition is invariant under relaxation, so this is built once
+        # from the pre-relax cells and shared by every judge.
         train = []
         seen = set()
         for s in structs:
@@ -374,51 +588,69 @@ async def main():
             seen.add(key)
             train.extend(r[1] for r in ref_db._fetch_chemsys(key))
 
-        records = [
-            StructureRecord(structure=s, e_above_hull=e)
-            for s, e in zip(structs, e_hulls)
-        ]
-        m = compute_sun_metrics(
-            records, train_structures=train,
-            e_above_hull_threshold=STABLE_THRESHOLD_METASTABLE,
-            structural_novelty=True,
-        )
+        base_name = run_dir.rstrip("/").split("runs/")[-1]
+        per_judge_flags: dict[str, list[dict]] = {}
+        for judge_name, judge_structs, e_hulls in judged:
+            records = [
+                StructureRecord(structure=s, e_above_hull=e)
+                for s, e in zip(judge_structs, e_hulls)
+            ]
+            m = compute_sun_metrics(
+                records, train_structures=train,
+                e_above_hull_threshold=STABLE_THRESHOLD_METASTABLE,
+                structural_novelty=True,
+            )
 
-        # Constraint satisfaction (conditional prompts only): did the model
-        # honor its element set / formula? 'sat' = literal reading (prompted
-        # elements ⊆ generated), 'exact' = no extra elements smuggled in.
-        n_cond = n_sat = n_exact = 0
-        for row, s in zip(rows, structs):
-            info = row.get("info")
-            if isinstance(info, str):
-                try:
-                    info = json.loads(info)
-                except json.JSONDecodeError:
-                    info = None
-            if not isinstance(info, dict) or s is None:
-                continue
-            cs = constraint_satisfied(s, info)
-            if cs is None:
-                continue
-            n_cond += 1
-            n_sat += bool(cs["satisfied"])
-            n_exact += bool(cs["exact"])
+            # Constraint satisfaction (conditional prompts only): did the model
+            # honor its element set / formula? 'sat' = literal reading (prompted
+            # elements ⊆ generated), 'exact' = no extra elements smuggled in.
+            n_cond = n_sat = n_exact = 0
+            for row, s in zip(rows, judge_structs):
+                info = row.get("info")
+                if isinstance(info, str):
+                    try:
+                        info = json.loads(info)
+                    except json.JSONDecodeError:
+                        info = None
+                if not isinstance(info, dict) or s is None:
+                    continue
+                cs = constraint_satisfied(s, info)
+                if cs is None:
+                    continue
+                n_cond += 1
+                n_sat += bool(cs["satisfied"])
+                n_exact += bool(cs["exact"])
 
-        name = run_dir.rstrip("/").split("runs/")[-1]
-        summary[name] = {
-            "n": m.n_total,
-            "reconstructed": sum(1 for s in structs if s is not None),
-            "stable@0.1": m.n_stable,
-            "unique": m.n_unique,
-            "novel": m.n_novel,
-            "novel_prototype": m.n_novel_prototype,
-            "SUN": m.n_sun,
-            "sun_rate": round(m.n_sun / m.n_total, 4),
-            "constraint_n": n_cond,
-            "constraint_sat": round(n_sat / n_cond, 4) if n_cond else None,
-            "constraint_exact": round(n_exact / n_cond, 4) if n_cond else None,
-        }
-        print(name, "->", summary[name], flush=True)
+            name = f"{base_name}::{judge_name}" if judge_name else base_name
+            summary[name] = {
+                "n": m.n_total,
+                "reconstructed": sum(1 for s in judge_structs if s is not None),
+                "stable@0.1": m.n_stable,
+                "unique": m.n_unique,
+                "novel": m.n_novel,
+                "novel_prototype": m.n_novel_prototype,
+                "SUN": m.n_sun,
+                "sun_rate": round(m.n_sun / m.n_total, 4),
+                "constraint_n": n_cond,
+                "constraint_sat": round(n_sat / n_cond, 4) if n_cond else None,
+                "constraint_exact": round(n_exact / n_cond, 4) if n_cond else None,
+            }
+            if judge_name:
+                summary[name]["judge"] = judge_name
+                summary[name]["judge_timing"] = judge_timings.get(judge_name)
+                per_judge_flags[judge_name] = m.per_structure
+            print(name, "->", summary[name], flush=True)
+
+        if len(per_judge_flags) > 1:
+            # Cross-judge agreement: 'unanimous' is the conservative discovery
+            # count (every held-out model calls it SUN), 'majority' the
+            # headline. Divergence between them measures how much a claimed
+            # discovery depends on which MLIP scored it.
+            summary[f"{base_name}::consensus"] = consensus_counts(per_judge_flags)
+            print(
+                base_name, "-> consensus", summary[f"{base_name}::consensus"],
+                flush=True,
+            )
     print("\n=== FINAL ===")
     print(json.dumps(summary, indent=2))
 

@@ -15,6 +15,10 @@ Request/response contract (unchanged from the Modal service):
   serve_relax({"cifs": [...], "steps": 500, "fmax": 0.02})
       -> {"backend", "energies_ev", "relaxed_cifs": [str|None,...],
           "errors", "batched": bool, "wall_s": float}
+  stats_snapshot()
+      -> cumulative timing/compute accounting for this warm process (see
+         ServiceStats): request + structure counts, wall seconds, per-structure
+         latency percentiles, GPU-seconds and peak GPU memory.
 
 PLaID-exact defaults: steps=500, fmax=0.02, FIRE + Frechet cell filter.
 The service returns RAW total energies (eV) + relaxed structures only;
@@ -161,15 +165,186 @@ def _figshare_download(url: str, dest_name: str) -> str:
     return dest
 
 
+class ServiceStats:
+    """Cumulative timing/compute accounting for one warm server process.
+
+    Every /score and /relax request is recorded here (see
+    MLIPBackend.serve_score / serve_relax, which wrap the implementations), so
+    "how much GPU time did this backend cost" is answerable from the running
+    service itself — no external profiler, no re-run. Latency samples are kept
+    per endpoint in a bounded ring so percentiles stay honest without growing
+    without bound over a multi-day RL run.
+
+    GPU-seconds here means *service-busy* GPU-seconds (wall time inside a
+    request on a process that owns its GPU), which is the number that matters
+    for reserving GPUs: a warm server idling between requests is billed by the
+    reservation, not by this counter.
+    """
+
+    MAX_SAMPLES = 4096
+
+    def __init__(self) -> None:
+        import threading
+
+        self._lock = threading.Lock()
+        self.started_at = time.time()
+        self.load_s: float | None = None
+        self.device: str | None = None
+        self._ep: dict[str, dict] = {}
+
+    def _bucket(self, endpoint: str) -> dict:
+        return self._ep.setdefault(
+            endpoint,
+            {"requests": 0, "structures": 0, "ok": 0, "errors": 0,
+             "wall_s": 0.0, "batched_requests": 0, "samples": []},
+        )
+
+    def record(
+        self, endpoint: str, n_structs: int, resp: dict, wall_s: float
+    ) -> None:
+        """Record one served request (called under the server's own thread)."""
+        n_ok = sum(1 for e in (resp.get("energies_ev") or []) if e is not None)
+        with self._lock:
+            b = self._bucket(endpoint)
+            b["requests"] += 1
+            b["structures"] += n_structs
+            b["ok"] += n_ok
+            b["errors"] += len(resp.get("errors") or {})
+            b["wall_s"] += wall_s
+            if resp.get("batched"):
+                b["batched_requests"] += 1
+            if n_structs > 0:
+                # Per-structure latency: the number that scales with batch
+                # size, and the one the RL reward loop actually feels.
+                b["samples"].append(wall_s / n_structs)
+                if len(b["samples"]) > self.MAX_SAMPLES:
+                    del b["samples"][: len(b["samples"]) - self.MAX_SAMPLES]
+
+    @staticmethod
+    def _percentiles(samples: list[float]) -> dict:
+        if not samples:
+            return {}
+        xs = sorted(samples)
+
+        def pct(p: float) -> float:
+            # Nearest-rank; n is small enough that interpolation buys nothing.
+            i = min(len(xs) - 1, max(0, int(round(p * (len(xs) - 1)))))
+            return round(xs[i], 6)
+
+        return {
+            "n": len(xs),
+            "mean_s": round(sum(xs) / len(xs), 6),
+            "p50_s": pct(0.50),
+            "p90_s": pct(0.90),
+            "p99_s": pct(0.99),
+            "max_s": round(xs[-1], 6),
+        }
+
+    def snapshot(self) -> dict:
+        """JSON-safe view of everything recorded so far."""
+        with self._lock:
+            eps = {
+                name: {
+                    **{k: v for k, v in b.items() if k != "samples"},
+                    "wall_s": round(b["wall_s"], 3),
+                    "per_structure_s": self._percentiles(b["samples"]),
+                    "structures_per_s": (
+                        round(b["structures"] / b["wall_s"], 3)
+                        if b["wall_s"] > 0 else None
+                    ),
+                }
+                for name, b in self._ep.items()
+            }
+            load_s, device, started = self.load_s, self.device, self.started_at
+        busy_s = sum(e["wall_s"] for e in eps.values())
+        uptime_s = time.time() - started
+        return {
+            "uptime_s": round(uptime_s, 1),
+            "load_s": round(load_s, 2) if load_s is not None else None,
+            "device": device,
+            "endpoints": eps,
+            # Compute accounting: this process owns one GPU, so busy wall
+            # seconds are GPU-seconds spent serving.
+            "gpu_seconds_busy": round(busy_s, 2),
+            "gpu_utilization_frac": (
+                round(busy_s / uptime_s, 4) if uptime_s > 0 else None
+            ),
+            **_gpu_memory_stats(),
+        }
+
+
+def _gpu_memory_stats() -> dict:
+    """Peak/current allocated GPU memory, or {} when torch/CUDA is absent."""
+    try:
+        import torch
+
+        if not torch.cuda.is_available():
+            return {}
+        return {
+            "gpu_name": torch.cuda.get_device_name(),
+            "gpu_mem_allocated_mb": round(
+                torch.cuda.memory_allocated() / 1024**2, 1
+            ),
+            "gpu_mem_peak_mb": round(
+                torch.cuda.max_memory_allocated() / 1024**2, 1
+            ),
+            "gpu_mem_reserved_peak_mb": round(
+                torch.cuda.max_memory_reserved() / 1024**2, 1
+            ),
+        }
+    except Exception:  # noqa: BLE001 - stats must never break serving
+        return {}
+
+
 class MLIPBackend:
-    """Backend-agnostic request handling; subclasses provide calc + relax."""
+    """Backend-agnostic request handling; subclasses provide calc + relax.
+
+    serve_score/serve_relax are template methods: they time the request and
+    record it in ``self.stats``, then delegate to ``_score_impl`` /
+    ``_relax_impl``. Subclasses override the ``_impl`` methods (never the
+    public ones) so timing accounting holds for every backend on both the
+    Modal and the local server.
+    """
 
     backend = "base"
+
+    def __init__(self) -> None:
+        self.stats = ServiceStats()
 
     def load(self, device: str = "cuda") -> None:  # pragma: no cover - abstract
         raise NotImplementedError
 
+    def load_timed(self, device: str = "cuda") -> float:
+        """load() + record model-construction time in the stats snapshot."""
+        t0 = time.perf_counter()
+        self.load(device=device)
+        load_s = time.perf_counter() - t0
+        self.stats.load_s = load_s
+        self.stats.device = device
+        return load_s
+
+    def stats_snapshot(self) -> dict:
+        return {"backend": self.backend, **self.stats.snapshot()}
+
     def serve_score(self, payload: dict) -> dict:
+        t0 = time.perf_counter()
+        resp = self._score_impl(payload)
+        self.stats.record(
+            "score", len(payload.get("cifs") or []), resp,
+            time.perf_counter() - t0,
+        )
+        return resp
+
+    def serve_relax(self, payload: dict) -> dict:
+        t0 = time.perf_counter()
+        resp = self._relax_impl(payload)
+        self.stats.record(
+            "relax", len(payload.get("cifs") or []), resp,
+            time.perf_counter() - t0,
+        )
+        return resp
+
+    def _score_impl(self, payload: dict) -> dict:
         cifs = payload["cifs"]
         energies: list[float | None] = [None] * len(cifs)
         errors: dict[str, str] = {}
@@ -192,7 +367,7 @@ class MLIPBackend:
             "wall_s": time.perf_counter() - t0,
         }
 
-    def serve_relax(self, payload: dict) -> dict:
+    def _relax_impl(self, payload: dict) -> dict:
         return self._serve_relax_serial(payload)
 
     def _serve_relax_serial(self, payload: dict) -> dict:
@@ -246,6 +421,7 @@ class OrbBackend(MLIPBackend):
         backend: str = "orb",
         orb_variant: str = "orb_v3_conservative_inf_omat",
     ):
+        super().__init__()
         self.backend = backend
         self.orb_variant = orb_variant
 
@@ -265,7 +441,7 @@ class OrbBackend(MLIPBackend):
             else ORBCalculator(self.orbff, device=device)
         )
 
-    def serve_relax(self, payload: dict) -> dict:
+    def _relax_impl(self, payload: dict) -> dict:
         """Batched relax via torch-sim; falls back to serial ASE on failure.
 
         Settings mirror PLaID e_above_hull_batched.py exactly (max_steps=500,
@@ -367,7 +543,7 @@ class Eqv3Backend(MLIPBackend):
 
         self.calc = OCPCalculator(checkpoint_path=ckpt, cpu=(device == "cpu"))
 
-    def serve_relax(self, payload: dict) -> dict:
+    def _relax_impl(self, payload: dict) -> dict:
         # eqv3's forked stack has no working torch-sim pairing yet: serial.
         return self._serve_relax_serial(payload)
 
@@ -381,6 +557,7 @@ class Fairchem1Backend(MLIPBackend):
     """
 
     def __init__(self, backend: str, ckpt_file: str, max_memory_scaler: float):
+        super().__init__()
         self.backend = backend
         self.ckpt_file = ckpt_file
         self.max_memory_scaler = max_memory_scaler
@@ -397,7 +574,7 @@ class Fairchem1Backend(MLIPBackend):
         self._cpu = cpu
         self._ts_model = None  # torch-sim FairChemModel, built on first /relax
 
-    def serve_relax(self, payload: dict) -> dict:
+    def _relax_impl(self, payload: dict) -> dict:
         """Batched relax via torch-sim; falls back to serial ASE on failure.
 
         Mirrors PLaID evals/e_above_hull_batched.py exactly: old torch-sim
@@ -514,7 +691,7 @@ class EquflashV2Backend(MLIPBackend):
 
         self.calc = UCalculator(checkpoint_path=self.ckpt, cpu=(device == "cpu"))
 
-    def serve_relax(self, payload: dict) -> dict:
+    def _relax_impl(self, payload: dict) -> dict:
         """Batched relax via the repo's torch-sim GgnnModel wrapper;
         serial-ASE fallback on failure (same contract as OrbBackend)."""
         import torch_sim as ts
