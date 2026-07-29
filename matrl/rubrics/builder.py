@@ -37,7 +37,11 @@ PHASE1_WEIGHTS = {
     "mace": 1.0,
     "group_diversity": 0.5,
     "submission": 0.5,
-    "efficiency": 0.3,
+    # 0.3 → 0.0 (2026-07): on eval-rlmt-800 the bonus fired in 25/800
+    # rollouts (mean 0.016) — dead weight whose only pressure ("evaluate
+    # less") points against the measured value of evaluations. Kept
+    # registered at weight 0 so the results column stays for monitoring.
+    "efficiency": 0.0,
     "sun_bonus": 0.0,  # terminal S.U.N.-conjunction bonus (honest reward only)
 }
 

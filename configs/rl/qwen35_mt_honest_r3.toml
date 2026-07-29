@@ -66,4 +66,10 @@ temperature = 1.15
 [[orchestrator.train.env]]
 id = "matrl-multiturn"
 name = "matrl-multiturn-stability"
-args = { max_eval_rows = 500, max_turns = 8, max_evaluations = 4, unconditional_frac = 0.2, rubric_weight_overrides = { group_diversity = 1.5, sun_bonus = 1.0 }, honest_stability = true }
+# Round-3 exploration capacity: max_evaluations 4 -> 8 (at 4 the policy
+# substituted blind: ~5.3 substitutions vs ~2.1 evals per rollout) and
+# max_turns 8 -> 10 to make the budget spendable — a candidate is only
+# evaluable the turn AFTER it is created, so with retrieve-first and
+# submit-last, 8 turns left ~6 eval slots. Token check (eval-rlmt-800):
+# ~427 tok/turn, 10-turn episodes p50 ~4.3k / max ~7.4k < seq_len 8192.
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, unconditional_frac = 0.2, rubric_weight_overrides = { group_diversity = 1.5, sun_bonus = 1.0 }, honest_stability = true }

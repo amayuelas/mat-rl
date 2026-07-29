@@ -29,6 +29,50 @@ from matrl.wyckoff.parse import wyckoff_to_structure
 EFFICIENCY_E_HULL_GATE = 0.1
 
 
+def _last_assistant_tool_calls(completion: Any) -> list:
+    """Tool calls of the final assistant message ([] if none).
+
+    Handles both live rubric messages (verifiers pydantic objects with
+    ``.role`` / ``.tool_calls``) and replayed JSONL dicts.
+    """
+    if not isinstance(completion, list):
+        return []
+    for msg in reversed(completion):
+        role = getattr(msg, "role", None)
+        if role is None and isinstance(msg, dict):
+            role = msg.get("role")
+        if role != "assistant":
+            continue
+        tcs = getattr(msg, "tool_calls", None)
+        if tcs is None and isinstance(msg, dict):
+            tcs = msg.get("tool_calls")
+        return list(tcs or [])
+    return []
+
+
+def _trailing_submit_id(completion: Any) -> str | None:
+    """candidate_id of a ``submit`` call in the final assistant message."""
+    import json as _json
+
+    for tc in _last_assistant_tool_calls(completion):
+        name = getattr(tc, "name", None)
+        args = getattr(tc, "arguments", None)
+        if name is None and isinstance(tc, dict):
+            fn = tc.get("function") or tc
+            name = fn.get("name")
+            args = fn.get("arguments")
+        if name != "submit":
+            continue
+        if isinstance(args, str):
+            try:
+                args = _json.loads(args)
+            except _json.JSONDecodeError:
+                continue
+        if isinstance(args, dict) and args.get("candidate_id") is not None:
+            return str(args["candidate_id"])
+    return None
+
+
 async def submission_reward(
     state: dict[str, Any], parser: Any = None, completion: Any = None, **kwargs
 ) -> float:
@@ -64,9 +108,35 @@ async def submission_reward(
                 state["chgnet"] = evaluations[sub_id]
             return 1.0
 
+        candidates: dict[str, Any] = state.get("candidates") or {}
+
+        # Final-turn ("trailing") submit: the env stops at max_turns before
+        # executing the last turn's tools, so a submit emitted there never
+        # registered (7/800 rollouts on eval-rlmt-800) and policies learned to
+        # submit a turn early. Honor it here by mirroring the submit tool's
+        # registration rules (known + valid candidate). The offline S.U.N.
+        # replay (sun_from_eval.reconstruct_mt) already counted these as
+        # submissions, so this aligns the reward with the metric.
+        trailing_id = _trailing_submit_id(completion)
+        if trailing_id is not None:
+            cand = candidates.get(trailing_id)
+            if (
+                cand is not None
+                and cand.get("valid")
+                and cand.get("structure") is not None
+            ):
+                state["submission"] = trailing_id
+                state["submission_structure"] = cand["structure"]
+                state["trailing_submit"] = True
+                state["structure"] = cand["structure"]
+                state["valid"] = True
+                state["submitted"] = True
+                if trailing_id in evaluations:
+                    state["chgnet"] = evaluations[trailing_id]
+                return 1.0
+
         # No explicit submit: fall back to the best-so-far evaluated candidate.
         best_id = state.get("best_evaluated")
-        candidates: dict[str, Any] = state.get("candidates") or {}
         if best_id is not None and best_id in candidates:
             cand = candidates[best_id]
             struct = cand.get("structure")

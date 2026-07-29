@@ -1,7 +1,17 @@
-"""`evaluate_structure` tool: CHGNet scoring + ref-DB similarity + properties."""
+"""`evaluate_structure` tool: stability scoring + ref-DB similarity + properties.
+
+Feedback–reward alignment (2026-07): the honest reward pays on the RELAXED
+e_above_hull (``relax_score``, ``MATRL_RELAX_STEPS``), but this tool used to
+return the single-point score — the agent ranked its candidates by a different
+number than it was paid on (raw vs relaxed SUN diverged 22 vs 55 on rlmt_800).
+The tool now runs the same short relax as the reward, so in-rollout selection
+optimizes the actual objective. ``MATRL_EVALUATE_RELAX=0`` restores the old
+single-point behavior (A/B ablation knob).
+"""
 
 from __future__ import annotations
 
+import os
 from typing import Any, Callable
 
 from matrl.evaluators.properties import structure_properties
@@ -17,7 +27,8 @@ def make_evaluate_tool(
     """Build the ``evaluate_structure`` tool."""
 
     async def evaluate_structure(candidate_id: str, state: dict[str, Any]) -> dict:
-        """Score a previously proposed candidate with CHGNet + property readout.
+        """Score a previously proposed candidate: short geometry relaxation +
+        stability readout (relaxed e_above_hull) + property readout.
 
         EXPENSIVE — each successful call consumes one unit of the per-rollout
         evaluation budget.
@@ -43,11 +54,35 @@ def make_evaluate_tool(
             }
 
         struct = cand["structure"]
+        use_relax = (
+            os.environ.get("MATRL_EVALUATE_RELAX", "1") != "0"
+            and hasattr(chgnet, "relax_score")
+        )
         try:
-            chgnet_res = await chgnet.score(struct)
+            if use_relax:
+                # Same relax depth as the reward (stability.RELAX_STEPS), so
+                # the number the agent sees is the number it is paid on.
+                # Imported lazily to keep tools free of rubric imports at
+                # module load.
+                from matrl.rubrics.stability import RELAX_STEPS
+
+                res = await chgnet.relax_score(struct, steps=RELAX_STEPS)
+                # Keep the record structure-free: it is propagated into
+                # state["chgnet"] by submission_reward and serialized with
+                # rollout state.
+                chgnet_res = {
+                    k: res[k]
+                    for k in ("formation_energy", "e_above_hull", "valid")
+                    if k in res
+                }
+                chgnet_res["relaxed"] = True
+                chgnet_res["relax_steps"] = RELAX_STEPS
+            else:
+                chgnet_res = await chgnet.score(struct)
+                chgnet_res = {**chgnet_res, "relaxed": False}
         except Exception as e:
             return {
-                "error": f"chgnet score failed: {e}",
+                "error": f"stability scoring failed: {e}",
                 "evaluations_remaining": remaining,
             }
 
@@ -86,6 +121,7 @@ def make_evaluate_tool(
             "candidate_id": candidate_id,
             "formation_energy": record.get("formation_energy"),
             "e_above_hull": record.get("e_above_hull"),
+            "relaxed": bool(record.get("relaxed", False)),
             "max_similarity_to_known": float(sim),
             "nearest_known": nearest,
             "hhi": hhi,

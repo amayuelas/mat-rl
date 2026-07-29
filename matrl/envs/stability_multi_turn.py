@@ -6,6 +6,7 @@ phase-1 stability-first rubric.
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any
 
@@ -32,9 +33,17 @@ from matrl.tools import (
     make_submit_tool,
     make_substitute_tool,
 )
+from matrl.tools.timing import add_tool_timing_metrics, timed_tool
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_MAX_TURNS = 8
-DEFAULT_MAX_EVALUATIONS = 4
+# 4 → 8 (2026-07, pre-round-3): at budget 4 the RL policy ran ~5.3 blind
+# substitutions against ~2.1 evaluations per rollout, and measured stability
+# rose steeply with evaluations used (0 evals → 0.031 mean stability reward,
+# 2 → 0.117 on eval-rlmt-800). Evaluations are the exploration currency;
+# with the batched MLIP service they are no longer the cost bottleneck.
+DEFAULT_MAX_EVALUATIONS = 8
 
 
 class StabilityMultiTurnEnv(vf.StatefulToolEnv):
@@ -90,15 +99,16 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
         remaining = self.max_turns - len(state.get("trajectory", []))
         if remaining < 1:
             return tool_messages
-        # A submit only registers if the tool executes on the *next* turn, so a
-        # submit emitted on the final turn is lost. The effective deadline is
-        # thus one turn early: urge submission while >=2 turns remain.
+        # Tools normally execute on the next turn, but a submit emitted on the
+        # final turn still counts: submission_reward honors a "trailing"
+        # submit (matrl/rubrics/multiturn.py). Keep the urgency at <=2 turns
+        # anyway — a failed submit (unknown/invalid candidate) can only be
+        # retried if a turn remains to read the error.
         if remaining <= 2:
             note = (
-                "[Submit now] This is your last chance to submit and have it "
-                "count — call submit(candidate_id) with your best candidate on "
-                "THIS turn. A submission made on the final turn does NOT "
-                "register, and not submitting incurs a penalty."
+                f"[Submit now] Only {remaining} turn(s) left — call "
+                "submit(candidate_id) with your best candidate on THIS turn. "
+                "Not submitting incurs a penalty."
             )
         else:
             note = (
@@ -147,9 +157,12 @@ def load_environment(
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
 
-    # Remote MLIP service (Modal) replaces local CHGNet when configured.
+    # Remote MLIP service (equflashv2 is the training reward engine; see
+    # README "MLIP backends") replaces local CHGNet when configured. Set
+    # MATRL_MLIP_EXPECT_BACKEND to make a wrong/stale server fail the launch.
     if os.environ.get("MATRL_MLIP_SCORE_URL", "").strip():
         chgnet = build_remote_mlip()
+        logger.info("reward engine: remote MLIP backend=%s", chgnet.backend)
     else:
         chgnet = build_chgnet()
     mace = build_mace()
@@ -251,13 +264,23 @@ def load_environment(
         max_turns=max_turns,
         **kwargs,
     )
-    for tool in (
-        retrieve_tool,
-        propose_tool,
-        substitute_tool,
-        check_novelty_tool,
-        evaluate_tool,
-        submit_tool,
-    ):
+    # Per-tool wall time -> `<tool>_s` columns alongside `<tool>_calls`.
+    # verifiers times each turn (env spans) but not each tool, so without this
+    # a slow turn can't be attributed to the MLIP vs the MP API.
+    tools = [
+        timed_tool(tool)
+        for tool in (
+            retrieve_tool,
+            propose_tool,
+            substitute_tool,
+            check_novelty_tool,
+            evaluate_tool,
+            submit_tool,
+        )
+    ]
+    for tool in tools:
         env.add_tool(tool, args_to_skip=["state"])
+    # Registered on ToolEnv's own monitor rubric, which is where the sibling
+    # `<tool>_calls` metrics live (env.rubric is a RubricGroup — no add_metric).
+    add_tool_timing_metrics(env.tool_monitor_rubric, [t.__name__ for t in tools])
     return env

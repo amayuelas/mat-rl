@@ -34,10 +34,18 @@ def _k_br() -> Structure:
 
 
 class _DummyChg:
+    """Duck-types the evaluator interface (score + relax_score, like CHGNet
+    wrapper / RemoteMLIP). ``calls`` counts either path so budget tests hold
+    regardless of which one the evaluate tool takes; relax returns a slightly
+    lower e_hull so tests can tell the paths apart."""
+
+    RELAX_IMPROVEMENT = 0.01
+
     def __init__(self, e_above_hull: float = 0.02, formation_energy: float = -1.0):
         self._e_hull = e_above_hull
         self._e_form = formation_energy
         self.calls = 0
+        self.relax_calls = 0
 
     async def score(self, structure: Any) -> dict[str, Any]:
         self.calls += 1
@@ -45,6 +53,19 @@ class _DummyChg:
             "formation_energy": self._e_form,
             "e_above_hull": self._e_hull,
             "valid": True,
+        }
+
+    async def relax_score(
+        self, structure: Any, steps: int = 20, fmax: float = 0.1
+    ) -> dict[str, Any]:
+        self.calls += 1
+        self.relax_calls += 1
+        self.last_relax_steps = steps
+        return {
+            "formation_energy": self._e_form,
+            "e_above_hull": self._e_hull - self.RELAX_IMPROVEMENT,
+            "valid": True,
+            "relaxed_structure": structure,
         }
 
 
@@ -392,3 +413,155 @@ async def test_evaluate_tracks_best_so_far():
     assert state["best_evaluated"] == a["candidate_id"]
     await evaluate(b["candidate_id"], state=state)
     assert state["best_evaluated"] == b["candidate_id"]
+
+
+# ---------------------------------------------------------------------------
+# Round-3 agent improvements: relax-in-evaluate, budget/weights, trailing submit.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_evaluate_uses_reward_aligned_relax():
+    """The tool must score with the same relax as the reward (RELAX_STEPS)."""
+    from matrl.rubrics.stability import RELAX_STEPS
+
+    propose = make_propose_tool()
+    chg = _DummyChg(e_above_hull=0.05)
+    evaluate = make_evaluate_tool(chgnet=chg, ref_db=_DummyRef(), budget=2)
+    state: dict[str, Any] = {
+        "candidates": {}, "evaluations": {}, "evaluations_used": 0,
+        "evaluation_budget": 2, "best_evaluated": None,
+    }
+    r = await propose(structure_to_wyckoff_text(_na_cl()), state=state)
+    ev = await evaluate(r["candidate_id"], state=state)
+
+    assert chg.relax_calls == 1
+    assert chg.last_relax_steps == RELAX_STEPS
+    assert ev["relaxed"] is True
+    # Relaxed number, not the single-point one.
+    assert ev["e_above_hull"] == pytest.approx(0.05 - _DummyChg.RELAX_IMPROVEMENT)
+    record = state["evaluations"][r["candidate_id"]]
+    assert record["relaxed"] is True and record["relax_steps"] == RELAX_STEPS
+    # No structure object leaks into the propagated record.
+    assert "relaxed_structure" not in record
+
+
+@pytest.mark.asyncio
+async def test_evaluate_relax_kill_switch(monkeypatch):
+    monkeypatch.setenv("MATRL_EVALUATE_RELAX", "0")
+    propose = make_propose_tool()
+    chg = _DummyChg(e_above_hull=0.05)
+    evaluate = make_evaluate_tool(chgnet=chg, ref_db=_DummyRef(), budget=2)
+    state: dict[str, Any] = {
+        "candidates": {}, "evaluations": {}, "evaluations_used": 0,
+        "evaluation_budget": 2, "best_evaluated": None,
+    }
+    r = await propose(structure_to_wyckoff_text(_na_cl()), state=state)
+    ev = await evaluate(r["candidate_id"], state=state)
+    assert chg.relax_calls == 0 and chg.calls == 1
+    assert ev["relaxed"] is False
+    assert ev["e_above_hull"] == pytest.approx(0.05)  # single-point value
+
+
+def test_round3_defaults():
+    """Pins the round-3 knobs: eval budget 8, efficiency weight zeroed."""
+    from matrl.envs.stability_multi_turn import DEFAULT_MAX_EVALUATIONS
+    from matrl.rubrics.builder import PHASE1_WEIGHTS
+
+    assert DEFAULT_MAX_EVALUATIONS == 8
+    assert PHASE1_WEIGHTS["efficiency"] == 0.0
+
+
+def _submit_completion_dicts(cid: str) -> list[dict]:
+    """Saved-JSONL shape: dict messages, OpenAI-style nested function."""
+    return [
+        {"role": "user", "content": "go"},
+        {"role": "assistant", "content": "submitting",
+         "tool_calls": [{"function": {
+             "name": "submit",
+             "arguments": f'{{"candidate_id": "{cid}"}}'}}]},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_trailing_submit_registers_full_credit():
+    """A submit emitted on the final (never-executed) turn earns 1.0."""
+    s = _na_cl()
+    state: dict[str, Any] = {
+        "candidates": {"c0": {"valid": True, "structure": s}},
+        "evaluations": {"c0": {"formation_energy": -1.0, "e_above_hull": 0.02,
+                               "valid": True}},
+        "submission": None, "submission_structure": None,
+        "best_evaluated": "c0",
+    }
+    r = await submission_reward(state, completion=_submit_completion_dicts("c0"))
+    assert r == 1.0
+    assert state["submission"] == "c0"
+    assert state["trailing_submit"] is True
+    assert state["structure"] is s
+    # Cached evaluation propagates exactly like an executed submit.
+    assert state["chgnet"]["e_above_hull"] == pytest.approx(0.02)
+
+
+@pytest.mark.asyncio
+async def test_trailing_submit_attr_style_messages():
+    """Live rubric messages are pydantic-style objects, not dicts."""
+    from types import SimpleNamespace
+
+    s = _k_br()
+    state: dict[str, Any] = {
+        "candidates": {"c1": {"valid": True, "structure": s}},
+        "evaluations": {}, "submission": None, "submission_structure": None,
+        "best_evaluated": None,
+    }
+    completion = [
+        SimpleNamespace(role="assistant", content="", tool_calls=[
+            SimpleNamespace(name="submit",
+                            arguments='{"candidate_id": "c1"}'),
+        ]),
+    ]
+    r = await submission_reward(state, completion=completion)
+    assert r == 1.0 and state["submission"] == "c1"
+
+
+@pytest.mark.asyncio
+async def test_trailing_submit_invalid_candidate_falls_back():
+    """Unknown/invalid trailing submits keep the old fallback semantics."""
+    s = _na_cl()
+    state: dict[str, Any] = {
+        "candidates": {"c0": {"valid": True, "structure": s}},
+        "evaluations": {"c0": {"e_above_hull": 0.02, "valid": True}},
+        "submission": None, "submission_structure": None,
+        "best_evaluated": "c0",
+    }
+    # Unknown id -> no registration; best-evaluated fallback pays 0.0.
+    r = await submission_reward(state, completion=_submit_completion_dicts("c9"))
+    assert r == 0.0
+    assert state.get("submission") is None
+    assert state.get("trailing_submit") is None
+
+    # Invalid candidate -> same.
+    state2: dict[str, Any] = {
+        "candidates": {"c0": {"valid": False, "structure": None,
+                              "reason": "charge imbalance"}},
+        "evaluations": {}, "submission": None, "submission_structure": None,
+        "best_evaluated": None,
+    }
+    r2 = await submission_reward(state2, completion=_submit_completion_dicts("c0"))
+    assert r2 == -0.5
+
+
+@pytest.mark.asyncio
+async def test_executed_submit_still_wins_over_trailing():
+    """An already-registered submission short-circuits before trailing logic."""
+    s, s2 = _na_cl(), _k_br()
+    state: dict[str, Any] = {
+        "candidates": {"c0": {"valid": True, "structure": s},
+                       "c1": {"valid": True, "structure": s2}},
+        "evaluations": {}, "submission": "c0", "submission_structure": s,
+        "best_evaluated": None,
+    }
+    r = await submission_reward(state, completion=_submit_completion_dicts("c1"))
+    assert r == 1.0
+    assert state["submission"] == "c0"          # executed submit untouched
+    assert state.get("trailing_submit") is None
