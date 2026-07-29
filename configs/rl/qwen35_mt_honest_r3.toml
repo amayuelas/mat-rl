@@ -12,6 +12,9 @@
 # Fresh from sft270 to 120 steps; A/B partner of qwen35_mt_ab_control (single-point)
 # and qwen35_mt_ab_relaxed (relaxed + MACE gate). Compare all three at n>=200,
 # and DFT-certify the honest arm's claimed S.U.N. discoveries.
+# REWARD ENGINE: source scripts/r3_reward_env.sh in the launch shell FIRST
+# (both lineages must score on the same MLIP; EXPECT_BACKEND makes a wrong
+# or missing server fail the launch instead of silently using CHGNet).
 #   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 #   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
 #   CHGNET_DEVICE=cuda:7 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \

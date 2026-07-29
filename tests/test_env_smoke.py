@@ -50,7 +50,7 @@ def test_load_environment_smoke(monkeypatch):
 
     monkeypatch.setattr(t0, "build_mp20_dataset", _tiny)
     monkeypatch.setattr(t0, "build_wbm_test_set", _tiny)
-    monkeypatch.setattr(t0, "build_chgnet", lambda: _Dummy())
+    monkeypatch.setattr(t0, "build_reward_engine", lambda: _Dummy())
     monkeypatch.setattr(t0, "build_mace", lambda: _DummyMace())
     monkeypatch.setattr(t0, "build_ref_db", lambda: _DummyRef())
 

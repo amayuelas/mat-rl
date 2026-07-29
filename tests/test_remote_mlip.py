@@ -351,3 +351,44 @@ async def test_concurrent_waits_do_not_inflate_elapsed_time(monkeypatch):
     assert relax["mean_concurrency"] > 1.5
     # Throughput is derived from the span, so it reflects the parallelism.
     assert relax["structures_per_s"] > n / (0.2 * n)
+
+
+# --- shared reward-engine factory (ST/MT matched-pair guarantee) -------------
+
+
+def test_build_reward_engine_expect_without_url_raises(monkeypatch):
+    """EXPECT_BACKEND without a URL must fail, not silently use CHGNet —
+    that silent fallback is how a matched pair trains on different rewards."""
+    from matrl.evaluators.remote_mlip import build_reward_engine
+
+    monkeypatch.delenv("MATRL_MLIP_SCORE_URL", raising=False)
+    monkeypatch.setenv("MATRL_MLIP_EXPECT_BACKEND", "equflashv2")
+    with pytest.raises(RuntimeError, match="refusing to silently fall back"):
+        build_reward_engine()
+
+
+def test_build_reward_engine_remote_when_url_set(monkeypatch):
+    import matrl.evaluators.remote_mlip as rm
+
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("MATRL_MLIP_SCORE_URL", "http://fake/score")
+    monkeypatch.delenv("MATRL_MLIP_EXPECT_BACKEND", raising=False)
+    sentinel = SimpleNamespace(backend="equflashv2")
+    monkeypatch.setattr(rm, "build_remote_mlip", lambda: sentinel)
+    assert rm.build_reward_engine() is sentinel
+
+
+def test_both_envs_share_the_reward_engine_factory():
+    """The two training envs must select their reward engine through the ONE
+    shared code path — no per-env drift."""
+    import ast
+    from pathlib import Path
+
+    for env in ("stability_single_turn", "stability_multi_turn"):
+        src = Path(f"matrl/envs/{env}.py").read_text()
+        assert "build_reward_engine()" in src, env
+        # No env-local selection logic left behind.
+        assert "MATRL_MLIP_SCORE_URL" not in src, env
+        assert "build_chgnet" not in src, env
+        ast.parse(src)

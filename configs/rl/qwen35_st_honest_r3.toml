@@ -12,6 +12,9 @@
 # Baseline to beat (phase-1, MACE-relax judge): sft-st = 11/16/9 SUN per 800
 # on st_id/st_ood/st_uncond. See report-results/phase1_baseline/report.md.
 #
+# REWARD ENGINE: source scripts/r3_reward_env.sh in the launch shell FIRST
+# (both lineages must score on the same MLIP; EXPECT_BACKEND makes a wrong
+# or missing server fail the launch instead of silently using CHGNet).
 #   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 #   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
 #   CHGNET_DEVICE=cuda:7 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \

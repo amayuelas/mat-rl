@@ -441,6 +441,38 @@ class RemoteMLIPEvaluator:
             return {**nan, "relaxed_structure": relaxed}
 
 
+def build_reward_engine():
+    """The ONE stability reward engine both training envs (single- and
+    multi-turn) share — matched-pair runs must never diverge here.
+
+    Selection:
+    - ``MATRL_MLIP_SCORE_URL`` set -> remote MLIP service (backend-verified
+      against ``MATRL_MLIP_EXPECT_BACKEND`` when that is set).
+    - ``MATRL_MLIP_EXPECT_BACKEND`` set WITHOUT a score URL -> RuntimeError.
+      The launch clearly intended a pinned remote engine; silently falling
+      back to local CHGNet would train the two lineages on different rewards,
+      which is exactly the failure this guard exists to prevent.
+    - neither -> local CHGNet (historical default).
+    """
+    url = os.environ.get("MATRL_MLIP_SCORE_URL", "").strip()
+    expect = os.environ.get("MATRL_MLIP_EXPECT_BACKEND", "").strip()
+    if url:
+        ev = build_remote_mlip()
+        logger.info("reward engine: remote MLIP backend=%s", ev.backend)
+        return ev
+    if expect:
+        raise RuntimeError(
+            f"MATRL_MLIP_EXPECT_BACKEND={expect!r} is set but "
+            "MATRL_MLIP_SCORE_URL is empty — refusing to silently fall back "
+            "to local CHGNet. Export the score/relax URLs (source "
+            "scripts/r3_reward_env.sh) or unset MATRL_MLIP_EXPECT_BACKEND."
+        )
+    from matrl.evaluators.chgnet_wrapper import build_chgnet
+
+    logger.info("reward engine: local CHGNet (no MATRL_MLIP_SCORE_URL)")
+    return build_chgnet()
+
+
 def build_remote_mlip() -> RemoteMLIPEvaluator:
     """Factory mirroring ``build_chgnet``: URLs from env, shared hull cache.
 
