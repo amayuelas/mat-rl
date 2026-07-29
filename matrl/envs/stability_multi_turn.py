@@ -138,6 +138,7 @@ def load_environment(
     formula_frac: float = 0.2,
     unconditional_frac: float = 0.0,
     unconditional_eval_n: int | None = None,
+    pb_free_perovskite_eval_n: int | None = None,
     wbm_parquet: str | None = None,
     wbm_n: int | None = None,
     wbm_seed: int | None = None,
@@ -186,7 +187,15 @@ def load_environment(
         raw = os.environ.get("MATRL_WBM_PARQUET", "").strip()
         wbm_path = os.path.expanduser(os.path.expandvars(raw)) if raw else None
 
-    if unconditional_eval_n is not None:
+    if pb_free_perovskite_eval_n is not None:
+        # Application eval track (lead-free perovskites, README
+        # "Application: lead-free perovskites"): n prompts per Pb-reference
+        # target; needs the cached reference table (--build-refs).
+        from matrl.data.applications import build_pb_free_perovskite_eval_set
+        eval_dataset = build_pb_free_perovskite_eval_set(
+            n_per_reference=pb_free_perovskite_eval_n
+        )
+    elif unconditional_eval_n is not None:
         # Unconditional eval track (free-discovery / mSUN): n identical bare
         # prompts; takes precedence over WBM / MP-20 eval selection.
         eval_dataset = build_unconditional_eval_set(n=unconditional_eval_n)

@@ -160,6 +160,15 @@ def constraint_satisfied(structure: Any, info: dict[str, Any]) -> dict[str, Any]
             return None
         ok = structure.composition.reduced_formula == want_formula
         return {"satisfied": ok, "exact": ok}
+    if target_type == "pb_free_perovskite":
+        # Application track (lead-free perovskites): the hard constraint is
+        # the ABSENCE of the forbidden elements. Routing through here means
+        # the reward's constraint gate (stability._constraint_factor) zeroes
+        # Pb-containing candidates if these prompts ever enter training.
+        forbidden = set(info.get("forbidden_elements") or ["Pb"])
+        got = {str(el) for el in structure.composition.elements}
+        ok = not (forbidden & got)
+        return {"satisfied": ok, "exact": ok}
     return None
 
 

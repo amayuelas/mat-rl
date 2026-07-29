@@ -264,6 +264,43 @@ it never changes behaviour. This applies to runs started after it landed;
 older runs still get the phase/turn breakdown, and the report says so rather
 than printing zeros.
 
+## Application: lead-free perovskites
+
+The project's application setting: discover candidate materials whose
+**predicted band gap matches a known lead-containing perovskite's** (within
+±0.2 eV) while containing **no lead** — plus the standard S.U.N. requirements.
+
+Reference targets (surrogate-PBE scale, cubic Pm-3m polymorphs): CsPbI3 →
+1.50 eV, CsPbBr3 → 2.16 eV, CsPbCl3 → 2.28 eV. Both reference targets and
+generated candidates are scored by the **same** surrogate (matgl
+`MEGNet-BandGap-mfi-MP-2019.4.1`, PBE fidelity) so its systematic bias
+cancels in the difference — that is what makes a ±0.2 eV tolerance meaningful
+against a surrogate whose absolute MAE vs DFT is ~0.3 eV. Never compare a
+surrogate candidate gap against a DFT/experimental reference number directly.
+Properties absent from the MP-20 training data (e.g. optical absorption) are
+deliberately out of scope.
+
+```bash
+# one-time: band-gap venv (matgl pins its own torch — isolated like the MLIPs)
+bash scripts/setup_band_gap_env.sh
+# one-time: reference table (targets for the prompts)
+.venv/bin/python scripts/pb_free_perovskite_eval.py --build-refs
+
+# run the eval track (n prompts per reference; here 3x160 = 480 rollouts)
+# via prime eval with env args: pb_free_perovskite_eval_n = 160
+
+# score it: Pb-free rate (hard constraint), ABX3 rate, |ΔEg|, success rates
+.venv/bin/python scripts/pb_free_perovskite_eval.py mt:runs/eval-X/mt_app
+.venv/bin/python scripts/pb_free_perovskite_eval.py --tolerance 0.5 mt:...  # sweep
+# S.U.N. on the same rollouts: scripts/sun_from_eval.py as usual
+```
+
+Success accounting per candidate: Pb-free (hard — a Pb-containing candidate
+never counts) → ABX3 stoichiometry → |gap − target| ≤ tolerance; `full_success`
+is the conjunction. The `pb_free_perovskite` prompt type routes through
+`constraint_satisfied`, so the training reward's hard constraint gate zeroes
+Pb-containing candidates automatically if these prompts ever enter training.
+
 ## Tests
 
 ```bash
