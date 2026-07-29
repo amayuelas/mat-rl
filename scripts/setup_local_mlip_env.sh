@@ -116,7 +116,12 @@ case "$BACKEND" in
     if [ ! -d "$GGNN_SRC" ]; then
       git clone --depth 1 https://github.com/SamsungDS/GGNN.git "$GGNN_SRC"
     fi
-    uv pip install --python "$PY" -r "$GGNN_SRC/requirements.txt"
+    # GGNN's requirements.txt adds the pytorch cu126 extra index, which hosts
+    # stale copies of common packages (requests, pymatgen); uv's default
+    # first-index-wins strategy then fails resolution. unsafe-best-match
+    # considers all indexes — acceptable here, both indexes are trusted.
+    uv pip install --python "$PY" --index-strategy unsafe-best-match \
+      -r "$GGNN_SRC/requirements.txt"
     uv pip install --python "$PY" --no-deps -r "$GGNN_SRC/requirements-no-deps.txt"
     uv pip install --python "$PY" --no-deps -e "$GGNN_SRC"
     uv pip install --python "$PY" torch-sim-atomistic==0.6.0 huggingface_hub \

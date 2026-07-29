@@ -40,7 +40,7 @@ from pathlib import Path
 
 import matrl  # noqa: F401 — loads .env
 import verifiers as vf
-from matrl.evaluators.chgnet_wrapper import build_chgnet
+from matrl.evaluators.remote_mlip import build_reward_engine
 from matrl.evaluators.mace_wrapper import build_mace
 from matrl.evaluators.reference_db import build_ref_db
 from matrl.rubrics.stability import (
@@ -99,7 +99,10 @@ async def main_async(args: argparse.Namespace) -> None:
     # Build rubric collaborators
     print("Loading CHGNet / MACE / MP ReferenceDB ...")
     parser = vf.XMLParser(["reasoning", "structure"], answer_field="structure")
-    chgnet = build_chgnet()
+    # Same selection as the training envs (remote equflashv2 when the
+    # reward-env vars are set; see scripts/r3_reward_env.sh) — the SFT
+    # rejection filter must accept/reject on the engine training will use.
+    chgnet = build_reward_engine()
     mace = build_mace()
     ref_db = build_ref_db()
     print("Rubric ready.")
