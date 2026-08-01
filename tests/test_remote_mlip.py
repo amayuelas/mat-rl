@@ -148,6 +148,112 @@ async def test_relax_score_null_energy_keeps_input_structure(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_microbatch_coalesces_concurrent_relaxes(monkeypatch):
+    ev = _evaluator()
+    requests: list[dict] = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        requests.append(payload)
+        await asyncio.sleep(0)  # yield, like a real request would
+        n = len(payload["cifs"])
+        return {
+            "energies_ev": [-40.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    a, b = await asyncio.gather(
+        ev.relax_score(_na_cl(), steps=20, fmax=0.1),
+        ev.relax_score(_k_br(), steps=20, fmax=0.1),
+    )
+    assert a["valid"] and b["valid"]
+    assert len(requests) == 1
+    assert len(requests[0]["cifs"]) == 2
+    assert requests[0]["steps"] == 20
+    assert requests[0]["fmax"] == pytest.approx(0.1)
+
+
+@pytest.mark.asyncio
+async def test_relax_microbatch_separates_optimizer_settings(monkeypatch):
+    ev = _evaluator()
+    requests: list[tuple[int, float, int]] = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        n = len(payload["cifs"])
+        requests.append((payload["steps"], payload["fmax"], n))
+        return {
+            "energies_ev": [-40.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    out = await asyncio.gather(
+        ev.relax_score(_na_cl(), steps=10, fmax=0.1),
+        ev.relax_score(_k_br(), steps=20, fmax=0.1),
+    )
+    assert all(r["valid"] for r in out)
+    assert requests == [(10, 0.1, 1), (20, 0.1, 1)]
+
+
+@pytest.mark.asyncio
+async def test_relax_microbatch_respects_max_batch(monkeypatch):
+    ev = _evaluator(relax_max_batch=2)
+    request_sizes: list[int] = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        n = len(payload["cifs"])
+        request_sizes.append(n)
+        return {
+            "energies_ev": [-40.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    out = await asyncio.gather(*(
+        ev.relax_score(_na_cl()) for _ in range(5)
+    ))
+    assert all(r["valid"] for r in out)
+    assert request_sizes == [2, 2, 1]
+
+
+@pytest.mark.asyncio
+async def test_relaxes_arriving_during_flight_queue_for_next_batch(monkeypatch):
+    ev = _evaluator(relax_max_batch=512)
+    started = asyncio.Event()
+    release = asyncio.Event()
+    request_sizes: list[int] = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        n = len(payload["cifs"])
+        request_sizes.append(n)
+        if len(request_sizes) == 1:
+            started.set()
+            await release.wait()
+        return {
+            "energies_ev": [-40.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    first = asyncio.create_task(ev.relax_score(_na_cl()))
+    await started.wait()
+    later = [
+        asyncio.create_task(ev.relax_score(_k_br())),
+        asyncio.create_task(ev.relax_score(_na_cl())),
+    ]
+    await asyncio.sleep(0)
+    release.set()
+
+    out = await asyncio.gather(first, *later)
+    assert all(r["valid"] for r in out)
+    assert request_sizes == [1, 2]
+
+
+@pytest.mark.asyncio
 async def test_microbatch_coalesces_concurrent_scores(monkeypatch):
     ev = _evaluator()
     requests: list[list[str]] = []
@@ -194,9 +300,17 @@ async def test_microbatch_queued_during_flight_goes_next_batch(monkeypatch):
 def test_constructor_reads_env(monkeypatch):
     monkeypatch.setenv("MATRL_MLIP_SCORE_URL", "http://env/score")
     monkeypatch.setenv("MATRL_MLIP_RELAX_URL", "http://env/relax")
+    monkeypatch.setenv("MATRL_MLIP_RELAX_MAX_BATCH", "12")
     ev = RemoteMLIPEvaluator(hull_cache=_FakeHull())
     assert ev._score_url == "http://env/score"
     assert ev._relax_url == "http://env/relax"
+    assert ev._relax_max_batch == 12
+
+
+def test_relax_batch_default_is_large_work_queue(monkeypatch):
+    monkeypatch.delenv("MATRL_MLIP_RELAX_MAX_BATCH", raising=False)
+    ev = _evaluator()
+    assert ev._relax_max_batch == 512
 
 
 def test_constructor_requires_score_url(monkeypatch):
@@ -324,32 +438,26 @@ async def test_relax_records_timing(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_concurrent_waits_do_not_inflate_elapsed_time(monkeypatch):
-    """N simultaneous 0.2s relaxes take ~0.2s of wall, not N*0.2s.
-
-    Summing per-request waits (inflight_s) overcounts under concurrency, so
-    throughput must come from the wall span — otherwise a judge pass looks
-    ~N times more expensive than it is.
-    """
+async def test_concurrent_relaxes_record_one_batched_request(monkeypatch):
+    """Concurrent relax calls become one timed HTTP request."""
     ev = _evaluator()
     s = _na_cl()
     cif = s.to(fmt="cif")
 
     async def _post(url: str, payload: dict) -> dict:
         await asyncio.sleep(0.2)
-        return {"backend": "esen", "energies_ev": [-40.0],
-                "relaxed_cifs": [cif], "errors": {}, "wall_s": 0.2}
+        n = len(payload["cifs"])
+        return {"backend": "esen", "energies_ev": [-40.0] * n,
+                "relaxed_cifs": [cif] * n, "errors": {}, "wall_s": 0.2}
 
     monkeypatch.setattr(ev, "_post", _post)
     n = 5
     await asyncio.gather(*(ev.relax_score(s) for _ in range(n)))
     relax = ev.timing_stats()["endpoints"]["relax"]
+    assert relax["requests"] == 1
     assert relax["structures"] == n
-    # Elapsed span is one request's latency, not n of them.
     assert relax["wall_span_s"] < 0.2 * n
-    assert relax["inflight_s"] > relax["wall_span_s"]
-    assert relax["mean_concurrency"] > 1.5
-    # Throughput is derived from the span, so it reflects the parallelism.
+    assert relax["mean_concurrency"] == pytest.approx(1.0)
     assert relax["structures_per_s"] > n / (0.2 * n)
 
 

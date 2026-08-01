@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -132,6 +134,130 @@ def test_empty_request_is_harmless():
     out = b.serve_score({"cifs": []})
     assert out["backend"] == "stub"
     assert b.stats_snapshot()["endpoints"]["score"]["structures"] == 0
+
+
+def test_stats_expose_autobatcher_memory_scaler():
+    b = _StubBackend()
+    b._ts_autobatcher = type(
+        "Batcher", (),
+        {"max_memory_scaler": 1234.5, "memory_scales_with": "n_atoms"},
+    )()
+    assert b.stats_snapshot()["autobatcher"] == {
+        "enabled": True,
+        "max_memory_scaler": 1234.5,
+        "memory_scales_with": "n_atoms",
+    }
+
+
+def test_equflash_uses_cached_inflight_autobatcher(monkeypatch):
+    created = []
+
+    class FakeTorchSim:
+        @staticmethod
+        def InFlightAutoBatcher(**kwargs):
+            batcher = type(
+                "Batcher", (),
+                {
+                    "max_memory_scaler": kwargs["max_memory_scaler"],
+                    "memory_scales_with": "n_atoms_x_density",
+                },
+            )()
+            created.append((kwargs, batcher))
+            return batcher
+
+    monkeypatch.setenv("MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", "4321.5")
+    b = core.EquflashV2Backend()
+    b._ts_autobatcher = None
+    model = object()
+    first = b._autobatcher(FakeTorchSim, model)
+    second = b._autobatcher(FakeTorchSim, model)
+
+    assert first is second
+    assert len(created) == 1
+    assert created[0][0] == {"model": model, "max_memory_scaler": 4321.5}
+
+
+def test_equflash_prints_first_probe_scaler_once(monkeypatch, capsys):
+    class FakeTorchSim:
+        @staticmethod
+        def InFlightAutoBatcher(**kwargs):
+            return type(
+                "Batcher", (),
+                {
+                    "max_memory_scaler": 9876.54321,
+                    "memory_scales_with": "n_atoms_x_density",
+                },
+            )()
+
+    monkeypatch.delenv("MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", raising=False)
+    b = core.EquflashV2Backend()
+    b._ts_autobatcher = None
+    b._autobatcher(FakeTorchSim, object())
+    b._print_probed_scaler()
+    b._print_probed_scaler()
+
+    output = capsys.readouterr().out
+    assert output.count("TorchSim memory probe complete") == 1
+    assert "max_memory_scaler=9876.54" in output
+    assert "export MATRL_EQUFLASHV2_MAX_MEMORY_SCALER=9876.54" in output
+
+
+def test_equflash_does_not_report_configured_scaler(monkeypatch, capsys):
+    class FakeTorchSim:
+        @staticmethod
+        def InFlightAutoBatcher(**kwargs):
+            return type(
+                "Batcher", (),
+                {
+                    "max_memory_scaler": kwargs["max_memory_scaler"],
+                    "memory_scales_with": "n_atoms_x_density",
+                },
+            )()
+
+    monkeypatch.setenv("MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", "4321.5")
+    b = core.EquflashV2Backend()
+    b._ts_autobatcher = None
+    b._autobatcher(FakeTorchSim, object())
+    b._print_probed_scaler()
+
+    assert capsys.readouterr().out == ""
+
+
+def test_backend_serializes_concurrent_model_execution():
+    """FastAPI threads must queue behind the one model/GPU owner."""
+    b = _StubBackend()
+    active = 0
+    peak_active = 0
+    state_lock = threading.Lock()
+
+    def slow_relax(payload: dict) -> dict:
+        nonlocal active, peak_active
+        with state_lock:
+            active += 1
+            peak_active = max(peak_active, active)
+        time.sleep(0.05)
+        with state_lock:
+            active -= 1
+        return {
+            "backend": "stub",
+            "energies_ev": [-2.0],
+            "relaxed_cifs": ["cif"],
+            "errors": {},
+            "batched": True,
+        }
+
+    b._relax_impl = slow_relax  # noqa: SLF001
+    threads = [
+        threading.Thread(target=b.serve_relax, args=({"cifs": [str(i)]},))
+        for i in range(4)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert peak_active == 1
+    assert b.stats_snapshot()["endpoints"]["relax"]["requests"] == 4
 
 
 def test_every_registered_backend_overrides_impl_hooks():

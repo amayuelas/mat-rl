@@ -309,7 +309,13 @@ class MLIPBackend:
     backend = "base"
 
     def __init__(self) -> None:
+        import threading
+
         self.stats = ServiceStats()
+        # FastAPI executes sync endpoints in a thread pool. One backend owns
+        # one GPU/model, so concurrent HTTP requests must wait here instead of
+        # launching overlapping CUDA work against the same model instance.
+        self._execution_lock = threading.Lock()
 
     def load(self, device: str = "cuda") -> None:  # pragma: no cover - abstract
         raise NotImplementedError
@@ -324,23 +330,35 @@ class MLIPBackend:
         return load_s
 
     def stats_snapshot(self) -> dict:
-        return {"backend": self.backend, **self.stats.snapshot()}
+        snapshot = {"backend": self.backend, **self.stats.snapshot()}
+        batcher = getattr(self, "_ts_autobatcher", None)
+        if batcher is not None:
+            snapshot["autobatcher"] = {
+                "enabled": True,
+                "max_memory_scaler": batcher.max_memory_scaler,
+                "memory_scales_with": batcher.memory_scales_with,
+            }
+        return snapshot
 
     def serve_score(self, payload: dict) -> dict:
-        t0 = time.perf_counter()
-        resp = self._score_impl(payload)
+        with self._execution_lock:
+            t0 = time.perf_counter()
+            resp = self._score_impl(payload)
+            wall_s = time.perf_counter() - t0
         self.stats.record(
             "score", len(payload.get("cifs") or []), resp,
-            time.perf_counter() - t0,
+            wall_s,
         )
         return resp
 
     def serve_relax(self, payload: dict) -> dict:
-        t0 = time.perf_counter()
-        resp = self._relax_impl(payload)
+        with self._execution_lock:
+            t0 = time.perf_counter()
+            resp = self._relax_impl(payload)
+            wall_s = time.perf_counter() - t0
         self.stats.record(
             "relax", len(payload.get("cifs") or []), resp,
-            time.perf_counter() - t0,
+            wall_s,
         )
         return resp
 
@@ -690,6 +708,44 @@ class EquflashV2Backend(MLIPBackend):
         from GGNN.common.calculator import UCalculator
 
         self.calc = UCalculator(checkpoint_path=self.ckpt, cpu=(device == "cpu"))
+        self._ts_model = None
+        self._ts_autobatcher = None
+
+    def _autobatcher(self, ts, model):
+        if self._ts_autobatcher is None:
+            # An explicit value skips TorchSim's slow memory probe. When
+            # unset, probe once on the first relax request and retain the
+            # resulting scaler in this warm server process. GET /stats
+            # exposes the measured value so it can be pinned on the next
+            # deployment for this exact model/dtype/GPU combination.
+            configured_scaler = os.environ.get(
+                "MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", ""
+            ).strip()
+            self._report_probed_scaler = not configured_scaler
+            self._ts_autobatcher = ts.InFlightAutoBatcher(
+                model=model,
+                max_memory_scaler=(
+                    float(configured_scaler) if configured_scaler else None
+                ),
+            )
+        return self._ts_autobatcher
+
+    def _print_probed_scaler(self) -> None:
+        """Print the one-time probe result and its reusable configuration."""
+        if not getattr(self, "_report_probed_scaler", False):
+            return
+        scaler = self._ts_autobatcher.max_memory_scaler
+        if scaler is None:
+            return
+        print(
+            "[equflashv2] TorchSim memory probe complete: "
+            f"max_memory_scaler={scaler:.6g}\n"
+            "[equflashv2] Reuse this value on later runs to skip probing:\n"
+            "export MATRL_EQUFLASHV2_MAX_MEMORY_SCALER="
+            f"{scaler:.6g}",
+            flush=True,
+        )
+        self._report_probed_scaler = False
 
     def _relax_impl(self, payload: dict) -> dict:
         """Batched relax via the repo's torch-sim GgnnModel wrapper;
@@ -725,22 +781,25 @@ class EquflashV2Backend(MLIPBackend):
             from GGNN.common.torchsim_model import GgnnModel
             from torch_sim.optimizers.cell_filters import CellFilter
 
-            model = GgnnModel(
-                model=self.ckpt,
-                device=torch.device(self.device),
-                dtype=torch.float32,
-                compute_forces=True,
-                compute_stress=True,
-            )
+            if self._ts_model is None:
+                self._ts_model = GgnnModel(
+                    model=self.ckpt,
+                    device=torch.device(self.device),
+                    dtype=torch.float32,
+                    compute_forces=True,
+                    compute_stress=True,
+                )
+            model = self._ts_model
             final = ts.optimize(
                 system=atoms_list,
                 model=model,
                 optimizer=ts.Optimizer.fire,
                 init_kwargs={"cell_filter": CellFilter.frechet},
                 convergence_fn=ts.generate_force_convergence_fn(fmax),
-                autobatcher=False,
+                autobatcher=self._autobatcher(ts, model),
                 max_steps=steps,
             )
+            self._print_probed_scaler()
             for j, (e, a) in enumerate(zip(final.energy, final.to_atoms())):
                 energies[idx_map[j]] = float(e)
                 relaxed[idx_map[j]] = _cif_from_atoms(a)

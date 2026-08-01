@@ -51,6 +51,8 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_MLIP_EXPECT_BACKEND` | Backend the server on those URLs **must** report (e.g. `equflashv2`). Verified against `/health` at launch; a mismatch raises instead of silently training against the wrong potential. |
 | `MATRL_MLIP_TIMEOUT_S` | HTTP timeout for MLIP requests (default `3600`). |
 | `MATRL_MLIP_MAX_BATCH` | Max structures coalesced into one `/score` request (default `256`). |
+| `MATRL_MLIP_RELAX_MAX_BATCH` | Max queued relaxations coalesced into one finite TorchSim work list (default `512`). This is not the simultaneous GPU batch size; `InFlightAutoBatcher` chooses that from memory. |
+| `MATRL_EQUFLASHV2_MAX_MEMORY_SCALER` | Optional pre-measured TorchSim memory scaler for EquFlashV2 on the deployed GPU. If unset, the warm server probes once on its first relaxation and prints the measured value plus the exact `export` command for later runs. The value is also available from `GET /stats`. |
 
 ## Datasets
 
