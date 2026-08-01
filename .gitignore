@@ -239,6 +239,8 @@ report-results/mlip_bench/
 
 # Local per-backend MLIP server venvs (setup_local_mlip_env.sh)
 .mlip-envs/
+.mlip-envs-delta/
+.cluster-cache/
 
 # macOS
 .DS_Store

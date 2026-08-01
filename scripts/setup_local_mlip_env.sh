@@ -167,7 +167,8 @@ case "$BACKEND" in
       fi
       env PATH="$GCC_TC/shim:$CUDA_TC/bin:$PATH" \
           CC="$GCC_TC/shim/gcc" CXX="$GCC_TC/shim/g++" \
-          CUDA_HOME="$CUDA_TC" TORCH_CUDA_ARCH_LIST="8.0" \
+          CUDA_HOME="$CUDA_TC" \
+          TORCH_CUDA_ARCH_LIST="${MATRL_TORCH_CUDA_ARCH_LIST:-8.0}" \
           MAX_JOBS=32 FORCE_CUDA=1 \
         bash -c "
           uv pip uninstall --python '$PY' torch-scatter torch-sparse || true
@@ -184,7 +185,8 @@ case "$BACKEND" in
       [ -d "$FTP_SRC" ] || git clone --depth 1 \
         https://github.com/SNU-ARC/flashTP.git "$FTP_SRC"
       uv pip install --python "$PY" -r "$FTP_SRC/requirements.txt"
-      CUDA_ARCH_LIST=80 "$PY" -m pip install "$FTP_SRC" --no-build-isolation \
+      CUDA_ARCH_LIST="${MATRL_FLASH_CUDA_ARCH_LIST:-80}" \
+        uv pip install --python "$PY" "$FTP_SRC" --no-build-isolation \
         || echo "WARNING: flashTP build failed; equflashv2 will use the slower cuequivariance fallback"
     else
       echo "WARNING: nvcc not found; equflashv2 will use the slower cuequivariance fallback"
