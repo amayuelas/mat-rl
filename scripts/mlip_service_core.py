@@ -874,21 +874,58 @@ class EquflashV2Backend(MLIPBackend):
         "EQUFLASHV2_URL", "https://api.figshare.com/v2/file/download/65435007"
     )
 
-    def load(self, device: str = "cuda") -> None:
-        _pin_cuda_device(device)
-        self.device = device
-        self.ckpt = _figshare_download(self.CKPT_URL, "equflashv2-OAM.pt")
-        from GGNN.common.calculator import UCalculator
+    @staticmethod
+    def _startup_log(message: str, started: float | None = None) -> float:
+        """Emit flushed stage timing so cluster logs expose cold-start costs."""
+        now = time.perf_counter()
+        elapsed = f" ({now - started:.1f}s)" if started is not None else ""
+        print(f"[equflashv2 startup] {message}{elapsed}", flush=True)
+        return now
 
-        self.calc = UCalculator(checkpoint_path=self.ckpt, cpu=(device == "cpu"))
+    def load(self, device: str = "cuda") -> None:
+        stage = self._startup_log(f"pinning device {device}")
+        _pin_cuda_device(device)
+        stage = self._startup_log("device pinned", stage)
+        self.device = device
+        self._startup_log("resolving EquFlashV2 checkpoint")
+        stage = time.perf_counter()
+        self.ckpt = _figshare_download(self.CKPT_URL, "equflashv2-OAM.pt")
+        self._startup_log(f"checkpoint ready at {self.ckpt}", stage)
+        # TorchSim is primary for both /relax and /score. Importing FairChem's
+        # ASE calculator stack dominated startup even though it is used only
+        # for a rare singleton failure, so defer it until that happens.
+        self._serial_calc = None
         self._ts_model = None
         self._ts_autobatcher = None
 
+    @property
+    def calc(self):
+        """Lazily construct the ASE calculator for singleton fallback only."""
+        if self._serial_calc is None:
+            self._startup_log("lazy-importing GGNN UCalculator")
+            stage = time.perf_counter()
+            from GGNN.common.calculator import UCalculator
+
+            stage = self._startup_log("GGNN UCalculator imported lazily", stage)
+            self._startup_log("constructing lazy serial-fallback UCalculator")
+            stage = time.perf_counter()
+            self._serial_calc = UCalculator(
+                checkpoint_path=self.ckpt,
+                cpu=(self.device == "cpu"),
+            )
+            self._startup_log("lazy serial-fallback UCalculator ready", stage)
+        return self._serial_calc
+
     def _torchsim_model(self):
         if self._ts_model is None:
+            self._startup_log("importing TorchSim GGNN model wrapper")
+            stage = time.perf_counter()
             import torch
             from GGNN.common.torchsim_model import GgnnModel
 
+            stage = self._startup_log("TorchSim GGNN wrapper imported", stage)
+            self._startup_log("constructing TorchSim GgnnModel")
+            stage = time.perf_counter()
             self._ts_model = GgnnModel(
                 model=self.ckpt,
                 device=torch.device(self.device),
@@ -896,39 +933,102 @@ class EquflashV2Backend(MLIPBackend):
                 compute_forces=True,
                 compute_stress=True,
             )
+            self._startup_log("TorchSim GgnnModel ready", stage)
         return self._ts_model
 
     def warmup(self) -> None:
-        """Probe autobatcher capacity before the HTTP server becomes healthy.
+        """Initialize TorchSim before the HTTP server becomes healthy.
 
-        A pinned scaler skips probing entirely. Set
-        MATRL_EQUFLASHV2_PROBE_ON_STARTUP=0 only for debugging the old deferred
-        behavior; production defaults to startup probing so a Verifiers worker
-        never pays the 60-90 second probe inside its first reward request.
+        A pinned scaler skips only TorchSim's expensive capacity estimation; it
+        must not skip construction of the separate ``GgnnModel`` wrapper and
+        ``InFlightAutoBatcher``. Otherwise the first real reward request pays
+        the model-loading cost even though memory probing itself was disabled.
+
+        Set ``MATRL_EQUFLASHV2_PROBE_ON_STARTUP=0`` only to reproduce/debug the
+        old deferred initialization behavior.
         """
         configured = os.environ.get(
             "MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", ""
         ).strip()
-        if configured or os.environ.get(
-            "MATRL_EQUFLASHV2_PROBE_ON_STARTUP", "1"
-        ) == "0":
+        if os.environ.get("MATRL_EQUFLASHV2_PROBE_ON_STARTUP", "1") == "0":
             return
 
+        self._startup_log("importing torch-sim startup dependencies")
+        stage = time.perf_counter()
         import torch_sim as ts
         from ase.build import bulk
+        from torch_sim.optimizers.cell_filters import CellFilter
 
+        stage = self._startup_log("torch-sim startup dependencies imported", stage)
         model = self._torchsim_model()
         # A conventional eight-atom periodic crystal gives the memory probe a
         # stable, representative neighbor density. load_states performs the
         # probe without spending optimization steps or recording a fake request.
-        probe_atoms = bulk("Si", "diamond", a=5.43, cubic=True)
-        state = ts.initialize_state(probe_atoms, model.device, model.dtype)
         print(
-            "[equflashv2] probing TorchSim memory before server readiness ...",
+            "[equflashv2] initializing TorchSim before server readiness ...",
             flush=True,
         )
-        self._autobatcher(ts, model).load_states(state)
-        self._print_probed_scaler()
+        stage = time.perf_counter()
+        batcher = self._autobatcher(ts, model)
+        self._startup_log(
+            f"InFlightAutoBatcher ready max_memory_scaler={batcher.max_memory_scaler}",
+            stage,
+        )
+        # Exercise both conventional and primitive cells so common single- and
+        # multi-system shapes are initialized. Generated graphs can still hit
+        # structure-specific compilation paths; the stage timings above make
+        # that residual cost distinguishable from model construction.
+        warm_systems = [
+            bulk("Si", "diamond", a=5.43, cubic=True),
+            bulk("Si", "diamond", a=5.43),
+        ]
+        if not configured:
+            state = ts.initialize_state(
+                warm_systems[0], model.device, model.dtype
+            )
+            self._startup_log("starting TorchSim capacity probe")
+            stage = time.perf_counter()
+            batcher.load_states(state)
+            self._startup_log("TorchSim capacity probe finished", stage)
+            self._print_probed_scaler()
+
+        # Construction alone does not execute EquFlash kernels, and a direct
+        # model forward does not initialize TorchSim's optimizer/cell-filter
+        # path. Those two omissions cost the first rollout 143 s and 56 s,
+        # respectively. Exercise the exact production relaxation path here.
+        for warm_atoms in warm_systems:
+            self._startup_log(
+                "starting representative two-step TorchSim relaxation "
+                f"({len(warm_atoms)} atoms)"
+            )
+            stage = time.perf_counter()
+            ts.optimize(
+                system=[warm_atoms],
+                model=model,
+                optimizer=ts.Optimizer.fire,
+                init_kwargs={"cell_filter": CellFilter.frechet},
+                convergence_fn=ts.generate_force_convergence_fn(0.02),
+                autobatcher=batcher,
+                max_steps=2,
+            )
+            self._startup_log(
+                "representative two-step TorchSim relaxation finished", stage
+            )
+        # Direct /score has a distinct batched-state execution path. Even after
+        # the optimizer warmup, its first call paid another measured 20 s.
+        for warm_atoms in warm_systems:
+            score_state = ts.initialize_state(
+                [warm_atoms], model.device, model.dtype
+            )
+            self._startup_log(
+                "starting representative batched score forward "
+                f"({len(warm_atoms)} atoms)"
+            )
+            stage = time.perf_counter()
+            model(score_state)
+            self._startup_log(
+                "representative batched score forward finished", stage
+            )
 
     def _autobatcher(self, ts, model):
         if self._ts_autobatcher is None:
@@ -994,6 +1094,7 @@ class EquflashV2Backend(MLIPBackend):
             return {"backend": self.backend, "energies_ev": energies,
                     "relaxed_cifs": relaxed, "errors": errors,
                     "batched": False, "wall_s": time.perf_counter() - t0}
+
         try:
             from torch_sim.optimizers.cell_filters import CellFilter
 
@@ -1071,6 +1172,91 @@ class EquflashV2Backend(MLIPBackend):
             return {"backend": self.backend, "energies_ev": energies,
                     "relaxed_cifs": relaxed, "errors": errors,
                     "batched": False, "wall_s": time.perf_counter() - t0}
+
+    def _score_impl(self, payload: dict) -> dict:
+        """Batched single-point energies through the primary TorchSim model."""
+        import torch_sim as ts
+
+        cifs = payload["cifs"]
+        t0 = time.perf_counter()
+        atoms_list, idx_map, errors = [], [], {}
+        for i, cif in enumerate(cifs):
+            try:
+                atoms = _atoms_from_cif(cif)
+                bad = _prescreen(atoms)
+                if bad:
+                    errors[str(i)] = bad
+                    continue
+                atoms_list.append(atoms)
+                idx_map.append(i)
+            except Exception as exc:  # noqa: BLE001
+                errors[str(i)] = str(exc)[:300]
+
+        energies: list[float | None] = [None] * len(cifs)
+        if not atoms_list:
+            return {"backend": self.backend, "energies_ev": energies,
+                    "errors": errors, "batched": False,
+                    "wall_s": time.perf_counter() - t0}
+
+        model = self._torchsim_model()
+        fallback_notes: dict[str, str] = {}
+        serial_fallbacks = 0
+
+        def score_subset(batch, indices) -> None:
+            nonlocal serial_fallbacks
+            try:
+                state = ts.initialize_state(batch, model.device, model.dtype)
+                values = model(state)["energy"]
+                if hasattr(values, "detach"):
+                    # GGNN returns [n, 1] (and can squeeze a singleton to a
+                    # scalar), while the service contract is one flat total
+                    # energy per input structure.
+                    values = values.detach().reshape(-1).cpu().tolist()
+                elif not isinstance(values, (list, tuple)):
+                    values = [values]
+                for orig_i, energy in zip(indices, values, strict=True):
+                    energies[orig_i] = float(energy)
+                return
+            except Exception as exc:  # noqa: BLE001 - isolate bad member
+                try:
+                    import torch
+
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                except Exception:  # noqa: BLE001, S110 - best-effort cleanup
+                    pass
+                if len(batch) > 1:
+                    mid = len(batch) // 2
+                    score_subset(batch[:mid], indices[:mid])
+                    score_subset(batch[mid:], indices[mid:])
+                    return
+                orig_i = indices[0]
+                serial_fallbacks += 1
+                print(
+                    "[equflashv2 score] TorchSim singleton failed; "
+                    f"falling back to UCalculator: {str(exc)[:200]}",
+                    flush=True,
+                )
+                fallback_notes[str(orig_i)] = (
+                    f"torch-sim singleton score failed; used ASE: {str(exc)[:200]}"
+                )
+                try:
+                    atoms = batch[0]
+                    atoms.calc = self.calc
+                    energies[orig_i] = float(atoms.get_potential_energy())
+                except Exception as serial_exc:  # noqa: BLE001
+                    errors[str(orig_i)] = str(serial_exc)[:300]
+
+        score_subset(atoms_list, idx_map)
+        return {
+            "backend": self.backend,
+            "energies_ev": energies,
+            "errors": errors,
+            "batched": serial_fallbacks < len(atoms_list),
+            "serial_fallbacks": serial_fallbacks,
+            "fallback_notes": fallback_notes,
+            "wall_s": time.perf_counter() - t0,
+        }
 
 
 BACKENDS = {
