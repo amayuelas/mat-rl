@@ -31,10 +31,12 @@ Failure convention mirrors chgnet_wrapper: any transport / server / parse
 error yields NaN formation_energy / e_above_hull with ``valid: False`` —
 score() and relax_score() never raise.
 
-Micro-batching: concurrent ``score`` calls coalesce into one HTTP request via
-a drain-queue pattern — no timer; whatever queued while a request was in
-flight is flushed as the next batch. ``relax_score`` posts per call (the
-server already batch-relaxes within a request).
+Micro-batching: concurrent ``score`` and ``relax_score`` calls coalesce into
+HTTP requests via drain queues — no timer; whatever queued while a request is
+in flight is flushed as the next batch. Relaxations are grouped by identical
+``(steps, fmax)`` settings so every structure in a request has one optimizer
+configuration. The service can only batch structures that arrive together in
+one request; it cannot coalesce independent HTTP requests itself.
 
 Transport is aiohttp (already a transitive dep of the project venv), with a
 urllib-in-a-thread fallback so the module works even without it.
@@ -127,6 +129,7 @@ class RemoteMLIPEvaluator:
         hull_cache: MPConvexHullCache | None = None,
         timeout_s: float | None = None,
         max_batch: int | None = None,
+        relax_max_batch: int | None = None,
         expect_backend: str | None = None,
     ) -> None:
         self._score_url = score_url or os.environ.get("MATRL_MLIP_SCORE_URL", "").strip()
@@ -143,6 +146,14 @@ class RemoteMLIPEvaluator:
         self._max_batch = max_batch if max_batch is not None else int(
             os.environ.get("MATRL_MLIP_MAX_BATCH", "256")
         )
+        # This bounds the finite work list sent to TorchSim, not the GPU's
+        # simultaneous working set. InFlightAutoBatcher subdivides this list
+        # by its memory scaler and hot-swaps structures as they converge.
+        self._relax_max_batch = (
+            relax_max_batch
+            if relax_max_batch is not None
+            else int(os.environ.get("MATRL_MLIP_RELAX_MAX_BATCH", "512"))
+        )
         self.expect_backend = (
             expect_backend
             if expect_backend is not None
@@ -151,9 +162,15 @@ class RemoteMLIPEvaluator:
         # Backend name as reported by the server (from /health or responses).
         self.backend: str | None = None
         self._backend_warned = False
-        # Micro-batch state: pending (cif, future) pairs + the single drainer.
-        self._pending: list[tuple[str, asyncio.Future]] = []
-        self._flush_task: asyncio.Task | None = None
+        # Micro-batch state: pending calls + one drainer per endpoint. The
+        # relax queue is keyed by optimizer settings because one /relax payload
+        # has a single steps/fmax pair for every CIF it contains.
+        self._score_pending: list[tuple[str, asyncio.Future]] = []
+        self._score_flush_task: asyncio.Task | None = None
+        self._relax_pending: dict[
+            tuple[int, float], list[tuple[str, asyncio.Future]]
+        ] = {}
+        self._relax_flush_task: asyncio.Task | None = None
         self._session: Any = None  # aiohttp.ClientSession, lazily created
         self._timing: dict[str, dict[str, float]] = {}
 
@@ -323,18 +340,18 @@ class RemoteMLIPEvaluator:
 
     # -- micro-batched score --------------------------------------------------
 
-    def _ensure_flusher(self) -> None:
-        if self._flush_task is None or self._flush_task.done():
-            self._flush_task = asyncio.get_running_loop().create_task(
-                self._flush_loop()
+    def _ensure_score_flusher(self) -> None:
+        if self._score_flush_task is None or self._score_flush_task.done():
+            self._score_flush_task = asyncio.get_running_loop().create_task(
+                self._flush_score_loop()
             )
 
-    async def _flush_loop(self) -> None:
+    async def _flush_score_loop(self) -> None:
         """Drain the pending queue in batches. Anything enqueued while a
         request is in flight goes out in the next batch — no timers."""
-        while self._pending:
-            batch = self._pending[: self._max_batch]
-            del self._pending[: len(batch)]
+        while self._score_pending:
+            batch = self._score_pending[: self._max_batch]
+            del self._score_pending[: len(batch)]
             energies: list[Any]
             t0 = time.perf_counter()
             try:
@@ -364,8 +381,8 @@ class RemoteMLIPEvaluator:
             logger.warning("CIF serialization failed: %s", e)
             return _nan_result()
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
-        self._pending.append((cif, fut))
-        self._ensure_flusher()
+        self._score_pending.append((cif, fut))
+        self._ensure_score_flusher()
         e_tot = await fut
         if e_tot is None:
             return _nan_result()
@@ -383,6 +400,67 @@ class RemoteMLIPEvaluator:
 
     # -- relax ---------------------------------------------------------------
 
+    def _ensure_relax_flusher(self) -> None:
+        if self._relax_flush_task is None or self._relax_flush_task.done():
+            self._relax_flush_task = asyncio.get_running_loop().create_task(
+                self._flush_relax_loop()
+            )
+
+    async def _flush_relax_loop(self) -> None:
+        """Coalesce relax calls with matching optimizer settings.
+
+        Only this task issues /relax requests for an evaluator, so batches are
+        also serialized instead of launching competing GPU optimizations.
+        Calls arriving while a request is in flight are sent in the next
+        bounded batch.
+        """
+        while self._relax_pending:
+            settings = next(iter(self._relax_pending))
+            pending = self._relax_pending[settings]
+            batch = pending[: self._relax_max_batch]
+            del pending[: len(batch)]
+            if not pending:
+                del self._relax_pending[settings]
+
+            steps, fmax = settings
+            t0 = time.perf_counter()
+            energies: list[Any] = []
+            relaxed_cifs: list[Any] = []
+            errors: dict[str, Any] = {}
+            try:
+                resp = await self._post(
+                    self._relax_url,
+                    {
+                        "cifs": [cif for cif, _ in batch],
+                        "steps": steps,
+                        "fmax": fmax,
+                    },
+                )
+                self._note_backend(resp)
+                self._record("relax", len(batch), t0, resp)
+                energies = resp.get("energies_ev") or []
+                relaxed_cifs = resp.get("relaxed_cifs") or []
+                errors = resp.get("errors") or {}
+                batch_error = errors.get("__batch__")
+                if batch_error:
+                    logger.warning("remote MLIP relax batch error: %s", batch_error)
+            except Exception as e:  # noqa: BLE001 — resolve every future
+                self._record("relax", len(batch), t0, None)
+                logger.warning("remote MLIP relax request failed: %s", e)
+
+            for i, (_, fut) in enumerate(batch):
+                if fut.done():
+                    continue
+                error = errors.get(str(i))
+                if error:
+                    logger.warning("remote MLIP relax error: %s", error)
+                fut.set_result(
+                    (
+                        energies[i] if i < len(energies) else None,
+                        relaxed_cifs[i] if i < len(relaxed_cifs) else None,
+                    )
+                )
+
     async def relax_score(
         self, structure: "Structure", steps: int = 20, fmax: float = 0.1
     ) -> dict[str, Any]:
@@ -399,28 +477,14 @@ class RemoteMLIPEvaluator:
         except Exception as e:  # noqa: BLE001
             logger.warning("CIF serialization failed: %s", e)
             return nan
-        t0 = time.perf_counter()
-        try:
-            resp = await self._post(
-                self._relax_url,
-                {"cifs": [cif], "steps": int(steps), "fmax": float(fmax)},
-            )
-            self._note_backend(resp)
-            self._record("relax", 1, t0, resp)
-        except Exception as e:  # noqa: BLE001
-            self._record("relax", 1, t0, None)
-            logger.warning("remote MLIP relax request failed: %s", e)
-            return nan
-        energies = resp.get("energies_ev") or [None]
-        relaxed_cifs = resp.get("relaxed_cifs") or [None]
-        e_tot = energies[0] if energies else None
+        settings = (int(steps), float(fmax))
+        fut: asyncio.Future = asyncio.get_running_loop().create_future()
+        self._relax_pending.setdefault(settings, []).append((cif, fut))
+        self._ensure_relax_flusher()
+        e_tot, rcif = await fut
         if e_tot is None:
-            errors = resp.get("errors") or {}
-            if errors:
-                logger.warning("remote MLIP relax errors: %s", errors)
             return nan
         relaxed = structure
-        rcif = relaxed_cifs[0] if relaxed_cifs else None
         if rcif:
             try:
                 from pymatgen.core import Structure as _S

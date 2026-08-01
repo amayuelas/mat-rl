@@ -42,7 +42,172 @@ device as the calculator.
 from __future__ import annotations
 
 import os
+import threading
 import time
+
+
+class _RelaxTicket:
+    """One synchronous HTTP caller waiting on the shared relax dispatcher."""
+
+    def __init__(self, payload: dict) -> None:
+        self.payload = payload
+        self.done = threading.Event()
+        self.response: dict | None = None
+
+
+class _RelaxDispatcher:
+    """Coalesce relax requests from every HTTP client of one server process.
+
+    The client evaluator already combines coroutines in one environment process.
+    This second rendezvous point is deliberately server-side: requests from
+    different Prime/Verifiers workers share it too. There is no batching timer.
+    The first request starts immediately; requests accumulated while the GPU is
+    busy are drained together as the next batch.
+    """
+
+    def __init__(self, backend: MLIPBackend) -> None:
+        self.backend = backend
+        self.max_structures = max(
+            1, int(os.environ.get("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", "512"))
+        )
+        self._condition = threading.Condition()
+        self._pending: list[_RelaxTicket] = []
+        self._worker: threading.Thread | None = None
+        self._physical_batches = 0
+        self._logical_requests = 0
+        self._max_requests_per_batch = 0
+        self._last_batch_structures = 0
+        self._max_batch_structures_observed = 0
+
+    @staticmethod
+    def _settings(payload: dict) -> tuple[int, float]:
+        return int(payload.get("steps", 500)), float(payload.get("fmax", 0.02))
+
+    def submit(self, payload: dict) -> dict:
+        ticket = _RelaxTicket(payload)
+        with self._condition:
+            self._pending.append(ticket)
+            if self._worker is None:
+                self._worker = threading.Thread(
+                    target=self._run,
+                    name=f"{self.backend.backend}-relax-dispatcher",
+                    daemon=True,
+                )
+                self._worker.start()
+            self._condition.notify()
+        ticket.done.wait()
+        if ticket.response is None:  # defensive: the dispatcher always sets it
+            raise RuntimeError("relax dispatcher completed without a response")
+        return ticket.response
+
+    def snapshot(self) -> dict:
+        with self._condition:
+            return {
+                "pending_requests": len(self._pending),
+                "max_structures_per_batch": self.max_structures,
+                "physical_batches": self._physical_batches,
+                "logical_requests": self._logical_requests,
+                "max_requests_per_batch": self._max_requests_per_batch,
+                "last_batch_structures": self._last_batch_structures,
+                "max_batch_structures_observed": self._max_batch_structures_observed,
+            }
+
+    def _take_batch(self) -> list[_RelaxTicket]:
+        first = self._pending.pop(0)
+        settings = self._settings(first.payload)
+        tickets = [first]
+        n_structures = len(first.payload.get("cifs") or [])
+        i = 0
+        while i < len(self._pending):
+            candidate = self._pending[i]
+            candidate_n = len(candidate.payload.get("cifs") or [])
+            if self._settings(candidate.payload) != settings:
+                i += 1
+                continue
+            if n_structures + candidate_n > self.max_structures:
+                i += 1
+                continue
+            tickets.append(self._pending.pop(i))
+            n_structures += candidate_n
+        return tickets
+
+    @staticmethod
+    def _merge(tickets: list[_RelaxTicket]) -> tuple[dict, list[int]]:
+        steps, fmax = _RelaxDispatcher._settings(tickets[0].payload)
+        sizes = [len(ticket.payload.get("cifs") or []) for ticket in tickets]
+        return {
+            "cifs": [
+                cif for ticket in tickets for cif in (ticket.payload.get("cifs") or [])
+            ],
+            "steps": steps,
+            "fmax": fmax,
+        }, sizes
+
+    @staticmethod
+    def _split_response(response: dict, sizes: list[int]) -> list[dict]:
+        energies = response.get("energies_ev") or []
+        relaxed = response.get("relaxed_cifs") or []
+        errors = response.get("errors") or {}
+        fallback_notes = response.get("fallback_notes") or {}
+        shared_errors = {k: v for k, v in errors.items() if not str(k).isdigit()}
+        out: list[dict] = []
+        offset = 0
+        for size in sizes:
+            local_errors = dict(shared_errors)
+            for local_i in range(size):
+                if str(offset + local_i) in errors:
+                    local_errors[str(local_i)] = errors[str(offset + local_i)]
+            local_fallback_notes = {
+                str(local_i): fallback_notes[str(offset + local_i)]
+                for local_i in range(size)
+                if str(offset + local_i) in fallback_notes
+            }
+            item = {
+                **response,
+                "energies_ev": list(energies[offset : offset + size]),
+                "relaxed_cifs": list(relaxed[offset : offset + size]),
+                "errors": local_errors,
+            }
+            if fallback_notes:
+                item["fallback_notes"] = local_fallback_notes
+            out.append(item)
+            offset += size
+        return out
+
+    def _run(self) -> None:
+        while True:
+            with self._condition:
+                while not self._pending:
+                    self._condition.wait()
+                tickets = self._take_batch()
+            payload, sizes = self._merge(tickets)
+            try:
+                response = self.backend._execute_relax(payload)
+            except Exception as exc:  # noqa: BLE001 - never strand HTTP callers
+                n = len(payload["cifs"])
+                response = {
+                    "backend": self.backend.backend,
+                    "energies_ev": [None] * n,
+                    "relaxed_cifs": [None] * n,
+                    "errors": {"__batch__": f"server dispatcher failed: {exc}"[:300]},
+                    "batched": False,
+                }
+            responses = self._split_response(response, sizes)
+            with self._condition:
+                self._physical_batches += 1
+                self._logical_requests += len(tickets)
+                self._max_requests_per_batch = max(
+                    self._max_requests_per_batch, len(tickets)
+                )
+                batch_structures = sum(sizes)
+                self._last_batch_structures = batch_structures
+                self._max_batch_structures_observed = max(
+                    self._max_batch_structures_observed, batch_structures
+                )
+            for ticket, item in zip(tickets, responses, strict=True):
+                item["coalesced_requests"] = len(tickets)
+                ticket.response = item
+                ticket.done.set()
 
 
 def _hf_download(repo: str, filename: str, token: str | None) -> str:
@@ -310,37 +475,63 @@ class MLIPBackend:
 
     def __init__(self) -> None:
         self.stats = ServiceStats()
+        # FastAPI executes sync endpoints in a thread pool. One backend owns
+        # one GPU/model, so concurrent HTTP requests must wait here instead of
+        # launching overlapping CUDA work against the same model instance.
+        self._execution_lock = threading.Lock()
+        self._relax_dispatcher = _RelaxDispatcher(self)
 
     def load(self, device: str = "cuda") -> None:  # pragma: no cover - abstract
         raise NotImplementedError
 
     def load_timed(self, device: str = "cuda") -> float:
-        """load() + record model-construction time in the stats snapshot."""
+        """Load and warm the backend before the server reports readiness."""
         t0 = time.perf_counter()
         self.load(device=device)
+        self.warmup()
         load_s = time.perf_counter() - t0
         self.stats.load_s = load_s
         self.stats.device = device
         return load_s
 
+    def warmup(self) -> None:
+        """Optional backend warmup/probe performed before health is available."""
+
     def stats_snapshot(self) -> dict:
-        return {"backend": self.backend, **self.stats.snapshot()}
+        snapshot = {"backend": self.backend, **self.stats.snapshot()}
+        snapshot["relax_dispatcher"] = self._relax_dispatcher.snapshot()
+        batcher = getattr(self, "_ts_autobatcher", None)
+        if batcher is not None:
+            snapshot["autobatcher"] = {
+                "enabled": True,
+                "max_memory_scaler": batcher.max_memory_scaler,
+                "memory_scales_with": batcher.memory_scales_with,
+            }
+        return snapshot
 
     def serve_score(self, payload: dict) -> dict:
-        t0 = time.perf_counter()
-        resp = self._score_impl(payload)
+        with self._execution_lock:
+            t0 = time.perf_counter()
+            resp = self._score_impl(payload)
+            wall_s = time.perf_counter() - t0
         self.stats.record(
             "score", len(payload.get("cifs") or []), resp,
-            time.perf_counter() - t0,
+            wall_s,
         )
         return resp
 
     def serve_relax(self, payload: dict) -> dict:
-        t0 = time.perf_counter()
-        resp = self._relax_impl(payload)
+        return self._relax_dispatcher.submit(payload)
+
+    def _execute_relax(self, payload: dict) -> dict:
+        """Execute one physical (possibly cross-client) GPU batch."""
+        with self._execution_lock:
+            t0 = time.perf_counter()
+            resp = self._relax_impl(payload)
+            wall_s = time.perf_counter() - t0
         self.stats.record(
             "relax", len(payload.get("cifs") or []), resp,
-            time.perf_counter() - t0,
+            wall_s,
         )
         return resp
 
@@ -690,6 +881,90 @@ class EquflashV2Backend(MLIPBackend):
         from GGNN.common.calculator import UCalculator
 
         self.calc = UCalculator(checkpoint_path=self.ckpt, cpu=(device == "cpu"))
+        self._ts_model = None
+        self._ts_autobatcher = None
+
+    def _torchsim_model(self):
+        if self._ts_model is None:
+            import torch
+            from GGNN.common.torchsim_model import GgnnModel
+
+            self._ts_model = GgnnModel(
+                model=self.ckpt,
+                device=torch.device(self.device),
+                dtype=torch.float32,
+                compute_forces=True,
+                compute_stress=True,
+            )
+        return self._ts_model
+
+    def warmup(self) -> None:
+        """Probe autobatcher capacity before the HTTP server becomes healthy.
+
+        A pinned scaler skips probing entirely. Set
+        MATRL_EQUFLASHV2_PROBE_ON_STARTUP=0 only for debugging the old deferred
+        behavior; production defaults to startup probing so a Verifiers worker
+        never pays the 60-90 second probe inside its first reward request.
+        """
+        configured = os.environ.get(
+            "MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", ""
+        ).strip()
+        if configured or os.environ.get(
+            "MATRL_EQUFLASHV2_PROBE_ON_STARTUP", "1"
+        ) == "0":
+            return
+
+        import torch_sim as ts
+        from ase.build import bulk
+
+        model = self._torchsim_model()
+        # A conventional eight-atom periodic crystal gives the memory probe a
+        # stable, representative neighbor density. load_states performs the
+        # probe without spending optimization steps or recording a fake request.
+        probe_atoms = bulk("Si", "diamond", a=5.43, cubic=True)
+        state = ts.initialize_state(probe_atoms, model.device, model.dtype)
+        print(
+            "[equflashv2] probing TorchSim memory before server readiness ...",
+            flush=True,
+        )
+        self._autobatcher(ts, model).load_states(state)
+        self._print_probed_scaler()
+
+    def _autobatcher(self, ts, model):
+        if self._ts_autobatcher is None:
+            # An explicit value skips TorchSim's slow memory probe. When
+            # unset, probe once on the first relax request and retain the
+            # resulting scaler in this warm server process. GET /stats
+            # exposes the measured value so it can be pinned on the next
+            # deployment for this exact model/dtype/GPU combination.
+            configured_scaler = os.environ.get(
+                "MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", ""
+            ).strip()
+            self._report_probed_scaler = not configured_scaler
+            self._ts_autobatcher = ts.InFlightAutoBatcher(
+                model=model,
+                max_memory_scaler=(
+                    float(configured_scaler) if configured_scaler else None
+                ),
+            )
+        return self._ts_autobatcher
+
+    def _print_probed_scaler(self) -> None:
+        """Print the one-time probe result and its reusable configuration."""
+        if not getattr(self, "_report_probed_scaler", False):
+            return
+        scaler = self._ts_autobatcher.max_memory_scaler
+        if scaler is None:
+            return
+        print(
+            "[equflashv2] TorchSim memory probe complete: "
+            f"max_memory_scaler={scaler:.6g}\n"
+            "[equflashv2] Reuse this value on later runs to skip probing:\n"
+            "export MATRL_EQUFLASHV2_MAX_MEMORY_SCALER="
+            f"{scaler:.6g}",
+            flush=True,
+        )
+        self._report_probed_scaler = False
 
     def _relax_impl(self, payload: dict) -> dict:
         """Batched relax via the repo's torch-sim GgnnModel wrapper;
@@ -720,38 +995,82 @@ class EquflashV2Backend(MLIPBackend):
                     "relaxed_cifs": relaxed, "errors": errors,
                     "batched": False, "wall_s": time.perf_counter() - t0}
         try:
-            import torch
-
-            from GGNN.common.torchsim_model import GgnnModel
             from torch_sim.optimizers.cell_filters import CellFilter
 
-            model = GgnnModel(
-                model=self.ckpt,
-                device=torch.device(self.device),
-                dtype=torch.float32,
-                compute_forces=True,
-                compute_stress=True,
-            )
-            final = ts.optimize(
-                system=atoms_list,
-                model=model,
-                optimizer=ts.Optimizer.fire,
-                init_kwargs={"cell_filter": CellFilter.frechet},
-                convergence_fn=ts.generate_force_convergence_fn(fmax),
-                autobatcher=False,
-                max_steps=steps,
-            )
-            for j, (e, a) in enumerate(zip(final.energy, final.to_atoms())):
-                energies[idx_map[j]] = float(e)
-                relaxed[idx_map[j]] = _cif_from_atoms(a)
+            model = self._torchsim_model()
+            split_retries = 0
+            serial_fallbacks = 0
+            fallback_notes: dict[str, str] = {}
+
+            def run_subset(batch, indices) -> None:
+                """Preserve good sub-batches; isolate only the failing system."""
+                nonlocal split_retries, serial_fallbacks
+                try:
+                    final = ts.optimize(
+                        system=batch,
+                        model=model,
+                        optimizer=ts.Optimizer.fire,
+                        init_kwargs={"cell_filter": CellFilter.frechet},
+                        convergence_fn=ts.generate_force_convergence_fn(fmax),
+                        autobatcher=self._autobatcher(ts, model),
+                        max_steps=steps,
+                    )
+                    self._print_probed_scaler()
+                    for orig_i, e, atoms in zip(
+                        indices, final.energy, final.to_atoms(), strict=True
+                    ):
+                        energies[orig_i] = float(e)
+                        relaxed[orig_i] = _cif_from_atoms(atoms)
+                    return
+                except Exception as exc:  # noqa: BLE001 - isolate bad member
+                    try:
+                        import torch
+
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
+                    except Exception:  # noqa: BLE001, S110 - best-effort cleanup
+                        pass
+                    if len(batch) > 1:
+                        split_retries += 1
+                        mid = len(batch) // 2
+                        run_subset(batch[:mid], indices[:mid])
+                        run_subset(batch[mid:], indices[mid:])
+                        return
+
+                    orig_i = indices[0]
+                    serial_fallbacks += 1
+                    fallback_notes[str(orig_i)] = (
+                        f"torch-sim singleton failed; used serial ASE: {str(exc)[:200]}"
+                    )
+                    serial = self._serve_relax_serial(
+                        {"cifs": [cifs[orig_i]], "steps": steps, "fmax": fmax}
+                    )
+                    serial_energy = (serial.get("energies_ev") or [None])[0]
+                    serial_cif = (serial.get("relaxed_cifs") or [None])[0]
+                    energies[orig_i] = serial_energy
+                    relaxed[orig_i] = serial_cif
+                    if serial_energy is None:
+                        serial_error = (serial.get("errors") or {}).get(
+                            "0", "serial ASE fallback failed"
+                        )
+                        errors[str(orig_i)] = serial_error
+
+            run_subset(atoms_list, idx_map)
             return {"backend": self.backend, "energies_ev": energies,
                     "relaxed_cifs": relaxed, "errors": errors,
-                    "batched": True, "wall_s": time.perf_counter() - t0}
+                    "batched": serial_fallbacks < len(atoms_list),
+                    "batch_split_retries": split_retries,
+                    "serial_fallbacks": serial_fallbacks,
+                    "fallback_notes": fallback_notes,
+                    "wall_s": time.perf_counter() - t0}
         except Exception as e:  # noqa: BLE001
-            errors["__batch__"] = f"torch-sim batch failed, fell back: {str(e)[:200]}"
-            out = self._serve_relax_serial(payload)
-            out["errors"].update(errors)
-            return out
+            # Initialization/configuration failed before recursive isolation
+            # could run. Return a batch-level error instead of silently turning
+            # as many as 512 structures into a multi-minute serial job.
+            errors["__batch__"] = f"torch-sim initialization failed: {str(e)[:200]}"
+            return {"backend": self.backend, "energies_ev": energies,
+                    "relaxed_cifs": relaxed, "errors": errors,
+                    "batched": False, "wall_s": time.perf_counter() - t0}
 
 
 BACKENDS = {

@@ -51,6 +51,10 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_MLIP_EXPECT_BACKEND` | Backend the server on those URLs **must** report (e.g. `equflashv2`). Verified against `/health` at launch; a mismatch raises instead of silently training against the wrong potential. |
 | `MATRL_MLIP_TIMEOUT_S` | HTTP timeout for MLIP requests (default `3600`). |
 | `MATRL_MLIP_MAX_BATCH` | Max structures coalesced into one `/score` request (default `256`). |
+| `MATRL_MLIP_RELAX_MAX_BATCH` | Max queued relaxations coalesced into one finite TorchSim work list (default `512`). This is not the simultaneous GPU batch size; `InFlightAutoBatcher` chooses that from memory. |
+| `MATRL_MLIP_SERVER_RELAX_MAX_BATCH` | Server-wide ceiling for combining compatible `/relax` requests from independent client processes (default `512`). The first request runs immediately; requests arriving while the GPU is busy form the next batch without a timer. |
+| `MATRL_EQUFLASHV2_MAX_MEMORY_SCALER` | Optional pre-measured TorchSim memory scaler for EquFlashV2 on the deployed GPU. If unset, server startup probes before `/health` becomes available and prints the measured value plus the exact `export` command for later runs. The value is also available from `GET /stats`. |
+| `MATRL_EQUFLASHV2_PROBE_ON_STARTUP` | Set to `0` only to defer an unpinned EquFlashV2 memory probe to the first relaxation (default `1`). Production should leave startup probing enabled so reward workers never pay the probe latency. |
 
 ## Datasets
 
@@ -212,6 +216,8 @@ Three levels, all without an external profiler:
 2. **Per-server, cumulative** — `GET /stats` on any backend returns request and
    structure counts, per-structure latency percentiles (p50/p90/p99), busy
    GPU-seconds, GPU utilization fraction and peak GPU memory for that process.
+   `relax_dispatcher` separately reports logical HTTP requests versus physical
+   GPU batches, plus the largest number of requests coalesced into one batch.
    `run_mlip_servers.sh --status` prints it for the whole fleet.
 3. **Head-to-head** — [`scripts/bench_mlip_servers.py`](scripts/bench_mlip_servers.py)
    fires an identical workload at every running backend **concurrently** and
