@@ -205,6 +205,39 @@ async def test_propose_invalid_then_evaluate_blocks():
     assert chg.calls == 0
 
 
+@pytest.mark.asyncio
+async def test_evaluate_rejects_overlapping_atoms_before_mlip():
+    chg = _DummyChg()
+    evaluate = make_evaluate_tool(chgnet=chg, ref_db=_DummyRef(), budget=2)
+    overlapping = Structure(
+        Lattice.cubic(5.0),
+        ["Na", "Cl"],
+        [[0.0, 0.0, 0.0], [0.01, 0.0, 0.0]],
+    )
+    state: dict[str, Any] = {
+        "candidates": {
+            "c0": {
+                "structure": overlapping,
+                "valid": True,
+                "reason": None,
+            }
+        },
+        "evaluations": {},
+        "evaluations_used": 0,
+        "evaluation_budget": 2,
+        "best_evaluated": None,
+    }
+
+    out = await evaluate("c0", state=state)
+
+    assert "atoms_overlap" in out["error"]
+    assert out["evaluations_remaining"] == 2
+    assert state["evaluations_used"] == 0
+    assert state["candidates"]["c0"]["valid"] is False
+    assert state["candidates"]["c0"]["reason"] == "atoms_overlap"
+    assert chg.calls == 0
+
+
 # ---------------------------------------------------------------------------
 # Budget enforcement (spec §12.2): third evaluate call returns budget-exhausted
 # and `evaluations_used` stays at 2 (no off-by-one).

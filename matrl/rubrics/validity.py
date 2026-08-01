@@ -17,7 +17,8 @@ from matrl.wyckoff.parse import (
 MIN_INTERATOMIC_DIST_ANG = 0.5
 
 
-def _geometry_ok(struct) -> bool:
+def geometry_ok(struct) -> bool:
+    """Return whether a structure passes the PLaID 0.5 A overlap guard."""
     try:
         n = len(struct)
         if n < 2:
@@ -37,7 +38,7 @@ async def validity_reward(parser, completion, state, **kwargs) -> float:
             state["valid"] = False
             state["validity_reason"] = "charge_imbalance"
             return 0.0
-        if not _geometry_ok(struct):
+        if not geometry_ok(struct):
             state["valid"] = False
             state["validity_reason"] = "atoms_overlap"
             return 0.0

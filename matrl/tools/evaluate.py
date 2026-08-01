@@ -54,6 +54,22 @@ def make_evaluate_tool(
             }
 
         struct = cand["structure"]
+        # ``propose_structure`` validates parsing and charge balance, but an
+        # otherwise parseable generated cell can still contain overlapping
+        # atoms. PLaID rejects those before MLIP relaxation; do the same here
+        # so an out-of-domain energy cannot become agent feedback. Terminal
+        # validity uses this exact guard as well.
+        from matrl.rubrics.validity import geometry_ok
+
+        if not geometry_ok(struct):
+            cand["valid"] = False
+            cand["reason"] = "atoms_overlap"
+            return {
+                "error": (
+                    f"candidate {candidate_id} is invalid: atoms_overlap"
+                ),
+                "evaluations_remaining": remaining,
+            }
         use_relax = (
             os.environ.get("MATRL_EVALUATE_RELAX", "1") != "0"
             and hasattr(chgnet, "relax_score")
