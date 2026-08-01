@@ -3,10 +3,10 @@
 # submitted structure with CHGNet, score the RELAXED e_above_hull, and gate on
 # MACE (held-out MLIP) agreeing it is near-hull. Tests whether aligning the
 # reward to the relaxed S.U.N. metric (anti-reward-hacking) lets RL beat SFT.
-# Set MATRL_RELAX_STEPS (default 20) in the launch env to trade speed/accuracy.
+# Uses the fixed full PLaID relaxation protocol: 500 steps, fmax=0.02.
 #   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 #   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
-#   MACE_DEVICE=cuda:7 CHGNET_DEVICE=cuda:7 MATRL_RELAX_STEPS=15 \
+#   MACE_DEVICE=cuda:7 CHGNET_DEVICE=cuda:7 \
 #   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
 #     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
 #     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_ab_relaxed.toml

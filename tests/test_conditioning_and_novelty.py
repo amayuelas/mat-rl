@@ -215,7 +215,7 @@ def test_repetition_memory_wired_into_honest_reward():
     import matrl.rubrics.stability as stab
 
     class FakeChgnet:
-        async def relax_score(self, structure, steps=20):
+        async def relax_score(self, structure, steps=500, fmax=0.02):
             return {"formation_energy": -1.0, "e_above_hull": 0.0, "valid": True,
                     "relaxed_structure": structure}
 

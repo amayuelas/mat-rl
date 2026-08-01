@@ -17,7 +17,7 @@ from matrl.data.targets import (
     wbm_steps_from_env,
 )
 from matrl.evaluators.mace_wrapper import build_mace
-from matrl.evaluators.remote_mlip import build_reward_engine
+from matrl.evaluators.remote_mlip import RemoteMLIPEvaluator, build_reward_engine
 from matrl.evaluators.reference_db import build_ref_db
 from matrl.rubrics.builder import build_phase1_rubric
 
@@ -50,7 +50,16 @@ def load_environment(
     # local CHGNet) — see build_reward_engine: matched-pair ST/MT runs must
     # never diverge here, and EXPECT_BACKEND without a URL fails the launch.
     chgnet = build_reward_engine()
-    mace = build_mace()
+    # Honest scoring through the remote reward MLIP has no MACE component.
+    # Keep MACE construction unchanged for legacy/local and ensemble modes.
+    if honest_stability and isinstance(chgnet, RemoteMLIPEvaluator):
+        mace = None
+        print(
+            "[matrl env] MACE disabled: honest reward is using the remote MLIP",
+            flush=True,
+        )
+    else:
+        mace = build_mace()
     ref_db = build_ref_db()
 
     def _build_train_dataset():

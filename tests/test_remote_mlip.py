@@ -133,6 +133,26 @@ async def test_relax_score_roundtrips_relaxed_cif(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_relax_score_defaults_to_full_plaid_protocol(monkeypatch):
+    ev = _evaluator()
+    seen: list[dict] = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        seen.append(payload)
+        return {
+            "energies_ev": [-40.0],
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    await ev.relax_score(_na_cl())
+
+    assert seen[0]["steps"] == 500
+    assert seen[0]["fmax"] == pytest.approx(0.02)
+
+
+@pytest.mark.asyncio
 async def test_relax_score_null_energy_keeps_input_structure(monkeypatch):
     ev = _evaluator()
     s = _na_cl()

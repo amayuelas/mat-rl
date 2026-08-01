@@ -247,9 +247,9 @@ Three levels, all without an external profiler:
 # all four backends, 16 structures, eval-style relax (PLaID: 500 steps/0.02)
 .venv/bin/python scripts/bench_mlip_servers.py
 
-# time the RL reward path instead (20 steps / fmax 0.1), with a scaling curve
+# time the RL reward path (full PLaID protocol: 500 steps / fmax 0.02)
 .venv/bin/python scripts/bench_mlip_servers.py --n 32 --batches 1,8,32 \
-    --steps 20 --fmax 0.1
+    --steps 500 --fmax 0.02
 ```
 
 Results land in `report-results/mlip_bench/local-<timestamp>.json`. The client

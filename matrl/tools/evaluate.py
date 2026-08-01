@@ -1,7 +1,7 @@
 """`evaluate_structure` tool: stability scoring + ref-DB similarity + properties.
 
 Feedback–reward alignment (2026-07): the honest reward pays on the RELAXED
-e_above_hull (``relax_score``, ``MATRL_RELAX_STEPS``), but this tool used to
+e_above_hull (``relax_score``, 500 steps, fmax 0.02), but this tool used to
 return the single-point score — the agent ranked its candidates by a different
 number than it was paid on (raw vs relaxed SUN diverged 22 vs 55 on rlmt_800).
 The tool now runs the same short relax as the reward, so in-rollout selection
@@ -60,13 +60,15 @@ def make_evaluate_tool(
         )
         try:
             if use_relax:
-                # Same relax depth as the reward (stability.RELAX_STEPS), so
+                # Same full relaxation protocol as the reward, so
                 # the number the agent sees is the number it is paid on.
                 # Imported lazily to keep tools free of rubric imports at
                 # module load.
-                from matrl.rubrics.stability import RELAX_STEPS
+                from matrl.rubrics.stability import RELAX_FMAX, RELAX_STEPS
 
-                res = await chgnet.relax_score(struct, steps=RELAX_STEPS)
+                res = await chgnet.relax_score(
+                    struct, steps=RELAX_STEPS, fmax=RELAX_FMAX
+                )
                 # Keep the record structure-free: it is propagated into
                 # state["chgnet"] by submission_reward and serialized with
                 # rollout state.
@@ -77,6 +79,7 @@ def make_evaluate_tool(
                 }
                 chgnet_res["relaxed"] = True
                 chgnet_res["relax_steps"] = RELAX_STEPS
+                chgnet_res["relax_fmax"] = RELAX_FMAX
             else:
                 chgnet_res = await chgnet.score(struct)
                 chgnet_res = {**chgnet_res, "relaxed": False}

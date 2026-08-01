@@ -40,15 +40,11 @@ mkdir -p "$VLLM_CACHE_ROOT" "$TORCHINDUCTOR_CACHE_DIR" \
 export MATRL_MLIP_SCORE_URL=http://127.0.0.1:8300/score
 export MATRL_MLIP_RELAX_URL=http://127.0.0.1:8300/relax
 export MATRL_MLIP_EXPECT_BACKEND=equflashv2
-export MATRL_RELAX_STEPS=20
 export MATRL_EVALUATE_RELAX=1
 export MATRL_MLIP_RELAX_MAX_BATCH=512
 export MATRL_MLIP_SERVER_RELAX_MAX_BATCH=512
 # H200 calibration from the 1,000-structure PLaID sweep.
 export MATRL_EQUFLASHV2_MAX_MEMORY_SCALER=220000
-# MACE is an informational property path here; keep both H200s dedicated to
-# vLLM and EquFlashV2 during this concurrency test.
-export MACE_DEVICE=cpu
 
 echo "== GPUs =="
 nvidia-smi --query-gpu=index,name,memory.total,memory.free --format=csv
@@ -93,7 +89,7 @@ curl -sf http://127.0.0.1:8300/stats | tee "$OUT/mlip-stats-before.json"
 
 export DUMMY_KEY=local
 SAMPLING='{"extra_body":{"chat_template_kwargs":{"enable_thinking":false}}}'
-ENV_ARGS='{"eval_split":"val","max_eval_rows":4,"max_turns":10,"max_evaluations":8,"system_prompt_suffix":"You must propose candidates, call evaluate_structure on promising candidates, and submit the best evaluated candidate."}'
+ENV_ARGS='{"eval_split":"val","max_eval_rows":4,"max_turns":10,"max_evaluations":8,"honest_stability":true,"system_prompt_suffix":"You must propose candidates, call evaluate_structure on promising candidates, and submit the best evaluated candidate."}'
 
 echo "== 32 concurrent real multi-turn rollouts =="
 "$PRIME/.venv/bin/vf-eval" matrl-multiturn \

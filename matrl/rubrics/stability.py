@@ -143,7 +143,11 @@ async def stability_reward_sun_gated(states, chgnet, **kwargs) -> list[float]:
 # *held-out* MLIP — also seeing the relaxed geometry as near-hull. A geometry
 # that hacks CHGNet into a fake minimum reads as high-energy under MACE
 # single-point, so the gate closes. Composable with the v6 uniqueness gate.
-RELAX_STEPS = int(os.environ.get("MATRL_RELAX_STEPS", "20"))
+# The RL stability objective uses the full PLaID relaxation protocol.  These
+# are scientific-method constants, not throughput knobs: changing them changes
+# the reward being optimized and breaks comparability with the judge protocol.
+RELAX_STEPS = 500
+RELAX_FMAX = 0.02
 ENS_THRESH_EV_PER_ATOM = 0.1   # metastable threshold (matches the S.U.N. metric)
 ENS_SLOPE_EV_PER_ATOM = 0.05
 
@@ -151,7 +155,9 @@ ENS_SLOPE_EV_PER_ATOM = 0.05
 async def _relaxed_ensemble_single(state, chgnet, mace) -> float:
     if not state.get("valid"):
         return 0.0
-    res = await chgnet.relax_score(state["structure"], steps=RELAX_STEPS)
+    res = await chgnet.relax_score(
+        state["structure"], steps=RELAX_STEPS, fmax=RELAX_FMAX
+    )
     relaxed = res.get("relaxed_structure")
     if relaxed is not None:
         state["structure"] = relaxed  # rest of the rubric scores the relaxed geom
@@ -345,7 +351,9 @@ def _composition_is_known_stable(struct) -> bool:
 async def _honest_single(state, chgnet, use_composition_novelty: bool) -> float:
     if not state.get("valid"):
         return 0.0
-    res = await chgnet.relax_score(state["structure"], steps=RELAX_STEPS)
+    res = await chgnet.relax_score(
+        state["structure"], steps=RELAX_STEPS, fmax=RELAX_FMAX
+    )
     relaxed = res.get("relaxed_structure")
     if relaxed is not None:
         state["structure"] = relaxed  # score the relaxed geometry (the S.U.N. property)

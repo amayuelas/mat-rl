@@ -465,7 +465,7 @@ class RemoteMLIPEvaluator:
                 )
 
     async def relax_score(
-        self, structure: "Structure", steps: int = 20, fmax: float = 0.1
+        self, structure: "Structure", steps: int = 500, fmax: float = 0.02
     ) -> dict[str, Any]:
         nan = {**_nan_result(), "relaxed_structure": structure}
         if pathological_cell(structure):

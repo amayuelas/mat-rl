@@ -56,11 +56,12 @@ class _DummyChg:
         }
 
     async def relax_score(
-        self, structure: Any, steps: int = 20, fmax: float = 0.1
+        self, structure: Any, steps: int = 500, fmax: float = 0.02
     ) -> dict[str, Any]:
         self.calls += 1
         self.relax_calls += 1
         self.last_relax_steps = steps
+        self.last_relax_fmax = fmax
         return {
             "formation_energy": self._e_form,
             "e_above_hull": self._e_hull - self.RELAX_IMPROVEMENT,
@@ -138,6 +139,41 @@ def test_load_environment_smoke(monkeypatch):
         getattr(c, "__name__", "") == "submission_made"
         for c in env._stop_conditions
     )
+
+
+def test_remote_honest_environment_does_not_build_mace(monkeypatch):
+    import matrl.envs.stability_multi_turn as t1
+
+    monkeypatch.setenv("MP_API_KEY", "test-key")
+    monkeypatch.delenv("MATRL_WBM_PARQUET", raising=False)
+    tiny = Dataset.from_list(
+        [
+            {
+                "prompt": [{"role": "user", "content": "test"}],
+                "answer": "",
+                "info": "{}",
+            }
+        ]
+    )
+    remote = _DummyChg()
+    monkeypatch.setattr(t1, "RemoteMLIPEvaluator", _DummyChg)
+    monkeypatch.setattr(t1, "build_reward_engine", lambda: remote)
+    monkeypatch.setattr(
+        t1,
+        "build_mace",
+        lambda: (_ for _ in ()).throw(AssertionError("MACE must stay disabled")),
+    )
+    monkeypatch.setattr(t1, "build_ref_db", lambda: _DummyRef())
+    monkeypatch.setattr(t1, "build_mp20_dataset", lambda **kwargs: tiny)
+    monkeypatch.setattr(t1, "build_wbm_test_set", lambda **kwargs: tiny)
+
+    env = t1.load_environment(
+        honest_stability=True,
+        max_train_rows=1,
+        max_eval_rows=1,
+    )
+
+    assert env is not None
 
 
 # ---------------------------------------------------------------------------
@@ -423,7 +459,7 @@ async def test_evaluate_tracks_best_so_far():
 @pytest.mark.asyncio
 async def test_evaluate_uses_reward_aligned_relax():
     """The tool must score with the same relax as the reward (RELAX_STEPS)."""
-    from matrl.rubrics.stability import RELAX_STEPS
+    from matrl.rubrics.stability import RELAX_FMAX, RELAX_STEPS
 
     propose = make_propose_tool()
     chg = _DummyChg(e_above_hull=0.05)
@@ -437,11 +473,13 @@ async def test_evaluate_uses_reward_aligned_relax():
 
     assert chg.relax_calls == 1
     assert chg.last_relax_steps == RELAX_STEPS
+    assert chg.last_relax_fmax == RELAX_FMAX
     assert ev["relaxed"] is True
     # Relaxed number, not the single-point one.
     assert ev["e_above_hull"] == pytest.approx(0.05 - _DummyChg.RELAX_IMPROVEMENT)
     record = state["evaluations"][r["candidate_id"]]
     assert record["relaxed"] is True and record["relax_steps"] == RELAX_STEPS
+    assert record["relax_fmax"] == RELAX_FMAX
     # No structure object leaks into the propagated record.
     assert "relaxed_structure" not in record
 
@@ -464,11 +502,14 @@ async def test_evaluate_relax_kill_switch(monkeypatch):
 
 
 def test_round3_defaults():
-    """Pins the round-3 knobs: eval budget 8, efficiency weight zeroed."""
+    """Pins round-3 capacity and the full PLaID relaxation protocol."""
     from matrl.envs.stability_multi_turn import DEFAULT_MAX_EVALUATIONS
     from matrl.rubrics.builder import PHASE1_WEIGHTS
+    from matrl.rubrics.stability import RELAX_FMAX, RELAX_STEPS
 
     assert DEFAULT_MAX_EVALUATIONS == 8
+    assert RELAX_STEPS == 500
+    assert RELAX_FMAX == pytest.approx(0.02)
     assert PHASE1_WEIGHTS["efficiency"] == 0.0
 
 
