@@ -223,11 +223,118 @@ def test_equflash_does_not_report_configured_scaler(monkeypatch, capsys):
     assert capsys.readouterr().out == ""
 
 
+def test_equflash_probes_during_startup_when_scaler_is_unset(monkeypatch):
+    loaded_states = []
+
+    class FakeBatcher:
+        max_memory_scaler = None
+        memory_scales_with = "n_atoms_x_density"
+
+        def load_states(self, state):
+            loaded_states.append(state)
+            self.max_memory_scaler = 1234.0
+
+    fake_ts = type(
+        "FakeTorchSim",
+        (),
+        {"initialize_state": staticmethod(lambda atoms, device, dtype: "probe-state")},
+    )()
+    monkeypatch.setitem(sys.modules, "torch_sim", fake_ts)
+    monkeypatch.delenv("MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", raising=False)
+    monkeypatch.delenv("MATRL_EQUFLASHV2_PROBE_ON_STARTUP", raising=False)
+    b = core.EquflashV2Backend()
+    model = type("Model", (), {"device": "cpu", "dtype": "float32"})()
+    batcher = FakeBatcher()
+    monkeypatch.setattr(b, "_torchsim_model", lambda: model)
+    monkeypatch.setattr(b, "_autobatcher", lambda ts, seen_model: batcher)
+    monkeypatch.setattr(b, "_print_probed_scaler", lambda: None)
+
+    b.warmup()
+
+    assert loaded_states == ["probe-state"]
+    assert batcher.max_memory_scaler == 1234.0
+
+
+def test_equflash_batch_failure_isolates_only_bad_singleton(monkeypatch):
+    optimize_calls = []
+    serial_payloads = []
+
+    class FakeFinal:
+        def __init__(self, systems):
+            self.energy = [-float(i + 1) for i in range(len(systems))]
+            self._systems = systems
+
+        def to_atoms(self):
+            return list(self._systems)
+
+    class FakeTorchSim:
+        class Optimizer:
+            fire = "fire"
+
+        @staticmethod
+        def generate_force_convergence_fn(fmax):
+            return fmax
+
+        @staticmethod
+        def optimize(*, system, **kwargs):
+            optimize_calls.append(list(system))
+            if "bad" in system:
+                raise RuntimeError("poisoned structure")
+            return FakeFinal(system)
+
+    cell_filters = type(
+        "CellFilters",
+        (),
+        {"CellFilter": type("CellFilter", (), {"frechet": "frechet"})},
+    )
+    monkeypatch.setitem(sys.modules, "torch_sim", FakeTorchSim)
+    monkeypatch.setitem(sys.modules, "torch_sim.optimizers", type("Optim", (), {})())
+    monkeypatch.setitem(sys.modules, "torch_sim.optimizers.cell_filters", cell_filters)
+    monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
+
+    b = core.EquflashV2Backend()
+    monkeypatch.setattr(b, "_torchsim_model", lambda: object())
+    monkeypatch.setattr(b, "_autobatcher", lambda ts, model: object())
+    monkeypatch.setattr(b, "_print_probed_scaler", lambda: None)
+
+    def serial(payload):
+        serial_payloads.append(payload)
+        return {
+            "backend": "equflashv2",
+            "energies_ev": [-9.0],
+            "relaxed_cifs": ["relaxed-bad-serial"],
+            "errors": {},
+            "batched": False,
+        }
+
+    monkeypatch.setattr(b, "_serve_relax_serial", serial)
+    out = b._relax_impl({
+        "cifs": ["good-a", "bad", "good-b"],
+        "steps": 20,
+        "fmax": 0.1,
+    })
+
+    assert optimize_calls[0] == ["good-a", "bad", "good-b"]
+    assert serial_payloads == [{"cifs": ["bad"], "steps": 20, "fmax": 0.1}]
+    assert out["energies_ev"] == [-1.0, -9.0, -1.0]
+    assert out["relaxed_cifs"] == [
+        "relaxed-good-a",
+        "relaxed-bad-serial",
+        "relaxed-good-b",
+    ]
+    assert out["serial_fallbacks"] == 1
+    assert out["batch_split_retries"] == 2
+    assert out["errors"] == {}
+
+
 def test_backend_serializes_concurrent_model_execution():
-    """FastAPI threads must queue behind the one model/GPU owner."""
+    """FastAPI threads coalesce while keeping one model/GPU execution owner."""
     b = _StubBackend()
     active = 0
     peak_active = 0
+    physical_sizes = []
     state_lock = threading.Lock()
 
     def slow_relax(payload: dict) -> dict:
@@ -235,18 +342,19 @@ def test_backend_serializes_concurrent_model_execution():
         with state_lock:
             active += 1
             peak_active = max(peak_active, active)
+            physical_sizes.append(len(payload["cifs"]))
         time.sleep(0.05)
         with state_lock:
             active -= 1
         return {
             "backend": "stub",
-            "energies_ev": [-2.0],
-            "relaxed_cifs": ["cif"],
+            "energies_ev": [-2.0] * len(payload["cifs"]),
+            "relaxed_cifs": list(payload["cifs"]),
             "errors": {},
             "batched": True,
         }
 
-    b._relax_impl = slow_relax  # noqa: SLF001
+    b._relax_impl = slow_relax
     threads = [
         threading.Thread(target=b.serve_relax, args=({"cifs": [str(i)]},))
         for i in range(4)
@@ -257,7 +365,83 @@ def test_backend_serializes_concurrent_model_execution():
         thread.join()
 
     assert peak_active == 1
-    assert b.stats_snapshot()["endpoints"]["relax"]["requests"] == 4
+    snapshot = b.stats_snapshot()
+    # The first request starts immediately; requests arriving during it become
+    # one following physical batch.
+    assert sum(physical_sizes) == 4
+    assert len(physical_sizes) < 4
+    assert snapshot["endpoints"]["relax"]["requests"] == len(physical_sizes)
+    assert snapshot["endpoints"]["relax"]["structures"] == 4
+    assert snapshot["relax_dispatcher"]["logical_requests"] == 4
+    assert snapshot["relax_dispatcher"]["max_requests_per_batch"] > 1
+    assert snapshot["relax_dispatcher"]["max_batch_structures_observed"] > 1
+
+
+def test_dispatcher_demultiplexes_results_and_error_indices():
+    b = _StubBackend()
+    first_started = threading.Event()
+    release_first = threading.Event()
+    call = 0
+
+    def controlled_relax(payload: dict) -> dict:
+        nonlocal call
+        call += 1
+        if call == 1:
+            first_started.set()
+            release_first.wait(timeout=2)
+        n = len(payload["cifs"])
+        return {
+            "backend": "stub",
+            "energies_ev": [float(i) for i in range(n)],
+            "relaxed_cifs": [f"relaxed-{cif}" for cif in payload["cifs"]],
+            "errors": {"1": "bad second member"} if n > 1 else {},
+            "fallback_notes": {"1": "serial recovery"} if n > 1 else {},
+            "batched": True,
+        }
+
+    b._relax_impl = controlled_relax
+    outputs = [None, None, None]
+
+    def submit(i: int):
+        outputs[i] = b.serve_relax(
+            {"cifs": [f"cif-{i}"], "steps": 20, "fmax": 0.1}
+        )
+
+    first = threading.Thread(target=submit, args=(0,))
+    first.start()
+    assert first_started.wait(timeout=2)
+    later = [threading.Thread(target=submit, args=(i,)) for i in (1, 2)]
+    for thread in later:
+        thread.start()
+    deadline = time.time() + 2
+    while b.stats_snapshot()["relax_dispatcher"]["pending_requests"] < 2:
+        assert time.time() < deadline
+        time.sleep(0.005)
+    release_first.set()
+    first.join()
+    for thread in later:
+        thread.join()
+
+    assert outputs[0]["coalesced_requests"] == 1
+    assert outputs[1]["coalesced_requests"] == 2
+    assert outputs[2]["coalesced_requests"] == 2
+    assert outputs[1]["relaxed_cifs"] == ["relaxed-cif-1"]
+    assert outputs[1]["errors"] == {}
+    assert outputs[2]["errors"] == {"0": "bad second member"}
+    assert outputs[1]["fallback_notes"] == {}
+    assert outputs[2]["fallback_notes"] == {"0": "serial recovery"}
+
+
+def test_load_timed_warms_before_marking_load_complete():
+    b = _StubBackend()
+    order = []
+    b.load = lambda device="cuda": order.append("load")
+    b.warmup = lambda: order.append("warmup")
+
+    b.load_timed(device="cpu")
+
+    assert order == ["load", "warmup"]
+    assert b.stats_snapshot()["load_s"] is not None
 
 
 def test_every_registered_backend_overrides_impl_hooks():
