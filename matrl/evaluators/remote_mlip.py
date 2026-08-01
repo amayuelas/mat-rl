@@ -294,8 +294,11 @@ class RemoteMLIPEvaluator:
 
     def _score_total(self, structure: "Structure", e_tot: float) -> dict[str, Any]:
         hull = self._hull_cache()
-        e_form = hull.formation_energy_per_atom(structure, e_tot)
-        e_hull = hull.e_above_hull(structure, e_tot)
+        if hasattr(hull, "score"):
+            e_form, e_hull = hull.score(structure, e_tot)
+        else:  # lightweight test/third-party hull implementations
+            e_form = hull.formation_energy_per_atom(structure, e_tot)
+            e_hull = hull.e_above_hull(structure, e_tot)
         ok = not (e_form != e_form or e_hull != e_hull)
         return {
             "formation_energy": float(e_form),
@@ -545,7 +548,11 @@ def build_remote_mlip() -> RemoteMLIPEvaluator:
     unreachable server) raises here, at launch, rather than producing a run
     scored by the wrong model.
     """
-    ev = RemoteMLIPEvaluator(hull_cache=global_hull_cache())
+    hull = global_hull_cache()
+    # Loading the frozen hull takes tens of seconds. Treat it as environment
+    # startup, not latency charged to the first RL reward/tool call.
+    hull.phase_diagram()
+    ev = RemoteMLIPEvaluator(hull_cache=hull)
     if ev.expect_backend:
         served = ev.check_backend()
         logger.info("remote MLIP backend verified: %s", served)

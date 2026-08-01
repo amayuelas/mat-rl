@@ -96,8 +96,11 @@ class CHGNetEvaluator:
         self._hull = hull_cache or global_hull_cache()
 
     def _score_total(self, structure: "Structure", e_tot: float) -> dict[str, Any]:
-        e_form = self._hull.formation_energy_per_atom(structure, e_tot)
-        e_hull = self._hull.e_above_hull(structure, e_tot)
+        if hasattr(self._hull, "score"):
+            e_form, e_hull = self._hull.score(structure, e_tot)
+        else:
+            e_form = self._hull.formation_energy_per_atom(structure, e_tot)
+            e_hull = self._hull.e_above_hull(structure, e_tot)
         ok = not (e_form != e_form or e_hull != e_hull)
         return {
             "formation_energy": float(e_form),
@@ -156,14 +159,7 @@ class CHGNetEvaluator:
                         "e_above_hull": float("nan"),
                         "valid": False,
                     }
-                e_form = self._hull.formation_energy_per_atom(structure, e_tot)
-                e_hull = self._hull.e_above_hull(structure, e_tot)
-                ok = not (e_form != e_form or e_hull != e_hull)
-                return {
-                    "formation_energy": float(e_form),
-                    "e_above_hull": float(e_hull),
-                    "valid": ok,
-                }
+                return self._score_total(structure, e_tot)
 
             return await asyncio.to_thread(_run)
         finally:
