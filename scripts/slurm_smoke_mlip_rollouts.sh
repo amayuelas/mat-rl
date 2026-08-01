@@ -19,6 +19,10 @@ MODEL="${MATRL_SMOKE_MODEL:-Qwen/Qwen3.5-4B}"
 OUT="$REPO/runs/smoke-mlip-rollouts/job-${SLURM_JOB_ID}"
 VLLM_PORT=8311
 
+# FlashInfer compiles a small sampling extension during vLLM startup and
+# resolves the ninja executable through PATH.
+export PATH="$PRIME/.venv/bin:$PATH"
+
 mkdir -p "$OUT" "$REPO/.cluster-cache/delta/runtime-home"
 cd "$REPO"
 
