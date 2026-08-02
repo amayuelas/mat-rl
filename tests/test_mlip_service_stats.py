@@ -225,6 +225,16 @@ def test_equflash_does_not_report_configured_scaler(monkeypatch, capsys):
 
 def test_equflash_probes_during_startup_when_scaler_is_unset(monkeypatch):
     loaded_states = []
+    optimize_calls = []
+    model_calls = []
+
+    class FakeModel:
+        device = "cpu"
+        dtype = "float32"
+
+        def __call__(self, state):
+            model_calls.append(state)
+            return {"energy": [0.0]}
 
     class FakeBatcher:
         max_memory_scaler = None
@@ -237,13 +247,29 @@ def test_equflash_probes_during_startup_when_scaler_is_unset(monkeypatch):
     fake_ts = type(
         "FakeTorchSim",
         (),
-        {"initialize_state": staticmethod(lambda atoms, device, dtype: "probe-state")},
+        {
+            "initialize_state": staticmethod(
+                lambda atoms, device, dtype: "probe-state"
+            ),
+            "Optimizer": type("Optimizer", (), {"fire": "fire"}),
+            "generate_force_convergence_fn": staticmethod(
+                lambda fmax: ("convergence", fmax)
+            ),
+            "optimize": staticmethod(lambda **kwargs: optimize_calls.append(kwargs)),
+        },
     )()
     monkeypatch.setitem(sys.modules, "torch_sim", fake_ts)
+    monkeypatch.setitem(
+        sys.modules,
+        "torch_sim.optimizers.cell_filters",
+        type("CellFilters", (), {
+            "CellFilter": type("CellFilter", (), {"frechet": "frechet"})
+        })(),
+    )
     monkeypatch.delenv("MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", raising=False)
     monkeypatch.delenv("MATRL_EQUFLASHV2_PROBE_ON_STARTUP", raising=False)
     b = core.EquflashV2Backend()
-    model = type("Model", (), {"device": "cpu", "dtype": "float32"})()
+    model = FakeModel()
     batcher = FakeBatcher()
     monkeypatch.setattr(b, "_torchsim_model", lambda: model)
     monkeypatch.setattr(b, "_autobatcher", lambda ts, seen_model: batcher)
@@ -253,6 +279,164 @@ def test_equflash_probes_during_startup_when_scaler_is_unset(monkeypatch):
 
     assert loaded_states == ["probe-state"]
     assert batcher.max_memory_scaler == 1234.0
+    assert len(optimize_calls) == 2
+    assert all(call["autobatcher"] is batcher for call in optimize_calls)
+    assert all(call["max_steps"] == 2 for call in optimize_calls)
+    assert [len(call["system"][0]) for call in optimize_calls] == [8, 2]
+    assert model_calls == ["probe-state", "probe-state"]
+
+
+def test_equflash_initializes_model_and_batcher_when_scaler_is_configured(monkeypatch):
+    loaded_states = []
+    optimize_calls = []
+    model_calls = []
+
+    class FakeModel:
+        device = "cuda"
+        dtype = "float32"
+
+        def __call__(self, state):
+            model_calls.append(state)
+            return {"energy": [0.0]}
+
+    class FakeBatcher:
+        max_memory_scaler = 4321.5
+        memory_scales_with = "n_atoms_x_density"
+
+        def load_states(self, state):
+            loaded_states.append(state)
+
+    fake_ts = type(
+        "FakeTorchSim",
+        (),
+        {
+            "initialize_state": staticmethod(
+                lambda atoms, device, dtype: "warm-state"
+            ),
+            "Optimizer": type("Optimizer", (), {"fire": "fire"}),
+            "generate_force_convergence_fn": staticmethod(
+                lambda fmax: ("convergence", fmax)
+            ),
+            "optimize": staticmethod(lambda **kwargs: optimize_calls.append(kwargs)),
+        },
+    )()
+    monkeypatch.setitem(sys.modules, "torch_sim", fake_ts)
+    monkeypatch.setitem(
+        sys.modules,
+        "torch_sim.optimizers.cell_filters",
+        type("CellFilters", (), {
+            "CellFilter": type("CellFilter", (), {"frechet": "frechet"})
+        })(),
+    )
+    monkeypatch.setenv("MATRL_EQUFLASHV2_MAX_MEMORY_SCALER", "4321.5")
+    monkeypatch.delenv("MATRL_EQUFLASHV2_PROBE_ON_STARTUP", raising=False)
+    b = core.EquflashV2Backend()
+    model = FakeModel()
+    batcher = FakeBatcher()
+    seen_models = []
+    monkeypatch.setattr(b, "_torchsim_model", lambda: model)
+    monkeypatch.setattr(
+        b,
+        "_autobatcher",
+        lambda ts, seen_model: (seen_models.append(seen_model), batcher)[1],
+    )
+
+    b.warmup()
+
+    assert seen_models == [model]
+    assert loaded_states == []
+    assert len(optimize_calls) == 2
+    assert all(call["model"] is model for call in optimize_calls)
+    assert all(call["autobatcher"] is batcher for call in optimize_calls)
+    assert all(call["optimizer"] == "fire" for call in optimize_calls)
+    assert all(
+        call["init_kwargs"] == {"cell_filter": "frechet"}
+        for call in optimize_calls
+    )
+    assert all(
+        call["convergence_fn"] == ("convergence", 0.02)
+        for call in optimize_calls
+    )
+    assert all(call["max_steps"] == 2 for call in optimize_calls)
+    assert [len(call["system"][0]) for call in optimize_calls] == [8, 2]
+    assert model_calls == ["warm-state", "warm-state"]
+
+
+def test_equflash_serial_calculator_is_lazy_and_cached(monkeypatch):
+    constructed = []
+
+    class FakeUCalculator:
+        def __init__(self, **kwargs):
+            constructed.append(kwargs)
+
+    calculator_module = type(
+        "CalculatorModule", (), {"UCalculator": FakeUCalculator}
+    )()
+    monkeypatch.setitem(sys.modules, "GGNN", type("GGNN", (), {})())
+    monkeypatch.setitem(sys.modules, "GGNN.common", type("Common", (), {})())
+    monkeypatch.setitem(sys.modules, "GGNN.common.calculator", calculator_module)
+
+    b = core.EquflashV2Backend()
+    b.device = "cuda"
+    b.ckpt = "/cached/equflash.pt"
+    b._serial_calc = None
+
+    assert constructed == []
+    first = b.calc
+    second = b.calc
+
+    assert first is second
+    assert constructed == [
+        {"checkpoint_path": "/cached/equflash.pt", "cpu": False}
+    ]
+
+
+def test_equflash_scores_batch_with_primary_torchsim_model(monkeypatch):
+    model_calls = []
+
+    class FakeEnergyTensor:
+        def detach(self):
+            return self
+
+        def reshape(self, *shape):
+            assert shape == (-1,)
+            return self
+
+        def cpu(self):
+            return self
+
+        def tolist(self):
+            return [-1.5, -3.0]
+
+    class FakeModel:
+        device = "cuda"
+        dtype = "float32"
+
+        def __call__(self, state):
+            model_calls.append(state)
+            return {"energy": FakeEnergyTensor()}
+
+    fake_ts = type(
+        "FakeTorchSim",
+        (),
+        {"initialize_state": staticmethod(lambda atoms, device, dtype: list(atoms))},
+    )()
+    monkeypatch.setitem(sys.modules, "torch_sim", fake_ts)
+    monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
+    monkeypatch.setattr(
+        core, "_prescreen", lambda atoms: "invalid" if atoms == "bad" else None
+    )
+    b = core.EquflashV2Backend()
+    model = FakeModel()
+    monkeypatch.setattr(b, "_torchsim_model", lambda: model)
+
+    out = b._score_impl({"cifs": ["good-a", "bad", "good-b"]})
+
+    assert model_calls == [["good-a", "good-b"]]
+    assert out["energies_ev"] == [-1.5, None, -3.0]
+    assert out["errors"] == {"1": "invalid"}
+    assert out["batched"] is True
+    assert out["serial_fallbacks"] == 0
 
 
 def test_equflash_batch_failure_isolates_only_bad_singleton(monkeypatch):

@@ -38,8 +38,8 @@ Usage:
         --servers equflashv2@http://127.0.0.1:8300,esen@http://127.0.0.1:8303 \
         --n 32 --batches 1,8,32
 
-    # relaxation settings matching the RL reward instead of the PLaID default
-    .venv/bin/python scripts/bench_mlip_servers.py --steps 20 --fmax 0.1
+    # relaxation settings matching the RL reward and PLaID protocol
+    .venv/bin/python scripts/bench_mlip_servers.py --steps 500 --fmax 0.02
 
 Structures default to report-results/validation_r2/*.cif (the same real
 DFT-validation cells modal_bench_mlips.py uses, so numbers are comparable);

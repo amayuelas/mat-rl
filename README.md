@@ -186,6 +186,23 @@ bash scripts/run_mlip_servers.sh --status           # health + compute so far
 bash scripts/run_mlip_servers.sh --stop
 ```
 
+On NCSA Delta, use the dedicated wrapper. It keeps Delta environments and
+caches separate, bootstraps `uv` locally when the cluster has no module, and
+builds CUDA extensions for H200 (`sm_90`). The backend dependency recipes are
+still shared with the Modal-mirrored setup above:
+
+```bash
+bash scripts/delta_mlip.sh setup equflashv2   # training backend only
+bash scripts/delta_mlip.sh start-training     # one allocated GPU, index 0
+bash scripts/delta_mlip.sh status
+```
+
+The Delta wrapper pins EquFlashV2's TorchSim memory scaler to `220000`, a
+conservative value calibrated on an H200 using 1,000 real PLaID structures.
+Use `scripts/slurm_test_equflash_autobatcher.sh` to repeat that capacity sweep,
+or `scripts/slurm_smoke_mlip_rollouts.sh` for a two-H200 Qwen3.5-4B rollout
+smoke test through the real `evaluate_structure` tool path.
+
 **Training** points matrl at the equflashv2 server. `MATRL_MLIP_EXPECT_BACKEND`
 makes the launch *fail* if that port is serving anything else — without it, a
 stale judge server on 8300 would silently train the policy against the wrong
@@ -230,9 +247,9 @@ Three levels, all without an external profiler:
 # all four backends, 16 structures, eval-style relax (PLaID: 500 steps/0.02)
 .venv/bin/python scripts/bench_mlip_servers.py
 
-# time the RL reward path instead (20 steps / fmax 0.1), with a scaling curve
+# time the RL reward path (full PLaID protocol: 500 steps / fmax 0.02)
 .venv/bin/python scripts/bench_mlip_servers.py --n 32 --batches 1,8,32 \
-    --steps 20 --fmax 0.1
+    --steps 500 --fmax 0.02
 ```
 
 Results land in `report-results/mlip_bench/local-<timestamp>.json`. The client
