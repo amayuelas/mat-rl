@@ -16,6 +16,11 @@
 set -euo pipefail
 MODEL="$1"; OUT="$2"; MODE="${3:-local}"; GPU="${4:-0}"; PORT="${5:-8311}"
 N="${N:-100}"; R="${R:-8}"; MAXTOK="${MAXTOK:-4096}"
+HONEST_STABILITY="${HONEST_STABILITY:-true}"
+case "$HONEST_STABILITY" in
+  true|false) ;;
+  *) echo "HONEST_STABILITY must be true or false, got: $HONEST_STABILITY" >&2; exit 2 ;;
+esac
 ROOT=/share/edc/home/aamayuelasfernandez/mat-rl
 UPGRADE=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
@@ -35,6 +40,10 @@ WBM='{"wbm_parquet": "data/wbm/wbm-initial-structures.parquet"}'
 UNC="{\"unconditional_eval_n\": $N}"
 # r3 multi-turn env shape (matches qwen35_mt_honest_r3.toml).
 MT_R3='"max_turns": 10, "max_evaluations": 8'
+# Match the round-3 training rubric by default: relaxed EquFlashV2 stability,
+# novelty/composition/constraint/uniqueness gates, and no MACE reward gate.
+# Set HONEST_STABILITY=false only for an intentional legacy-protocol re-eval.
+HONEST="\"honest_stability\": $HONEST_STABILITY"
 # Application track (lead-free perovskites): eval_n per reference target;
 # 20 x 3 refs x R=8 = 480 rollouts. Needs cache/applications table.
 APP_N=$(( (N + 4) / 5 ))
@@ -75,14 +84,14 @@ TRACKS="${TRACKS:-st_id st_ood mt_id mt_ood st_uncond mt_uncond}"
 echo "GRID_START $OUT mode=$MODE n=$N r=$R tracks=$TRACKS"
 for T in $TRACKS; do
   case "$T" in
-    st_id)     ENV_ID=matrl;           EXTRA="" ;;
-    st_ood)    ENV_ID=matrl;           EXTRA="$WBM" ;;
-    mt_id)     ENV_ID=matrl-multiturn; EXTRA="{$MT_R3}" ;;
-    mt_ood)    ENV_ID=matrl-multiturn; EXTRA="${WBM%\}}, $MT_R3}" ;;
-    st_uncond) ENV_ID=matrl;           EXTRA="$UNC" ;;
-    mt_uncond) ENV_ID=matrl-multiturn; EXTRA="${UNC%\}}, $MT_R3}" ;;
-    st_app)    ENV_ID=matrl;           EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N}" ;;
-    mt_app)    ENV_ID=matrl-multiturn; EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $MT_R3}" ;;
+    st_id)     ENV_ID=matrl;           EXTRA="{$HONEST}" ;;
+    st_ood)    ENV_ID=matrl;           EXTRA="${WBM%\}}, $HONEST}" ;;
+    mt_id)     ENV_ID=matrl-multiturn; EXTRA="{$MT_R3, $HONEST}" ;;
+    mt_ood)    ENV_ID=matrl-multiturn; EXTRA="${WBM%\}}, $MT_R3, $HONEST}" ;;
+    st_uncond) ENV_ID=matrl;           EXTRA="${UNC%\}}, $HONEST}" ;;
+    mt_uncond) ENV_ID=matrl-multiturn; EXTRA="${UNC%\}}, $MT_R3, $HONEST}" ;;
+    st_app)    ENV_ID=matrl;           EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $HONEST}" ;;
+    mt_app)    ENV_ID=matrl-multiturn; EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $MT_R3, $HONEST}" ;;
     *) echo "unknown track: $T"; exit 1 ;;
   esac
   CMD=(vf-eval "$ENV_ID" "${COMMON[@]}" --output-dir "runs/$OUT/$T")

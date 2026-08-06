@@ -513,6 +513,171 @@ def test_equflash_batch_failure_isolates_only_bad_singleton(monkeypatch):
     assert out["errors"] == {}
 
 
+def test_orb_batch_failure_isolates_only_bad_singleton(monkeypatch):
+    optimize_calls = []
+    serial_payloads = []
+
+    class FakeFinal:
+        def __init__(self, systems):
+            self.energy = [-float(i + 1) for i in range(len(systems))]
+            self._systems = systems
+
+        def to_atoms(self):
+            return list(self._systems)
+
+    class FakeTorchSim:
+        class Optimizer:
+            fire = "fire"
+
+        @staticmethod
+        def generate_force_convergence_fn(fmax):
+            return fmax
+
+        @staticmethod
+        def optimize(*, system, **kwargs):
+            optimize_calls.append(list(system))
+            if "bad" in system:
+                raise RuntimeError("poisoned ORB structure")
+            return FakeFinal(system)
+
+    class FakeOrbModel:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    monkeypatch.setitem(sys.modules, "torch_sim", FakeTorchSim)
+    monkeypatch.setitem(sys.modules, "torch_sim.models", type("Models", (), {})())
+    monkeypatch.setitem(
+        sys.modules,
+        "torch_sim.models.orb",
+        type("OrbModule", (), {"OrbModel": FakeOrbModel})(),
+    )
+    monkeypatch.setitem(sys.modules, "torch_sim.optimizers", type("Optim", (), {})())
+    monkeypatch.setitem(
+        sys.modules,
+        "torch_sim.optimizers.cell_filters",
+        type("CellFilters", (), {
+            "CellFilter": type("CellFilter", (), {"frechet": "frechet"})
+        })(),
+    )
+    monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
+
+    b = core.OrbBackend("orb-mpa", "fake-variant")
+    b.orbff = object()
+    b.adapter = object()
+    b.device = "cuda"
+
+    def serial(payload):
+        serial_payloads.append(payload)
+        return {
+            "backend": "orb-mpa",
+            "energies_ev": [-9.0],
+            "relaxed_cifs": ["relaxed-bad-serial"],
+            "errors": {},
+            "batched": False,
+        }
+
+    monkeypatch.setattr(b, "_serve_relax_serial", serial)
+    out = b._relax_impl({
+        "cifs": ["good-a", "bad", "good-b"],
+        "steps": 20,
+        "fmax": 0.1,
+    })
+
+    assert optimize_calls[0] == ["good-a", "bad", "good-b"]
+    assert serial_payloads == [{"cifs": ["bad"], "steps": 20, "fmax": 0.1}]
+    assert out["energies_ev"] == [-1.0, -9.0, -1.0]
+    assert out["relaxed_cifs"] == [
+        "relaxed-good-a",
+        "relaxed-bad-serial",
+        "relaxed-good-b",
+    ]
+    assert out["serial_fallbacks"] == 1
+    assert out["batch_split_retries"] == 2
+    assert list(out["fallback_notes"]) == ["1"]
+    assert out["batched"] is True
+    assert out["errors"] == {}
+
+
+def test_esen_batch_failure_isolates_only_bad_singleton(monkeypatch):
+    optimize_calls = []
+    serial_payloads = []
+
+    class FakeFinal:
+        def __init__(self, systems):
+            self.energy = [-float(i + 1) for i in range(len(systems))]
+            self._systems = systems
+
+        def to_atoms(self):
+            return list(self._systems)
+
+    class FakeTorchSim:
+        frechet_cell_fire = "frechet-cell-fire"
+
+        @staticmethod
+        def generate_force_convergence_fn(fmax):
+            return fmax
+
+        @staticmethod
+        def InFlightAutoBatcher(**kwargs):
+            return ("batcher", kwargs["max_memory_scaler"])
+
+        @staticmethod
+        def optimize(*, system, **kwargs):
+            optimize_calls.append(list(system))
+            if "bad" in system:
+                raise RuntimeError("poisoned eSEN structure")
+            return FakeFinal(system)
+
+    monkeypatch.setitem(sys.modules, "torch_sim", FakeTorchSim)
+    monkeypatch.setitem(sys.modules, "torch_sim.models", type("Models", (), {})())
+    monkeypatch.setitem(
+        sys.modules,
+        "torch_sim.models.fairchem",
+        type("FairChemModule", (), {"FairChemModel": object})(),
+    )
+    monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
+
+    b = core.Fairchem1Backend("esen", "fake.pt", 25402.31)
+    b._ts_model = object()
+    b._cpu = False
+    b.ckpt_path = "/cached/fake.pt"
+
+    def serial(payload):
+        serial_payloads.append(payload)
+        return {
+            "backend": "esen",
+            "energies_ev": [-9.0],
+            "relaxed_cifs": ["relaxed-bad-serial"],
+            "errors": {},
+            "batched": False,
+        }
+
+    monkeypatch.setattr(b, "_serve_relax_serial", serial)
+    out = b._relax_impl({
+        "cifs": ["good-a", "bad", "good-b"],
+        "steps": 20,
+        "fmax": 0.1,
+    })
+
+    assert optimize_calls[0] == ["good-a", "bad", "good-b"]
+    assert serial_payloads == [{"cifs": ["bad"], "steps": 20, "fmax": 0.1}]
+    assert out["energies_ev"] == [-1.0, -9.0, -1.0]
+    assert out["relaxed_cifs"] == [
+        "relaxed-good-a",
+        "relaxed-bad-serial",
+        "relaxed-good-b",
+    ]
+    assert out["serial_fallbacks"] == 1
+    assert out["batch_split_retries"] == 2
+    assert list(out["fallback_notes"]) == ["1"]
+    assert out["batched"] is True
+    assert out["errors"] == {}
+
+
 def test_backend_serializes_concurrent_model_execution():
     """FastAPI threads coalesce while keeping one model/GPU execution owner."""
     b = _StubBackend()
@@ -652,6 +817,14 @@ def test_default_judge_panel_excludes_the_training_reward():
     panel = {b for b, _ in sfe.parse_judges("default")}
     assert panel == {"orb-mpa", "eqv3", "esen"}
     assert "equflashv2" not in panel
+
+
+def test_judge_relaxation_matches_honest_reward_protocol():
+    """Offline judges and the honest training reward must use one protocol."""
+    from matrl.rubrics.stability import RELAX_FMAX, RELAX_STEPS
+
+    assert sfe.RELAX_STEPS == RELAX_STEPS == 500
+    assert sfe.RELAX_FMAX == RELAX_FMAX == 0.02
 
 
 def test_parse_judges_forms():

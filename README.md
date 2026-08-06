@@ -214,9 +214,9 @@ export MATRL_MLIP_RELAX_URL=http://127.0.0.1:8300/relax
 export MATRL_MLIP_EXPECT_BACKEND=equflashv2
 ```
 
-**Testing** scores every structure through all three held-out judges in
-parallel (one HTTP fan-out, each judge on its own GPU), reporting a SUN row
-per judge plus unanimous/majority consensus:
+**Testing** relaxes every structure for up to 500 steps at `fmax=0.02` through
+all three held-out judges in parallel (one HTTP fan-out, each judge on its own
+GPU), reporting a SUN row per judge plus unanimous/majority consensus:
 
 ```bash
 .venv/bin/python scripts/sun_from_eval.py --judges mt:runs/eval-X/mt_id

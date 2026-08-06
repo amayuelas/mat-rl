@@ -697,20 +697,66 @@ class OrbBackend(MLIPBackend):
                 )
             except (ImportError, AttributeError):
                 optimizer_kwargs = dict(optimizer=ts.frechet_cell_fire)
-            final = ts.optimize(
-                system=atoms_list,
-                model=model,
-                convergence_fn=ts.generate_force_convergence_fn(fmax),
-                autobatcher=False,
-                max_steps=steps,
-                **optimizer_kwargs,
-            )
-            for j, (e, a) in enumerate(zip(final.energy, final.to_atoms())):
-                energies[idx_map[j]] = float(e)
-                relaxed[idx_map[j]] = _cif_from_atoms(a)
+            split_retries = 0
+            serial_fallbacks = 0
+            fallback_notes: dict[str, str] = {}
+
+            def run_subset(batch, indices) -> None:
+                """Keep successful TorchSim subsets; isolate a bad singleton."""
+                nonlocal split_retries, serial_fallbacks
+                try:
+                    final = ts.optimize(
+                        system=batch,
+                        model=model,
+                        convergence_fn=ts.generate_force_convergence_fn(fmax),
+                        autobatcher=False,
+                        max_steps=steps,
+                        **optimizer_kwargs,
+                    )
+                    for orig_i, e, atoms in zip(
+                        indices, final.energy, final.to_atoms(), strict=True
+                    ):
+                        energies[orig_i] = float(e)
+                        relaxed[orig_i] = _cif_from_atoms(atoms)
+                    return
+                except Exception as exc:  # noqa: BLE001 - isolate bad member
+                    try:
+                        import torch
+
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
+                    except Exception:  # noqa: BLE001, S110 - best-effort cleanup
+                        pass
+                    if len(batch) > 1:
+                        split_retries += 1
+                        mid = len(batch) // 2
+                        run_subset(batch[:mid], indices[:mid])
+                        run_subset(batch[mid:], indices[mid:])
+                        return
+
+                    orig_i = indices[0]
+                    serial_fallbacks += 1
+                    fallback_notes[str(orig_i)] = (
+                        f"torch-sim singleton failed; used serial ASE: {str(exc)[:200]}"
+                    )
+                    serial = self._serve_relax_serial(
+                        {"cifs": [cifs[orig_i]], "steps": steps, "fmax": fmax}
+                    )
+                    energies[orig_i] = (serial.get("energies_ev") or [None])[0]
+                    relaxed[orig_i] = (serial.get("relaxed_cifs") or [None])[0]
+                    if energies[orig_i] is None:
+                        errors[str(orig_i)] = (serial.get("errors") or {}).get(
+                            "0", "serial ASE fallback failed"
+                        )
+
+            run_subset(atoms_list, idx_map)
             return {"backend": self.backend, "energies_ev": energies,
                     "relaxed_cifs": relaxed, "errors": errors,
-                    "batched": True, "wall_s": time.perf_counter() - t0}
+                    "batched": serial_fallbacks < len(atoms_list),
+                    "batch_split_retries": split_retries,
+                    "serial_fallbacks": serial_fallbacks,
+                    "fallback_notes": fallback_notes,
+                    "wall_s": time.perf_counter() - t0}
         except Exception as e:  # noqa: BLE001
             errors["__batch__"] = f"torch-sim batch failed, fell back: {str(e)[:200]}"
             out = self._serve_relax_serial(payload)
@@ -771,9 +817,9 @@ class Fairchem1Backend(MLIPBackend):
         Mirrors PLaID evals/e_above_hull_batched.py exactly: old torch-sim
         API (ts.frechet_cell_fire), max_steps=500, fmax=0.02, and an
         InFlightAutoBatcher seeded with PLaID's pre-estimated
-        max_memory_scaler (skips the slow auto memory probe). Includes
-        PLaID's "expanded size" fallback: prescreen every structure with a
-        single forward pass, drop the offenders, retry the batch once.
+        max_memory_scaler (skips the slow auto memory probe). A failed batch is
+        recursively split so successful subsets stay batched and only a bad
+        singleton falls back to serial ASE.
         """
         import torch_sim as ts
 
@@ -824,32 +870,59 @@ class Fairchem1Backend(MLIPBackend):
                     **optimize_kwargs,
                 )
 
-            try:
-                final = run_batch(atoms_list)
-            except RuntimeError as e:
-                if "expanded size" not in str(e):
-                    raise
-                # PLaID fallback: one forward pass per structure to find the
-                # offenders, drop them, retry the whole batch once.
-                good_atoms, good_idx = [], []
-                for atoms, orig_i in zip(atoms_list, idx_map):
+            split_retries = 0
+            serial_fallbacks = 0
+            fallback_notes: dict[str, str] = {}
+
+            def run_subset(batch, indices) -> None:
+                """Keep successful TorchSim subsets; isolate a bad singleton."""
+                nonlocal split_retries, serial_fallbacks
+                try:
+                    final = run_batch(batch)
+                    for orig_i, e, atoms in zip(
+                        indices, final.energy, final.to_atoms(), strict=True
+                    ):
+                        energies[orig_i] = float(e)
+                        relaxed[orig_i] = _cif_from_atoms(atoms)
+                    return
+                except Exception as exc:  # noqa: BLE001 - isolate bad member
                     try:
-                        state = ts.initialize_state(atoms, model.device, model.dtype)
-                        model(state)
-                        good_atoms.append(atoms)
-                        good_idx.append(orig_i)
-                    except RuntimeError as fe:
-                        errors[str(orig_i)] = f"fails forward pass: {str(fe)[:200]}"
-                if not good_atoms:
-                    raise
-                atoms_list, idx_map = good_atoms, good_idx
-                final = run_batch(atoms_list)
-            for j, (e, a) in enumerate(zip(final.energy, final.to_atoms())):
-                energies[idx_map[j]] = float(e)
-                relaxed[idx_map[j]] = _cif_from_atoms(a)
+                        import torch
+
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
+                    except Exception:  # noqa: BLE001, S110 - best-effort cleanup
+                        pass
+                    if len(batch) > 1:
+                        split_retries += 1
+                        mid = len(batch) // 2
+                        run_subset(batch[:mid], indices[:mid])
+                        run_subset(batch[mid:], indices[mid:])
+                        return
+
+                    orig_i = indices[0]
+                    serial_fallbacks += 1
+                    fallback_notes[str(orig_i)] = (
+                        f"torch-sim singleton failed; used serial ASE: {str(exc)[:200]}"
+                    )
+                    serial = self._serve_relax_serial(
+                        {"cifs": [cifs[orig_i]], "steps": steps, "fmax": fmax}
+                    )
+                    energies[orig_i] = (serial.get("energies_ev") or [None])[0]
+                    relaxed[orig_i] = (serial.get("relaxed_cifs") or [None])[0]
+                    if energies[orig_i] is None:
+                        errors[str(orig_i)] = (serial.get("errors") or {}).get(
+                            "0", "serial ASE fallback failed"
+                        )
+
+            run_subset(atoms_list, idx_map)
             return {"backend": self.backend, "energies_ev": energies,
                     "relaxed_cifs": relaxed, "errors": errors,
-                    "batched": True, "wall_s": time.perf_counter() - t0}
+                    "batched": serial_fallbacks < len(atoms_list),
+                    "batch_split_retries": split_retries,
+                    "serial_fallbacks": serial_fallbacks,
+                    "fallback_notes": fallback_notes,
+                    "wall_s": time.perf_counter() - t0}
         except Exception as e:  # noqa: BLE001
             errors["__batch__"] = f"torch-sim batch failed, fell back: {str(e)[:200]}"
             out = self._serve_relax_serial(payload)

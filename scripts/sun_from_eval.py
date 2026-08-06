@@ -49,6 +49,13 @@ from matrl.metrics.sun import (
 from matrl.wyckoff.parse import wyckoff_to_structure
 
 
+# Scientific-method constants shared by every relaxation judge. These match
+# the honest EquFlashV2 reward and the PLaID protocol; changing them changes the
+# metric, rather than merely changing throughput.
+RELAX_STEPS = 500
+RELAX_FMAX = 0.02
+
+
 def _tool_calls(msg: dict):
     for tc in msg.get("tool_calls") or []:
         if isinstance(tc, str):
@@ -181,8 +188,8 @@ def relax_and_score_all(structs, hull, relaxer, per_struct_timeout=90):
     geometry/energy against the hull. Returns (relaxed_structs, e_hulls).
 
     Guards (added 2026-07-17 after MT extracts ran past a 2.5h cap): skip
-    pathological cells before relaxing, and wall-clock-cap each 200-step
-    relax so a few spinning cells can't hold the whole batch hostage. Same
+    pathological cells before relaxing, and wall-clock-cap each relaxation so
+    a few spinning cells can't hold the whole batch hostage. Same
     pattern as the raw CHGNet scorer and the RL reward path."""
     import signal
 
@@ -206,7 +213,9 @@ def relax_and_score_all(structs, hull, relaxer, per_struct_timeout=90):
             continue
         signal.alarm(per_struct_timeout)
         try:
-            res = relaxer.relax(s, fmax=0.1, steps=200, verbose=False)
+            res = relaxer.relax(
+                s, fmax=RELAX_FMAX, steps=RELAX_STEPS, verbose=False
+            )
             s1 = res["final_structure"]
             e_tot = float(res["trajectory"].energies[-1])
             relaxed.append(s1)
@@ -260,7 +269,9 @@ def mace_relax_and_score_all(structs, hull, calc, per_struct_timeout=60):
         try:
             at = ad.get_atoms(s)
             at.calc = calc
-            FIRE(FrechetCellFilter(at), logfile=None).run(fmax=0.1, steps=200)
+            FIRE(FrechetCellFilter(at), logfile=None).run(
+                fmax=RELAX_FMAX, steps=RELAX_STEPS
+            )
             s1 = ad.get_structure(at)
             e_tot = float(at.get_potential_energy())
             relaxed.append(s1)
@@ -280,7 +291,9 @@ def mace_relax_and_score_all(structs, hull, calc, per_struct_timeout=60):
     return relaxed, e_hulls
 
 
-async def remote_relax_and_score_all(structs, evaluator, steps=200):
+async def remote_relax_and_score_all(
+    structs, evaluator, steps=RELAX_STEPS, fmax=RELAX_FMAX
+):
     """Held-out judge via a remote MLIP service (orb-mpa / eqv3 / esen). Relaxes
     + scores each structure through RemoteMLIPEvaluator (which micro-batches and
     does hull math against the same MPConvexHullCache). Concurrent via gather so
@@ -291,7 +304,7 @@ async def remote_relax_and_score_all(structs, evaluator, steps=200):
     async def _one(s):
         if s is None:
             return None, None
-        r = await evaluator.relax_score(s, steps=steps, fmax=0.02)
+        r = await evaluator.relax_score(s, steps=steps, fmax=fmax)
         rs = r.get("relaxed_structure", s)
         eh = r.get("e_above_hull")
         if eh is None or eh != eh:  # NaN / invalid -> non-discovery
@@ -371,7 +384,9 @@ def build_judges(specs: list[tuple[str, str]]):
     return judges
 
 
-async def judge_all_parallel(structs, judges, steps=200):
+async def judge_all_parallel(
+    structs, judges, steps=RELAX_STEPS, fmax=RELAX_FMAX
+):
     """Relax + score the same structures through every judge concurrently.
 
     Judges live on separate servers/GPUs, so the gather is real parallelism:
@@ -382,7 +397,7 @@ async def judge_all_parallel(structs, judges, steps=200):
     async def _one(name, ev):
         t0 = time.perf_counter()
         relaxed, e_hulls = await remote_relax_and_score_all(
-            structs, ev, steps=steps
+            structs, ev, steps=steps, fmax=fmax
         )
         return {
             "judge": name,
