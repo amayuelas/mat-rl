@@ -1,0 +1,84 @@
+{
+  "eval-teacher-full-800/st_ood::orb-mpa": {
+    "n": 800,
+    "reconstructed": 787,
+    "stable@0.1": 433,
+    "unique": 60,
+    "novel": 58,
+    "novel_prototype": 0,
+    "SUN": 58,
+    "sun_rate": 0.0725,
+    "constraint_n": 787,
+    "constraint_sat": 0.9835,
+    "constraint_exact": 0.9835,
+    "judge": "orb-mpa",
+    "judge_timing": {
+      "wall_s": 1388.3,
+      "backend": "orb-mpa",
+      "endpoints": {
+        "relax": {
+          "requests": 787,
+          "failed_requests": 1,
+          "structures": 787,
+          "server_s": 1315.812,
+          "wall_span_s": 1387.187,
+          "inflight_s": 1387.162,
+          "server_s_per_structure": 1.6719,
+          "wall_s_per_structure": 1.7626,
+          "structures_per_s": 0.567,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 1315.812,
+      "total_wall_span_s": 1387.187
+    }
+  },
+  "eval-teacher-full-800/st_ood::eqv3": {
+    "n": 800,
+    "reconstructed": 787,
+    "stable@0.1": 424,
+    "unique": 51,
+    "novel": 49,
+    "novel_prototype": 0,
+    "SUN": 49,
+    "sun_rate": 0.0612,
+    "constraint_n": 787,
+    "constraint_sat": 0.9848,
+    "constraint_exact": 0.9848,
+    "judge": "eqv3",
+    "judge_timing": {
+      "wall_s": 5904.11,
+      "backend": "eqv3",
+      "endpoints": {
+        "relax": {
+          "requests": 787,
+          "failed_requests": 1,
+          "structures": 787,
+          "server_s": 5832.412,
+          "wall_span_s": 5903.006,
+          "inflight_s": 5902.984,
+          "server_s_per_structure": 7.4109,
+          "wall_s_per_structure": 7.5006,
+          "structures_per_s": 0.133,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 5832.412,
+      "total_wall_span_s": 5903.006
+    }
+  },
+  "eval-teacher-full-800/st_ood::consensus": {
+    "judges": [
+      "orb-mpa",
+      "eqv3"
+    ],
+    "n": 800,
+    "sun_unanimous": 47,
+    "sun_majority": 47,
+    "sun_any": 60,
+    "sun_per_judge": {
+      "orb-mpa": 58,
+      "eqv3": 49
+    }
+  }
+}

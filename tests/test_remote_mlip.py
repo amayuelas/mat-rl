@@ -133,7 +133,7 @@ async def test_relax_score_roundtrips_relaxed_cif(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_relax_score_defaults_to_full_plaid_protocol(monkeypatch):
+async def test_relax_score_defaults_match_the_reward_path(monkeypatch):
     ev = _evaluator()
     seen: list[dict] = []
 
@@ -148,8 +148,13 @@ async def test_relax_score_defaults_to_full_plaid_protocol(monkeypatch):
     monkeypatch.setattr(ev, "_post", _post)
     await ev.relax_score(_na_cl())
 
-    assert seen[0]["steps"] == 500
-    assert seen[0]["fmax"] == pytest.approx(0.02)
+    # These defaults only cover ad-hoc callers; the reward path passes steps and
+    # fmax explicitly from matrl.rubrics.stability. Assert they TRACK that module
+    # rather than hard-coding literals, so a protocol change updates one place.
+    from matrl.rubrics.stability import RELAX_FMAX, RELAX_STEPS
+
+    assert seen[0]["steps"] == RELAX_STEPS
+    assert seen[0]["fmax"] == pytest.approx(RELAX_FMAX)
 
 
 @pytest.mark.asyncio
@@ -169,7 +174,9 @@ async def test_relax_score_null_energy_keeps_input_structure(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_microbatch_coalesces_concurrent_relaxes(monkeypatch):
-    ev = _evaluator()
+    # Explicit batch size: this covers the coalescing MECHANISM, which is
+    # independent of the deployed default (see test_relax_batch_default).
+    ev = _evaluator(relax_max_batch=512)
     requests: list[dict] = []
 
     async def _post(url: str, payload: dict) -> dict:
@@ -327,10 +334,14 @@ def test_constructor_reads_env(monkeypatch):
     assert ev._relax_max_batch == 12
 
 
-def test_relax_batch_default_is_large_work_queue(monkeypatch):
+def test_relax_batch_default_is_unbatched(monkeypatch):
+    """Deployed default is 1 — batched relax hits a device-side assert on
+    heterogeneous cells that poisons the server's CUDA context (see the
+    comment on _relax_max_batch). Coalescing, not batching, is the win.
+    Raise this once the server's batched path is verified on mixed sizes."""
     monkeypatch.delenv("MATRL_MLIP_RELAX_MAX_BATCH", raising=False)
     ev = _evaluator()
-    assert ev._relax_max_batch == 512
+    assert ev._relax_max_batch == 1
 
 
 def test_constructor_requires_score_url(monkeypatch):
@@ -460,7 +471,8 @@ async def test_relax_records_timing(monkeypatch):
 @pytest.mark.asyncio
 async def test_concurrent_relaxes_record_one_batched_request(monkeypatch):
     """Concurrent relax calls become one timed HTTP request."""
-    ev = _evaluator()
+    # Explicit batch size — mechanism test, not the deployed default.
+    ev = _evaluator(relax_max_batch=512)
     s = _na_cl()
     cif = s.to(fmt="cif")
 

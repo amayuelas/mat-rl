@@ -1,0 +1,23 @@
+{
+  "eval-r3-base-fast/mt_app::equflashv2": {
+    "n": 480,
+    "reconstructed": 0,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 0,
+    "constraint_sat": null,
+    "constraint_exact": null,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 0.0,
+      "backend": "equflashv2",
+      "endpoints": {},
+      "total_server_s": 0.0,
+      "total_wall_span_s": 0.0
+    }
+  }
+}

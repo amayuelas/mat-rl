@@ -1,0 +1,39 @@
+{
+  "run": "eval-r3-teacher-fast/mt_id",
+  "judges": {
+    "equflashv2": {
+      "n": 800,
+      "reconstructed": 701,
+      "stable@0.1": 0,
+      "unique": 0,
+      "novel": 0,
+      "novel_prototype": 0,
+      "SUN": 0,
+      "sun_rate": 0.0,
+      "constraint_n": 701,
+      "constraint_sat": 0.9244,
+      "constraint_exact": 0.9244,
+      "judge": "equflashv2",
+      "judge_timing": {
+        "wall_s": 6.9,
+        "backend": "equflashv2",
+        "endpoints": {
+          "relax": {
+            "requests": 112,
+            "failed_requests": 10,
+            "structures": 3563,
+            "server_s": 1924.246,
+            "wall_span_s": 3609.999,
+            "inflight_s": 2120.206,
+            "server_s_per_structure": 0.5401,
+            "wall_s_per_structure": 1.0132,
+            "structures_per_s": 0.987,
+            "mean_concurrency": 0.59
+          }
+        },
+        "total_server_s": 1924.246,
+        "total_wall_span_s": 3609.999
+      }
+    }
+  }
+}

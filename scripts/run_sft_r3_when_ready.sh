@@ -32,7 +32,9 @@ if [ "$LINEAGE" = "st" ]; then
 else
   say "waiting for full collection (COLLECTION_EXIT in runs/collect_r3.log)"
   while ! grep -q "^COLLECTION_EXIT=" runs/collect_r3.log 2>/dev/null; do sleep 60; done
-  CODE=$(grep -m1 "^COLLECTION_EXIT=" runs/collect_r3.log | cut -d= -f2)
+  # LAST occurrence, not first: a killed-and-retried collection run appends
+  # a second COLLECTION_EXIT= line, and the retry's outcome is what matters.
+  CODE=$(grep "^COLLECTION_EXIT=" runs/collect_r3.log | tail -1 | cut -d= -f2)
   [ "$CODE" = "0" ] || { say "ABORT: collection exited $CODE"; exit 1; }
   DATA=data/sft/mt_traces_r3.jsonl; N_IN=1000; V3=477; FLOOR=150
   CFG=configs/sft/qwen35_mt_r3_cold_start.toml
@@ -115,14 +117,26 @@ wait $TRAIN_PID
 CODE=$?
 say "$LINEAGE SFT exited $CODE (log: runs/sft_r3_${LINEAGE}.log)"
 [ $CODE -eq 0 ] || exit $CODE
-WEIGHTS=$(ls -d "$REPO"/runs/sft/qwen35_${LINEAGE}_r3/weights/step_* 2>/dev/null | sort -t_ -k2 -n | tail -1)
+# sort -t_ -k2 ties on "st"/"mt" (the path has several underscores) and
+# picks an arbitrary checkpoint — sort on the numeric suffix instead.
+WEIGHTS=$(ls -d "$REPO"/runs/sft/qwen35_${LINEAGE}_r3/weights/step_* 2>/dev/null \
+            | awk -F'step_' '{print $2"\t"$0}' | sort -n | tail -1 | cut -f2)
 say "final weights: $WEIGHTS"
 
-# ---- 5. stage-3 eval: grid the fresh SFT model on GPU 7 (serialized with
-# the baseline evals through the same lock; the MLIP server shares GPU 7).
+# vLLM needs processor configs prime-rl's SFT trainer doesn't write (Qwen3.5
+# is a VL-capable model class -> vLLM insists on an image processor config
+# even text-only). Without this, the eval grid's vLLM server dies on load.
+SNAP=$(ls -d /share/edc/home/aamayuelasfernandez/HUGGINGFACE/hub/models--Qwen--Qwen3.5-4B/snapshots/*/ 2>/dev/null | head -1)
+[ -n "$SNAP" ] && [ -n "$WEIGHTS" ] && \
+  cp "$SNAP"preprocessor_config.json "$SNAP"video_preprocessor_config.json "$WEIGHTS/" 2>/dev/null
+
+# ---- 5. stage-3 eval: grid the fresh SFT model on GPU 4 (serialized with
+# the baseline evals through the same lock). NOT GPU 7: under real
+# concurrent load equflashv2's footprint grows to ~20GB, so an eval vLLM
+# server sharing GPU 7 causes CUDA OOMs in the reward server itself.
 if [ "$LINEAGE" = "st" ]; then TRACKS="st_id st_ood st_uncond st_app"; else TRACKS="mt_id mt_ood mt_uncond mt_app"; fi
 say "queueing eval grid for $WEIGHTS (tracks: $TRACKS)"
-flock "$REPO/runs/.eval_gpu7_lock" env N=100 R=8 TRACKS="$TRACKS" \
-  bash "$REPO/scripts/run_eval_grid.sh" "$WEIGHTS" "eval-r3-sft${LINEAGE}-800" local 7 831$([ "$LINEAGE" = "st" ] && echo 1 || echo 2) \
+flock "$REPO/runs/.eval_gpu_lock" env N=100 R=8 TRACKS="$TRACKS" \
+  bash "$REPO/scripts/run_eval_grid.sh" "$WEIGHTS" "eval-r3-sft${LINEAGE}-800" local 4 831$([ "$LINEAGE" = "st" ] && echo 1 || echo 2) \
   >> "$LOG" 2>&1
 say "$LINEAGE SFT eval grid done -> runs/eval-r3-sft${LINEAGE}-800"

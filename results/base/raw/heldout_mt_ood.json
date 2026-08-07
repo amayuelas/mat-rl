@@ -1,0 +1,84 @@
+{
+  "eval-base-full-800/mt_ood::orb-mpa": {
+    "n": 800,
+    "reconstructed": 3,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 3,
+    "constraint_sat": 1.0,
+    "constraint_exact": 1.0,
+    "judge": "orb-mpa",
+    "judge_timing": {
+      "wall_s": 57.39,
+      "backend": "orb-mpa",
+      "endpoints": {
+        "relax": {
+          "requests": 3,
+          "failed_requests": 1,
+          "structures": 3,
+          "server_s": 11.251,
+          "wall_span_s": 57.34,
+          "inflight_s": 57.331,
+          "server_s_per_structure": 3.7503,
+          "wall_s_per_structure": 19.1134,
+          "structures_per_s": 0.052,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 11.251,
+      "total_wall_span_s": 57.34
+    }
+  },
+  "eval-base-full-800/mt_ood::eqv3": {
+    "n": 800,
+    "reconstructed": 3,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 3,
+    "constraint_sat": 1.0,
+    "constraint_exact": 1.0,
+    "judge": "eqv3",
+    "judge_timing": {
+      "wall_s": 105.91,
+      "backend": "eqv3",
+      "endpoints": {
+        "relax": {
+          "requests": 3,
+          "failed_requests": 1,
+          "structures": 3,
+          "server_s": 86.046,
+          "wall_span_s": 105.873,
+          "inflight_s": 105.872,
+          "server_s_per_structure": 28.6821,
+          "wall_s_per_structure": 35.2909,
+          "structures_per_s": 0.028,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 86.046,
+      "total_wall_span_s": 105.873
+    }
+  },
+  "eval-base-full-800/mt_ood::consensus": {
+    "judges": [
+      "orb-mpa",
+      "eqv3"
+    ],
+    "n": 800,
+    "sun_unanimous": 0,
+    "sun_majority": 0,
+    "sun_any": 0,
+    "sun_per_judge": {
+      "orb-mpa": 0,
+      "eqv3": 0
+    }
+  }
+}

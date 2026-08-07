@@ -1,0 +1,274 @@
+{
+  "eval-r3-teacher-fast/st_id::equflashv2": {
+    "n": 800,
+    "reconstructed": 793,
+    "stable@0.1": 203,
+    "unique": 8,
+    "novel": 4,
+    "novel_prototype": 0,
+    "SUN": 4,
+    "sun_rate": 0.005,
+    "constraint_n": 793,
+    "constraint_sat": 0.9937,
+    "constraint_exact": 0.9937,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 765.11,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 25,
+          "failed_requests": 5,
+          "structures": 793,
+          "server_s": 693.493,
+          "wall_span_s": 763.777,
+          "inflight_s": 763.772,
+          "server_s_per_structure": 0.8745,
+          "wall_s_per_structure": 0.9631,
+          "structures_per_s": 1.038,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 693.493,
+      "total_wall_span_s": 763.777
+    }
+  },
+  "eval-r3-teacher-fast/st_ood::equflashv2": {
+    "n": 800,
+    "reconstructed": 790,
+    "stable@0.1": 212,
+    "unique": 24,
+    "novel": 21,
+    "novel_prototype": 0,
+    "SUN": 21,
+    "sun_rate": 0.0262,
+    "constraint_n": 790,
+    "constraint_sat": 0.9823,
+    "constraint_exact": 0.9823,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 993.78,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 50,
+          "failed_requests": 5,
+          "structures": 1583,
+          "server_s": 1632.356,
+          "wall_span_s": 1996.653,
+          "inflight_s": 1755.994,
+          "server_s_per_structure": 1.0312,
+          "wall_s_per_structure": 1.2613,
+          "structures_per_s": 0.793,
+          "mean_concurrency": 0.88
+        }
+      },
+      "total_server_s": 1632.356,
+      "total_wall_span_s": 1996.653
+    }
+  },
+  "eval-r3-teacher-fast/st_uncond::equflashv2": {
+    "n": 800,
+    "reconstructed": 799,
+    "stable@0.1": 52,
+    "unique": 11,
+    "novel": 6,
+    "novel_prototype": 0,
+    "SUN": 6,
+    "sun_rate": 0.0075,
+    "constraint_n": 0,
+    "constraint_sat": null,
+    "constraint_exact": null,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 291.06,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 75,
+          "failed_requests": 12,
+          "structures": 2382,
+          "server_s": 1844.378,
+          "wall_span_s": 2921.315,
+          "inflight_s": 2046.534,
+          "server_s_per_structure": 0.7743,
+          "wall_s_per_structure": 1.2264,
+          "structures_per_s": 0.815,
+          "mean_concurrency": 0.7
+        }
+      },
+      "total_server_s": 1844.378,
+      "total_wall_span_s": 2921.315
+    }
+  },
+  "eval-r3-teacher-fast/st_app::equflashv2": {
+    "n": 480,
+    "reconstructed": 480,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 480,
+    "constraint_sat": 1.0,
+    "constraint_exact": 1.0,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 3.89,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 90,
+          "failed_requests": 12,
+          "structures": 2862,
+          "server_s": 1846.691,
+          "wall_span_s": 3311.084,
+          "inflight_s": 2050.156,
+          "server_s_per_structure": 0.6452,
+          "wall_s_per_structure": 1.1569,
+          "structures_per_s": 0.864,
+          "mean_concurrency": 0.62
+        }
+      },
+      "total_server_s": 1846.691,
+      "total_wall_span_s": 3311.084
+    }
+  },
+  "eval-r3-teacher-fast/mt_id::equflashv2": {
+    "n": 800,
+    "reconstructed": 701,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 701,
+    "constraint_sat": 0.9244,
+    "constraint_exact": 0.9244,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 6.98,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 112,
+          "failed_requests": 12,
+          "structures": 3563,
+          "server_s": 1850.7,
+          "wall_span_s": 3658.591,
+          "inflight_s": 2056.662,
+          "server_s_per_structure": 0.5194,
+          "wall_s_per_structure": 1.0268,
+          "structures_per_s": 0.974,
+          "mean_concurrency": 0.56
+        }
+      },
+      "total_server_s": 1850.7,
+      "total_wall_span_s": 3658.591
+    }
+  },
+  "eval-r3-teacher-fast/mt_ood::equflashv2": {
+    "n": 800,
+    "reconstructed": 735,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 735,
+    "constraint_sat": 0.9497,
+    "constraint_exact": 0.9497,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 6.76,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 135,
+          "failed_requests": 12,
+          "structures": 4298,
+          "server_s": 1854.59,
+          "wall_span_s": 4078.673,
+          "inflight_s": 2062.923,
+          "server_s_per_structure": 0.4315,
+          "wall_s_per_structure": 0.949,
+          "structures_per_s": 1.054,
+          "mean_concurrency": 0.51
+        }
+      },
+      "total_server_s": 1854.59,
+      "total_wall_span_s": 4078.673
+    }
+  },
+  "eval-r3-teacher-fast/mt_uncond::equflashv2": {
+    "n": 800,
+    "reconstructed": 671,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 0,
+    "constraint_sat": null,
+    "constraint_exact": null,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 5.63,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 156,
+          "failed_requests": 12,
+          "structures": 4969,
+          "server_s": 1857.903,
+          "wall_span_s": 4469.066,
+          "inflight_s": 2068.185,
+          "server_s_per_structure": 0.3739,
+          "wall_s_per_structure": 0.8994,
+          "structures_per_s": 1.112,
+          "mean_concurrency": 0.46
+        }
+      },
+      "total_server_s": 1857.903,
+      "total_wall_span_s": 4469.066
+    }
+  },
+  "eval-r3-teacher-fast/mt_app::equflashv2": {
+    "n": 480,
+    "reconstructed": 446,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 446,
+    "constraint_sat": 1.0,
+    "constraint_exact": 1.0,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 3.21,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 170,
+          "failed_requests": 12,
+          "structures": 5415,
+          "server_s": 1859.852,
+          "wall_span_s": 4765.96,
+          "inflight_s": 2071.178,
+          "server_s_per_structure": 0.3435,
+          "wall_s_per_structure": 0.8801,
+          "structures_per_s": 1.136,
+          "mean_concurrency": 0.43
+        }
+      },
+      "total_server_s": 1859.852,
+      "total_wall_span_s": 4765.96
+    }
+  }
+}

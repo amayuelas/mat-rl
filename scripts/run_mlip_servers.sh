@@ -142,6 +142,28 @@ if [ -z "${SSL_CERT_FILE:-}" ]; then
   export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
 fi
 
+# This host is RHEL 8: system g++ is 8.5, too old to build what torch inductor
+# generates. orb-mpa (torch 2.13) calls torch.compile inside /relax, so with
+# the system compiler every structure that triggers a fresh compile comes back
+# `CppCompileError` — and the server returns HTTP 200 with those in the errors
+# dict, so it looks healthy while silently failing most structures (observed
+# 2026-07-31: ok=121 / err=256 in one judging pass, while eqv3 on the same
+# structures had zero errors). Point inductor at the gcc12 shim on /share.
+# Bonus: with a working compiler orb-mpa relax went p50 11.2s -> 0.4s.
+GCC12_SHIM=/share/edc/home/aamayuelasfernandez/gcc12-build/shim
+if [ -x "$GCC12_SHIM/g++" ]; then
+  export PATH="$GCC12_SHIM:$PATH"
+  export CC="${CC:-$GCC12_SHIM/gcc}" CXX="${CXX:-$GCC12_SHIM/g++}"
+else
+  echo "WARNING: $GCC12_SHIM/g++ missing — inductor will fall back to the" >&2
+  echo "         system g++ $(g++ -dumpversion 2>/dev/null), which fails for orb-mpa" >&2
+fi
+# Keep compile caches on /share (CLAUDE.md: /local is evicted).
+: "${XDG_CACHE_HOME:=/share/edc/home/aamayuelasfernandez/.cache}"
+: "${TORCHINDUCTOR_CACHE_DIR:=$XDG_CACHE_HOME/torchinductor}"
+: "${TRITON_CACHE_DIR:=$XDG_CACHE_HOME/triton}"
+export XDG_CACHE_HOME TORCHINDUCTOR_CACHE_DIR TRITON_CACHE_DIR
+
 echo "==> launching ${#BACKEND_ARR[@]} MLIP servers (logs: $RUN_DIR)"
 for i in "${!BACKEND_ARR[@]}"; do
   b="${BACKEND_ARR[$i]}"

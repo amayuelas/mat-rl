@@ -1,0 +1,82 @@
+{
+  "run": "eval-r3-base-fast/mt_ood",
+  "judges": {
+    "equflashv2": {
+      "n": 800,
+      "reconstructed": 0,
+      "stable@0.1": 0,
+      "unique": 0,
+      "novel": 0,
+      "novel_prototype": 0,
+      "SUN": 0,
+      "sun_rate": 0.0,
+      "constraint_n": 0,
+      "constraint_sat": null,
+      "constraint_exact": null,
+      "judge": "equflashv2",
+      "judge_timing": {
+        "wall_s": 0.0,
+        "backend": "equflashv2",
+        "endpoints": {},
+        "total_server_s": 0.0,
+        "total_wall_span_s": 0.0
+      }
+    },
+    "orb-mpa": {
+      "n": 800,
+      "reconstructed": 0,
+      "stable@0.1": 0,
+      "unique": 0,
+      "novel": 0,
+      "novel_prototype": 0,
+      "SUN": 0,
+      "sun_rate": 0.0,
+      "constraint_n": 0,
+      "constraint_sat": null,
+      "constraint_exact": null,
+      "judge": "orb-mpa",
+      "judge_timing": {
+        "wall_s": 0.01,
+        "backend": "orb-mpa",
+        "endpoints": {},
+        "total_server_s": 0.0,
+        "total_wall_span_s": 0.0
+      }
+    },
+    "eqv3": {
+      "n": 800,
+      "reconstructed": 0,
+      "stable@0.1": 0,
+      "unique": 0,
+      "novel": 0,
+      "novel_prototype": 0,
+      "SUN": 0,
+      "sun_rate": 0.0,
+      "constraint_n": 0,
+      "constraint_sat": null,
+      "constraint_exact": null,
+      "judge": "eqv3",
+      "judge_timing": {
+        "wall_s": 0.01,
+        "backend": "eqv3",
+        "endpoints": {},
+        "total_server_s": 0.0,
+        "total_wall_span_s": 0.0
+      }
+    },
+    "consensus": {
+      "judges": [
+        "orb-mpa",
+        "eqv3"
+      ],
+      "n": 800,
+      "sun_unanimous": 0,
+      "sun_majority": 0,
+      "sun_any": 0,
+      "sun_per_judge": {
+        "orb-mpa": 0,
+        "eqv3": 0
+      }
+    }
+  }
+}

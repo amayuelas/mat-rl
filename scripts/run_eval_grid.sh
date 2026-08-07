@@ -3,7 +3,12 @@
 # Supersedes run_local_model_evals.sh for the 800-structure eval (n=100 r=8).
 #
 # Local (vLLM-served) model:
-#   run_eval_grid.sh <model-path> <outdir> local <gpu_id> <port>
+#   run_eval_grid.sh <model-path> <outdir> local <gpu_id[,gpu_id...]> <port>
+#   (multiple comma-separated GPU ids -> ONE vLLM server, tensor-parallel
+#   across them — never spin up a second vLLM process to "parallelize";
+#   two servers double the model's memory footprint for no throughput gain
+#   on a model this small, and just fights the SFT chains for GPUs. TP
+#   instead pools memory into more KV cache -> more concurrent rollouts.)
 # OpenAI API model (e.g. gpt-5.4):
 #   run_eval_grid.sh <model-id>   <outdir> api
 # Gemini API model (e.g. gemini-2.5-pro), via Google's OpenAI-compatible
@@ -13,6 +18,7 @@
 # Env overrides: N (default 100), R (default 8), MAXTOK (default 4096 — raise
 # to >=16384 for thinking models like gemini-3.*, whose reasoning tokens count
 # against the completion cap and silently truncate half the rollouts at 4096).
+# GPU_MEM_UTIL (default 0.5; raise when the GPU(s) are dedicated to this eval).
 set -euo pipefail
 MODEL="$1"; OUT="$2"; MODE="${3:-local}"; GPU="${4:-0}"; PORT="${5:-8311}"
 N="${N:-100}"; R="${R:-8}"; MAXTOK="${MAXTOK:-4096}"
@@ -21,6 +27,8 @@ case "$HONEST_STABILITY" in
   true|false) ;;
   *) echo "HONEST_STABILITY must be true or false, got: $HONEST_STABILITY" >&2; exit 2 ;;
 esac
+GPU_MEM_UTIL="${GPU_MEM_UTIL:-0.5}"
+TP_SIZE=$(( $(echo "$GPU" | tr ',' '\n' | grep -c .) ))
 ROOT=/share/edc/home/aamayuelasfernandez/mat-rl
 UPGRADE=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
@@ -48,13 +56,41 @@ HONEST="\"honest_stability\": $HONEST_STABILITY"
 # 20 x 3 refs x R=8 = 480 rollouts. Needs cache/applications table.
 APP_N=$(( (N + 4) / 5 ))
 
+# r3 stability rubric. BOTH r3 training configs (qwen35_st_honest_r3.toml,
+# qwen35_mt_honest_r3.toml) set honest_stability = true, which swaps
+# stability_reward -> stability_reward_honest: the structure is RELAXED
+# (RELAX_STEPS=20) before scoring, and the relaxed geometry replaces
+# state["structure"] for the rest of the rubric. Without this the eval scores
+# a single point at the model's as-emitted geometry, which biases
+# e_above_hull high and is NOT the reward the policy is trained against.
+#
+# Note what is deliberately NOT passed: rubric_weight_overrides. Those are a
+# training-time shaping knob (builder.py: "Evals must NOT pass overrides so
+# rows stay comparable") — honest_stability is the rubric's shape, the
+# overrides are its weights, and only the former should track training here.
+#
+# EVAL_HONEST_STABILITY=0 restores the old single-point rubric for re-evals of
+# pre-r3 checkpoints.
+EVAL_HONEST_STABILITY="${EVAL_HONEST_STABILITY:-1}"
+HONEST='"honest_stability": true'
+add_honest() {  # merge the flag into a track's -a JSON object
+  [ "$EVAL_HONEST_STABILITY" = "1" ] || { printf '%s' "$1"; return; }
+  case "$1" in
+    ''|'{}') printf '{%s}' "$HONEST" ;;
+    *)       printf '%s, %s}' "${1%\}}" "$HONEST" ;;
+  esac
+}
+
 if [ "$MODE" = "local" ]; then
   export DUMMY_KEY=local
+  TP_ARGS=()
+  [ "$TP_SIZE" -gt 1 ] && TP_ARGS=(--tensor-parallel-size "$TP_SIZE")
   CUDA_VISIBLE_DEVICES=$GPU "$UPGRADE/.venv/bin/vllm" serve "$MODEL" \
     --served-model-name eval-model --port $PORT --max-model-len 32768 \
-    --gpu-memory-utilization 0.5 --reasoning-parser qwen3 \
+    --gpu-memory-utilization "$GPU_MEM_UTIL" --reasoning-parser qwen3 \
     --enable-auto-tool-choice --tool-call-parser qwen3_coder \
-    > "$ROOT/runs/$OUT/vllm_$PORT.log" 2>> "$ROOT/runs/$OUT/vllm.log" 2>&1 &1 &
+    "${TP_ARGS[@]}" \
+    > "$ROOT/runs/$OUT/vllm_$PORT.log" 2>&1 &
   SERVER_PID=$!
   trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
   for i in $(seq 1 180); do
@@ -77,6 +113,11 @@ fi
 
 COMMON=(-m "$MODEL_ID" -b "$BASE" -k "$KEY" -n "$N" -r "$R" --max-tokens "$MAXTOK" --save-results --disable-tui)
 if [ -n "$SAMPLING" ]; then COMMON+=(--sampling-args "$SAMPLING"); fi
+# MAXCONC -> vf-eval -c: cap in-flight rollouts. Unset (default) is right for a
+# local vLLM server, which we own and which queues gracefully. Set it for API
+# models, where the far end is a shared quota and an over-concurrent grid earns
+# 429s — and a rate-limited rollout is a LOST rollout, not just a slow one.
+if [ -n "${MAXCONC:-}" ]; then COMMON+=(-c "$MAXCONC"); fi
 
 # Track subset via TRACKS env var (default: all six), e.g.
 #   TRACKS="mt_id mt_ood st_uncond mt_uncond" run_eval_grid.sh ...
@@ -94,6 +135,8 @@ for T in $TRACKS; do
     mt_app)    ENV_ID=matrl-multiturn; EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $MT_R3, $HONEST}" ;;
     *) echo "unknown track: $T"; exit 1 ;;
   esac
+  EXTRA="$(add_honest "$EXTRA")"
+  echo "TRACK $T env=$ENV_ID args=$EXTRA"
   CMD=(vf-eval "$ENV_ID" "${COMMON[@]}" --output-dir "runs/$OUT/$T")
   if [ -n "$EXTRA" ]; then CMD+=(-a "$EXTRA"); fi
   "${CMD[@]}" > "runs/$OUT/$T.log" 2>&1 && echo "DONE $T"

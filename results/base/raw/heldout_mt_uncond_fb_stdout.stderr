@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/share/edc/home/aamayuelasfernandez/mat-rl/scripts/sun_from_eval.py", line 691, in <module>
+    asyncio.run(main())
+  File "/usr/lib64/python3.11/asyncio/runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.11/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.11/asyncio/base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/share/edc/home/aamayuelasfernandez/mat-rl/scripts/sun_from_eval.py", line 534, in main
+    judges = build_judges(parse_judges(judges_spec or "default"))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/share/edc/home/aamayuelasfernandez/mat-rl/scripts/sun_from_eval.py", line 400, in build_judges
+    ev.check_backend()
+  File "/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/remote_mlip.py", line 218, in check_backend
+    served = probe_backend(self._score_url, timeout_s=timeout_s)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/remote_mlip.py", line 126, in probe_backend
+    raise RuntimeError(
+RuntimeError: could not determine the served MLIP backend — http://127.0.0.1:8321/health: <urlopen error [Errno 111] Connection refused>; http://127.0.0.1:8321/score: <urlopen error [Errno 111] Connection refused>
