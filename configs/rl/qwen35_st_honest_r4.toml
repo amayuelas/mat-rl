@@ -34,7 +34,9 @@ num_train_gpus = 3
 num_infer_gpus = 4
 
 [model]
-name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_st_r4/weights/step_696"
+# Hub id, not a local path: RL runs on a different machine than the SFT did.
+# The local checkpoint is runs/sft/qwen35_st_r4/weights/step_696 if you are on the training box.
+name = "amayuelas/Qwen3.5-4B-MatRL-ST-SFT-r4"
 
 [inference]
 gpu_memory_utilization = 0.85
