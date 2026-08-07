@@ -1,0 +1,642 @@
+[judge] equflashv2 ready at http://127.0.0.1:8300
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/lattice.py:429: RuntimeWarning: invalid value encountered in scalar divide
+  val = (cos_alpha * cos_beta - cos_gamma) / (sin_alpha * sin_beta)
+remote MLIP relax request failed: Server disconnected
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 8 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca13Mg9). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMg18). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2Mg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMg3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMn2(Ir2O)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMn6IrO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta2V12Ni). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VNi6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta(VNi)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta(VNi4)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (V3Ni2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmSn4Pd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm27Pd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm6SnPd6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VNiO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaTiO4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaTiO5). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 1 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaTiO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaTiO6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho3Mg6Ag). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (HoMgAg2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ScIr). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sc2Ir). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ScIr2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2B2N). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeSiPt2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeSiPt8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeSiPt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ErRh4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pd2Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ErPdRh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ErRh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (PaFe2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (PaFe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca8Mg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca9Mg2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: 'R'
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (URu4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (U(BRu)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (UBRu2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 5 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CuPt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cu6Pt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 1 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CdI). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsPb2Br). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsPbBr). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsPbBr8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs(PbBr2)6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (HoSi). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (HoSi12). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YIn). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y2InNi). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YInNi2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (InNi3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Eu8ZrF8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ZrF). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (EuZrF2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaYbAl2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaAl). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaYbAl). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ti6Zn8O). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (UAl6Fe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (AlFe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (UAlFe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsCaF2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs8CaF). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta4Ni2Se). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 4 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta(Ni4Se)3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TaSe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr3Cl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmIn2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm4Au). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm6InAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm2InAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmIn2Au). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SmO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaSmO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na2SmO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbAg8F). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbAgF6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na(HgAu)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na8HgAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na2HgAu2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaHgAu8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NdMnAl). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NdMn4Al). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd3Mn6Al). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Er6Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(Er2Rh)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbEr2Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb2Er4Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbErRh8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(ErRh2)3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbRh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GdZnRh2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GdZn2Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GdZnRh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GdZn4Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr(MgSn)6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr4MgSn8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb8Al). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb4AlO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbAl2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbAl8O6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (AlO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrIBr2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrI4Br). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrI). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrIBr6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrI6Br). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr2I8Cl). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaFeO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaPr). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2(PrCd2)3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca(PrCd2)3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaPr4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (K4EuO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (KY2WO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Si4Os). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbAuI2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb2I5). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbBi3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb2Bi2I17). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb2BiAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbBi2I). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbBi2(AuI)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Au4I). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na2OsO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaOs2O). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na(OsO2)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (OsO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaOsO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na8OsO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li2SbO4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li2O2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiSbO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li(SbO2)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (MnCr2S). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb2In6GeAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbInGeAu2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (InGeAu8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbGe14Au). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GeAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb2In2Au). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb2GeO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb2GeO6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb3Ge4O). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb4GeO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(GeO)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VO2F3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 1 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (V(OF)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: UserWarning: Co without an oxidation state is initialized as low spin by default in Pymatgen. If this default behavior is not desired, please set the spin on the magmom on the site directly to ensure correct initialization.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NdCo2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd(GaCo3)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NdGaCo). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd4GaCo4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd2Co). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd(GaCo)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrRu8N). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr2RuN). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr7RuN2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr4N). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (DyAl9). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Dy4Al3Pd4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (DyAl3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Dy8Al6Pd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr2NdTaCuO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrNd(CuO3)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrNd3Ta12(Cu2O5)3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrTaO6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Hg4I). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (AgHgI). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm(In2Pt)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm12InPt12). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm18InPt12). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SmInPt4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm8Pt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaOsO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LaOsO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 4 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr(TlHg)6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr(TlHg)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TlHg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr2TlHg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaSr(CuO6)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaSrCuO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ba2Sr2CuO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr3CuO6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce8NiSn). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(NiSn)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeNiSn2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce8Ni2Sn). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Al6CoF12). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Co12F). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (La4Cu2Sb2S). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (FeSi). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sc4FeSi12). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ScFeSi2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sc6FeSi3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SmMgAu2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm(Mg4Au)3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm6Au7). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiCr2O2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiCr2O10). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiCrO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YErAg2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y3Ag). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YErAg4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (V2Pt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 16 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VPt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (DySnRh2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sn7Rh4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Dy6SnRh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SnRh6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Dy(SnRh)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sn4Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 4 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SmAg5). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SmAg2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SmAg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm2Ag7). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SmAg4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm12PPd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (PPd6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SmPPd2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SCl). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SCl3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sn2Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmSnRh2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm4Ge3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm8Ge). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmGe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmGe2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs12NaRh2F). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsRh6F). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsNaRh2F3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsRh2F). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 4 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsRh3F3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd4AsPd2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GdAsPd2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd4AsPd4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd2AsPd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiZn). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiZn3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiZn2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li6Zn). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbScCl2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 2 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb5ScCl). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbSc). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ScAl2Ga). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Sc4 Al8 Ga4. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbCeS). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ti2Ru). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiRu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrMg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr2Mg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeCu2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeAlSi2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Zr15(Mn9Bi10)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Zr2MnBi). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ZrMnBi). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ZrMn2Bi). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mn3Bi2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Zr(Mn2Bi)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb12As4Pd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (AcH2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (AcH8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sm3Mg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Zr2NbO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ZrO7). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 1 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr12InN6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsSrVO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsSr2V). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsVO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Er(UTe2)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ErUTe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ErUTe2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li2Pd3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiPd8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiGaPd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li3Ga4Pd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li4Ga). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GaPd4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (OF2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (V(O2F3)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+[remote judge] 2 structures scored invalid/failed -> non-discovery
+[judges] 1 judges in 9701.1s wall (slowest judge 9701.1s; serial would be 9701.1s, speedup 1.00x)
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7f80a9aa04d0>
+Unclosed connector
+connections: ['deque([(<aiohttp.client_proto.ResponseHandler object at 0x7f80911ecde0>, 9056184.907161556)])']
+connector: <aiohttp.connector.TCPConnector object at 0x7f80aaa9e990>

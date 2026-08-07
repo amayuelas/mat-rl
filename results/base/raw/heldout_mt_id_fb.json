@@ -1,0 +1,84 @@
+{
+  "eval-base-full-800/mt_id::orb-mpa": {
+    "n": 800,
+    "reconstructed": 521,
+    "stable@0.1": 55,
+    "unique": 55,
+    "novel": 46,
+    "novel_prototype": 0,
+    "SUN": 46,
+    "sun_rate": 0.0575,
+    "constraint_n": 521,
+    "constraint_sat": 0.5739,
+    "constraint_exact": 0.5739,
+    "judge": "orb-mpa",
+    "judge_timing": {
+      "wall_s": 5153.84,
+      "backend": "orb-mpa",
+      "endpoints": {
+        "relax": {
+          "requests": 521,
+          "failed_requests": 1,
+          "structures": 521,
+          "server_s": 1732.863,
+          "wall_span_s": 5153.162,
+          "inflight_s": 5153.149,
+          "server_s_per_structure": 3.326,
+          "wall_s_per_structure": 9.8909,
+          "structures_per_s": 0.101,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 1732.863,
+      "total_wall_span_s": 5153.162
+    }
+  },
+  "eval-base-full-800/mt_id::eqv3": {
+    "n": 800,
+    "reconstructed": 521,
+    "stable@0.1": 30,
+    "unique": 30,
+    "novel": 21,
+    "novel_prototype": 0,
+    "SUN": 21,
+    "sun_rate": 0.0262,
+    "constraint_n": 521,
+    "constraint_sat": 0.8234,
+    "constraint_exact": 0.8234,
+    "judge": "eqv3",
+    "judge_timing": {
+      "wall_s": 8547.41,
+      "backend": "eqv3",
+      "endpoints": {
+        "relax": {
+          "requests": 521,
+          "failed_requests": 1,
+          "structures": 521,
+          "server_s": 8445.94,
+          "wall_span_s": 8546.726,
+          "inflight_s": 8546.709,
+          "server_s_per_structure": 16.211,
+          "wall_s_per_structure": 16.4045,
+          "structures_per_s": 0.061,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 8445.94,
+      "total_wall_span_s": 8546.726
+    }
+  },
+  "eval-base-full-800/mt_id::consensus": {
+    "judges": [
+      "orb-mpa",
+      "eqv3"
+    ],
+    "n": 800,
+    "sun_unanimous": 12,
+    "sun_majority": 12,
+    "sun_any": 55,
+    "sun_per_judge": {
+      "orb-mpa": 46,
+      "eqv3": 21
+    }
+  }
+}

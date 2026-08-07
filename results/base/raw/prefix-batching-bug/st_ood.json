@@ -1,0 +1,39 @@
+{
+  "run": "eval-r3-base-fast/st_ood",
+  "judges": {
+    "equflashv2": {
+      "n": 800,
+      "reconstructed": 462,
+      "stable@0.1": 5,
+      "unique": 5,
+      "novel": 3,
+      "novel_prototype": 0,
+      "SUN": 3,
+      "sun_rate": 0.0037,
+      "constraint_n": 462,
+      "constraint_sat": 0.6645,
+      "constraint_exact": 0.658,
+      "judge": "equflashv2",
+      "judge_timing": {
+        "wall_s": 539.04,
+        "backend": "equflashv2",
+        "endpoints": {
+          "relax": {
+            "requests": 29,
+            "failed_requests": 12,
+            "structures": 895,
+            "server_s": 2487.165,
+            "wall_span_s": 2938.434,
+            "inflight_s": 2638.647,
+            "server_s_per_structure": 2.779,
+            "wall_s_per_structure": 3.2832,
+            "structures_per_s": 0.305,
+            "mean_concurrency": 0.9
+          }
+        },
+        "total_server_s": 2487.165,
+        "total_wall_span_s": 2938.434
+      }
+    }
+  }
+}

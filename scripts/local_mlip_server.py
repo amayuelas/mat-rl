@@ -62,6 +62,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import threading
 
 # Import the core from this file's directory regardless of cwd.
 _SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -82,7 +83,7 @@ def build_app(backend_name: str, device: str):
     app = FastAPI(title=f"matrl-mlip-local-{backend_name}")
 
     @app.get("/health")
-    def health() -> dict:
+    async def health() -> dict:
         """Identity + readiness. Clients (RemoteMLIPEvaluator's
         MATRL_MLIP_EXPECT_BACKEND check) use `backend` to refuse to train or
         judge against the wrong model."""
@@ -94,17 +95,44 @@ def build_app(backend_name: str, device: str):
         }
 
     @app.get("/stats")
-    def stats() -> dict:
-        """Cumulative timing/compute accounting for this warm process."""
+    async def stats() -> dict:
+        """Cumulative timing/compute accounting for this warm process.
+
+        async (and /health above) so monitoring never queues behind GPU work:
+        a sync endpoint runs in FastAPI's threadpool, and when every thread is
+        blocked on _GPU_LOCK a plain /stats poll times out — which is exactly
+        how a stalled reward server looks identical to a dead one.
+        """
         return impl.stats_snapshot()
 
+    # One GPU per process, so GPU work must be serialized. score/relax are sync
+    # endpoints, which FastAPI dispatches to a ~40-thread pool; without this
+    # lock ~40 relaxes run concurrently on one device and thrash it. Measured
+    # on equflashv2/A100: a solo 20-step relax is ~2.2s, but under a live eval
+    # grid's rollout concurrency per-request wall hit 275-620s while the GPU
+    # sat ~96% IDLE — pure contention, ~26x throughput lost. Serializing keeps
+    # per-request compute at ~2.2s and throughput at ~0.45 structures/s.
+    #
+    # Note for anyone reading /stats: wall_s is recorded INSIDE serve_*, i.e.
+    # with the lock already held, so per_structure_s now reports true compute
+    # and excludes queue wait. Queue pressure shows up as structures/uptime,
+    # not as latency.
+    _GPU_LOCK = threading.Lock()
+
+    # NOT DONE: capping anyio's thread limiter to 1 token. Tried, measured
+    # WORSE (4 concurrent relaxes: 165s total / 0.024 struct/s, vs 96s /
+    # 0.042 with the lock alone) — all four completed simultaneously rather
+    # than serializing, so it did not do what it looks like it should. Left
+    # here so nobody re-tries it as an obvious fix.
     @app.post("/score")
     def score(payload: dict) -> dict:
-        return impl.serve_score(payload)
+        with _GPU_LOCK:
+            return impl.serve_score(payload)
 
     @app.post("/relax")
     def relax(payload: dict) -> dict:
-        return impl.serve_relax(payload)
+        with _GPU_LOCK:
+            return impl.serve_relax(payload)
 
     return app
 

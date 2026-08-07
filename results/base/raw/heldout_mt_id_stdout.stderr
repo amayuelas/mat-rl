@@ -1,0 +1,17 @@
+[judge] orb-mpa ready at http://127.0.0.1:8301
+[judge] eqv3 ready at http://127.0.0.1:8302
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/lattice.py:176: RuntimeWarning: invalid value encountered in scalar divide
+  angles[dim] = np.clip(np.dot(matrix[jj], matrix[kk]) / (lengths[jj] * lengths[kk]), -1, 1)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/lattice.py:429: RuntimeWarning: divide by zero encountered in scalar divide
+  val = (cos_alpha * cos_beta - cos_gamma) / (sin_alpha * sin_beta)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/lattice.py:429: RuntimeWarning: invalid value encountered in scalar divide
+  val = (cos_alpha * cos_beta - cos_gamma) / (sin_alpha * sin_beta)
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8302/relax
+[remote judge] 1 structures scored invalid/failed -> non-discovery
+[remote judge] 1 structures scored invalid/failed -> non-discovery
+[judges] 2 judges in 50.0s wall (slowest judge 50.0s; serial would be 100.0s, speedup 2.00x)
+Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7fcbf5be9190>
+Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7fcc2fa24890>

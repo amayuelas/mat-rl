@@ -165,15 +165,17 @@ python scripts/convert_rollouts_to_sft.py runs/distill-mt-gpt54/evals/*/*/result
 ## MLIP backends
 
 The reward engine and the evaluation judges are deliberately **different
-models**: the policy is trained against one potential and scored by three it
-never saw, so a SUN number can't be an artifact of hacking the reward model.
+models**: the policy is trained against one potential and scored by held-out
+potentials it never saw, so a SUN number can't be an artifact of hacking the
+reward model. The exact set in use is pinned under **Training & evaluation
+setting** below.
 
 | Role | Backend | Port | Why |
 |------|---------|------|-----|
-| **Training reward** | `equflashv2` (Samsung GGNN EquFlashV2-OAM) | 8300 | OAM training data → MP-hull-compatible reference; fastest batched relax of the six (flashTP kernels), which is what an RL loop is bottlenecked on. |
+| **Training reward** | `equflashv2` (Samsung GGNN EquFlashV2-OAM) | 8300 | OAM training data → MP-hull-compatible reference; fastest *per-structure* relaxer of the six (flashTP kernels) — the metric that matters because the reward relax path is serial (batch 1). Also reported at eval as an in-distribution reference. |
 | **Test judge** | `orb-mpa` (ORB v3 conservative-inf-**mpa**) | 8301 | MPtrj+sAlex reference. Use the *mpa* variant against the MP hull — the `orb` (OMat24) variant sits ~85 meV/atom off. |
 | **Test judge** | `eqv3` (EquiformerV3, omat24-mptrj-salex) | 8302 | Independent architecture + fork; serial relax only. |
-| **Test judge** | `esen` (eSEN-30M-OAM) | 8303 | The PLaID-comparable reference judge. |
+| **Test judge** (optional) | `esen` (eSEN-30M-OAM) | 8303 | The PLaID-comparable reference judge. Built and available, but **not in the current ensemble** (see Training & evaluation setting). |
 
 One warm process per backend, one GPU each (conflicting torch/fairchem pins
 never share a process). Build the venvs once, then launch the fleet:
@@ -222,6 +224,42 @@ GPU), reporting a SUN row per judge plus unanimous/majority consensus:
 .venv/bin/python scripts/sun_from_eval.py --judges mt:runs/eval-X/mt_id
 .venv/bin/python scripts/sun_from_eval.py \
     --judges orb-mpa@http://n1:8301,esen@http://n2:8303 st:runs/eval-Y/st_id
+```
+
+### Training & evaluation setting
+
+The current (r3) protocol — what "train" and "test" concretely mean here:
+
+- **Training reward:** `equflashv2` (EquFlashV2-OAM, port 8300). The policy is
+  optimized against this potential *only*. It is the fastest per-structure
+  relaxer of the fleet, which matters because the in-rollout reward path
+  relaxes one structure per request, served **serially** (batch size 1) — the
+  client only micro-batches energy-only `score` calls, not `relax_score`, so
+  reward relaxes do not batch no matter how concurrent the rollouts are.
+- **Held-out evaluation judges:** `orb-mpa` (8301) **+** `eqv3` (8302). Neither
+  is the training reward, so their agreement — and the unanimous/majority
+  **consensus** across them — is the anti-reward-hacking signal.
+- **Reference column:** `equflashv2` is *also* scored at eval time and reported
+  next to the judges, but as an **in-distribution reference, not a held-out
+  judge** (it is the reward). The headline read is the **gap between
+  equflashv2 and the held-out judges**: a large gap flags reward-hacking.
+- `esen` (8303) stays built and available but is **not in the current
+  ensemble**.
+
+**SUN reporting convention.** Single-turn and multi-turn are always reported
+**separately** (never merged), per judge — columns `equflashv2` (reference) |
+`orb-mpa` | `eqv3` | held-out consensus — broken out by track
+(id / ood / uncond / app), for the **base model first, then the Gemini
+teacher** (identical layout so they're directly comparable). Clean tables live
+in `results/<model>/` (`sun.md`, `reward_speed.md`, `raw/`), kept distinct from
+raw `runs/` output.
+
+Run the held-out judges (+ the equflashv2 reference column) for this protocol:
+
+```bash
+.venv/bin/python scripts/sun_from_eval.py --relax \
+    --judges equflashv2@http://127.0.0.1:8300,orb-mpa@http://127.0.0.1:8301,eqv3@http://127.0.0.1:8302 \
+    mt:runs/eval-X/mt_id st:runs/eval-X/st_id
 ```
 
 ### Measuring compute and time

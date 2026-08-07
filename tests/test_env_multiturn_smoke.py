@@ -535,14 +535,26 @@ async def test_evaluate_relax_kill_switch(monkeypatch):
 
 
 def test_round3_defaults():
-    """Pins round-3 capacity and the full PLaID relaxation protocol."""
+    """Pins round-3 capacity and the relaxation protocol actually in use.
+
+    Upstream pins the reward at the full PLaID protocol (500 / 0.02). This fork
+    runs 20 / 0.1 — the protocol every row in results/RESULTS.md was produced
+    under — because relax is served one structure at a time and an ST RL step is
+    64x8 = 512 rollouts, which makes the deep protocol reward-gated for weeks.
+    See matrl.rubrics.stability.RELAX_STEPS for the full reasoning, and
+    scripts/sun_from_eval.py for the matching judge cap of 200.
+
+    Override with MATRL_RELAX_STEPS / MATRL_RELAX_FMAX; this test pins the
+    default so the protocol cannot drift silently between runs, which is the
+    failure it exists to prevent.
+    """
     from matrl.envs.stability_multi_turn import DEFAULT_MAX_EVALUATIONS
     from matrl.rubrics.builder import PHASE1_WEIGHTS
     from matrl.rubrics.stability import RELAX_FMAX, RELAX_STEPS
 
     assert DEFAULT_MAX_EVALUATIONS == 8
-    assert RELAX_STEPS == 500
-    assert RELAX_FMAX == pytest.approx(0.02)
+    assert RELAX_STEPS == 20
+    assert RELAX_FMAX == pytest.approx(0.1)
     assert PHASE1_WEIGHTS["efficiency"] == 0.0
 
 

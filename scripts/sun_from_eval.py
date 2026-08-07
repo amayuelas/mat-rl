@@ -34,6 +34,7 @@ import ast
 import asyncio
 import glob
 import json
+import os
 import sys
 import time
 
@@ -49,11 +50,25 @@ from matrl.metrics.sun import (
 from matrl.wyckoff.parse import wyckoff_to_structure
 
 
-# Scientific-method constants shared by every relaxation judge. These match
-# the honest EquFlashV2 reward and the PLaID protocol; changing them changes the
-# metric, rather than merely changing throughput.
-RELAX_STEPS = 500
-RELAX_FMAX = 0.02
+# Judge relaxation protocol. Upstream sets these to the full PLaID values
+# (500 / 0.02) and asserts they equal matrl.rubrics.stability's; this fork pins
+# the judge at the 200-step cap the base / teacher / SFT results in
+# results/RESULTS.md were produced under, so RL rows stay comparable to them.
+#
+# fmax is the convergence criterion and 200 is only a ceiling, so structures
+# that converge sooner are unaffected — the cap matters only for the tail.
+# Re-judging every existing model at 500 would cost ~2 days of compute for a
+# difference confined to slow-converging cells.
+#
+# The reward path is deliberately shallower still (stability.RELAX_STEPS = 20 /
+# fmax 0.1): relax is served one structure at a time, and an ST RL step is
+# 64x8 = 512 rollouts, so the deep protocol makes RL reward-gated for weeks.
+# That mismatch is a known, accepted trade — revisit it once batched relax is
+# verified (scripts/slurm_test_equflash_autobatcher.sh).
+#
+# MATRL_JUDGE_RELAX_STEPS / _FMAX override without editing this file.
+RELAX_STEPS = int(os.environ.get("MATRL_JUDGE_RELAX_STEPS", "200"))
+RELAX_FMAX = float(os.environ.get("MATRL_JUDGE_RELAX_FMAX", "0.02"))
 
 
 def _tool_calls(msg: dict):
@@ -83,6 +98,30 @@ def reconstruct_mt(completion: list[dict], submit_fallback: bool = False):
     when there is no explicit submit. Useful to quantify how much score the
     no-submit episodes are leaving on the table, but it is not how we score the
     agent — we want genuine in-budget submission, not an auto-promoted fallback.
+
+    The fallback takes the LAST successfully-proposed candidate — where the
+    agent ended up, not the best thing it built.
+
+    It deliberately does NOT pick the best-scoring evaluated candidate, even
+    though that data is available. Choosing the candidate with the lowest
+    e_above_hull selects on the exact quantity the judge then reports, so the
+    resulting SUN is optimised against the metric. Measured on the Qwen3.5-4B
+    base model's mt_id (800 rollouts), best-evaluated selection gave a held-out
+    consensus of 15 vs single-turn's 6 — an advantage that came substantially
+    from best-of-N selection on the judged quantity rather than from better
+    chemistry. Last-proposed keeps the fallback a single, unselected structure,
+    which is what makes it comparable to the single-turn track (where the model
+    emits exactly one structure and gets no second pick).
+
+    Why a fallback is needed at all: strict reconstruction requires an explicit
+    `submit`. The base model submitted in 2 of 800 mt_id rollouts while
+    proposing in 781 and evaluating in 441, so the strict number measured
+    submit-rate, not structure quality — 2 reconstructed against the 240 the
+    env's own rubric had accepted as valid.
+
+    ``MATRL_FALLBACK_BEST_EVALUATED=1`` restores the best-evaluated behaviour
+    for diagnostics (quantifying how much the agent left on the table), but it
+    must not be used for reported SUN.
     """
     candidates: dict[str, object] = {}
     order = 0
@@ -134,9 +173,16 @@ def reconstruct_mt(completion: list[dict], submit_fallback: bool = False):
             eh = payload.get("e_above_hull")
             if cid is not None and isinstance(eh, (int, float)) and eh == eh:
                 evals[str(cid)] = float(eh)
-    if submitted is None and submit_fallback and evals:
-        best_id = min(evals, key=lambda k: evals[k])
-        submitted = candidates.get(best_id)
+    if submitted is None and submit_fallback:
+        if evals and os.environ.get("MATRL_FALLBACK_BEST_EVALUATED") == "1":
+            # Diagnostic only — selects on the judged quantity. Never report.
+            best_id = min(evals, key=lambda k: evals[k])
+            submitted = candidates.get(best_id)
+        if submitted is None:  # last candidate the agent managed to build
+            for cid in reversed(list(candidates)):
+                if candidates[cid] is not None:
+                    submitted = candidates[cid]
+                    break
     return submitted
 
 

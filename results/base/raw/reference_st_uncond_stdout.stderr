@@ -1,0 +1,908 @@
+[judge] equflashv2 ready at http://127.0.0.1:8300
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1398: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  return sorted(sym, key=lambda x: [float("inf") if math.isnan(e_neg := get_el_sp(x).X) else e_neg, x])
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1376: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  if len(syms) >= 3 and get_el_sp(syms[-1]).X - get_el_sp(syms[-2]).X < 1.65:
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/periodic_table.py:255: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  x1 = float("inf") if self.X != self.X else self.X
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 2 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbC70). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax request failed: Server disconnected
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiAl2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (FeO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Zr2FeS2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaTiO4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 3 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiMn6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: 'A'
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mg3O8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaO6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: 'M'
+remote MLIP relax error: 'A'
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaTi2O6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2(ZnS)3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VSn). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Mg1 Al1 Zn6 P12. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'A'
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaMg2TiO9). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ZrTi2O). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs(LiB2)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li40Fe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: 'A'
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiMn(FeO)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'A'
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Hf3Ni). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (AlCuPbI). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Al4 Cu4 Pb4 I4. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 2 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li2Ti5(AlN)6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Li6 Ti15 Al18 N18. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mg6Si3Pb3SO18). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Mg6 Si3 Pb3 S1 O18. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Te3W4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mn(GeAu2)3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Mn2 Ge6 Au12. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (MgAl3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (AlZn). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (MgZn6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ZnCu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbZr4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'M'
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiMgCl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiCl3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ti8O). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (AlSi). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LaMn2(NiO)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/periodic_table.py:253: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  if not hasattr(other, "X") or not hasattr(other, "symbol"):
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/periodic_table.py:256: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  x2 = float("inf") if other.X != other.X else other.X
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:328: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  return sum((el.X * abs(amt) for el, amt in self.items())) / self.num_atoms
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 4 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1398: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  return sorted(sym, key=lambda x: [float("inf") if math.isnan(e_neg := get_el_sp(x).X) else e_neg, x])
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:567: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  elements = sorted((el for el in comp.elements if comp[el] > 0), key=lambda e: e.X)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1376: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  if len(syms) >= 3 and get_el_sp(syms[-1]).X - get_el_sp(syms[-2]).X < 1.65:
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:1106: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  sorted_elements = sorted((el for el in comp.elements if comp[el] > 0), key=lambda el: el.X)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMg6Ar3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ar18 Ca6 Mg36. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mg2Zn). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaWO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrCa12La12Nb12O). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'M'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'M'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'M'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'G'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'Z'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'M'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'Me'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: volume/atom=680.3 pathological
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'M'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: CUDA error: device-side assert triggered
+Search for `cudaErrorAssert' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging
+remote MLIP relax error: 'A'
+[remote judge] 232 structures scored invalid/failed -> non-discovery
+[judges] 1 judges in 1621.4s wall (slowest judge 1621.4s; serial would be 1621.4s, speedup 1.00x)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1398: UserWarning: No Pauling electronegativity for Ar. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  return sorted(sym, key=lambda x: [float("inf") if math.isnan(e_neg := get_el_sp(x).X) else e_neg, x])
+MP entries fetch failed for ['A0+', 'B', 'C', 'E0+', 'F', 'G0+', 'H', 'I', 'J0+']: REST query returned with error status code 414 on URL https://api.materialsproject.org/materials/thermo/?chemsys=B%2CJ0%2B%2CG0%2B%2CC%2CA0%2B%2CH%2CI%2CF%2CE0%2B%2CB-J0%2B%2CB-G0%2B%2CB-C%2CA0%2B-B%2CB-H%2CB-I%2CB-F%2CB-E0%2B%2CG0%2B-J0%2B%2CC-J0%2B%2CA0%2B-J0%2B%2CH-J0%2B%2CI-J0%2B%2CF-J0%2B%2CE0%2B-J0%2B%2CC-G0%2B%2CA0%2B-G0%2B%2CG0%2B-H%2CG0%2B-I%2CF-G0%2B%2CE0%2B-G0%2B%2CA0%2B-C%2CC-H%2CC-I%2CC-F%2CC-E0%2B%2CA0%2B-H%2CA0%2B-I%2CA0%2B-F%2CA0%2B-E0%2B%2CH-I%2CF-H%2CE0%2B-H%2CF-I%2CE0%2B-I%2CE0%2B-F%2CB-G0%2B-J0%2B%2CB-C-J0%2B%2CA0%2B-B-J0%2B%2CB-H-J0%2B%2CB-I-J0%2B%2CB-F-J0%2B%2CB-E0%2B-J0%2B%2CB-C-G0%2B%2CA0%2B-B-G0%2B%2CB-G0%2B-H%2CB-G0%2B-I%2CB-F-G0%2B%2CB-E0%2B-G0%2B%2CA0%2B-B-C%2CB-C-H%2CB-C-I%2CB-C-F%2CB-C-E0%2B%2CA0%2B-B-H%2CA0%2B-B-I%2CA0%2B-B-F%2CA0%2B-B-E0%2B%2CB-H-I%2CB-F-H%2CB-E0%2B-H%2CB-F-I%2CB-E0%2B-I%2CB-E0%2B-F%2CC-G0%2B-J0%2B%2CA0%2B-G0%2B-J0%2B%2CG0%2B-H-J0%2B%2CG0%2B-I-J0%2B%2CF-G0%2B-J0%2B%2CE0%2B-G0%2B-J0%2B%2CA0%2B-C-J0%2B%2CC-H-J0%2B%2CC-I-J0%2B%2CC-F-J0%2B%2CC-E0%2B-J0%2B%2CA0%2B-H-J0%2B%2CA0%2B-I-J0%2B%2CA0%2B-F-J0%2B%2CA0%2B-E0%2B-J0%2B%2CH-I-J0%2B%2CF-H-J0%2B%2CE0%2B-H-J0%2B%2CF-I-J0%2B%2CE0%2B-I-J0%2B%2CE0%2B-F-J0%2B%2CA0%2B-C-G0%2B%2CC-G0%2B-H%2CC-G0%2B-I%2CC-F-G0%2B%2CC-E0%2B-G0%2B%2CA0%2B-G0%2B-H%2CA0%2B-G0%2B-I%2CA0%2B-F-G0%2B%2CA0%2B-E0%2B-G0%2B%2CG0%2B-H-I%2CF-G0%2B-H%2CE0%2B-G0%2B-H%2CF-G0%2B-I%2CE0%2B-G0%2B-I%2CE0%2B-F-G0%2B%2CA0%2B-C-H%2CA0%2B-C-I%2CA0%2B-C-F%2CA0%2B-C-E0%2B%2CC-H-I%2CC-F-H%2CC-E0%2B-H%2CC-F-I%2CC-E0%2B-I%2CC-E0%2B-F%2CA0%2B-H-I%2CA0%2B-F-H%2CA0%2B-E0%2B-H%2CA0%2B-F-I%2CA0%2B-E0%2B-I%2CA0%2B-E0%2B-F%2CF-H-I%2CE0%2B-H-I%2CE0%2B-F-H%2CE0%2B-F-I%2CB-C-G0%2B-J0%2B%2CA0%2B-B-G0%2B-J0%2B%2CB-G0%2B-H-J0%2B%2CB-G0%2B-I-J0%2B%2CB-F-G0%2B-J0%2B%2CB-E0%2B-G0%2B-J0%2B%2CA0%2B-B-C-J0%2B%2CB-C-H-J0%2B%2CB-C-I-J0%2B%2CB-C-F-J0%2B%2CB-C-E0%2B-J0%2B%2CA0%2B-B-H-J0%2B%2CA0%2B-B-I-J0%2B%2CA0%2B-B-F-J0%2B%2CA0%2B-B-E0%2B-J0%2B%2CB-H-I-J0%2B%2CB-F-H-J0%2B%2CB-E0%2B-H-J0%2B%2CB-F-I-J0%2B%2CB-E0%2B-I-J0%2B%2CB-E0%2B-F-J0%2B%2CA0%2B-B-C-G0%2B%2CB-C-G0%2B-H%2CB-C-G0%2B-I%2CB-C-F-G0%2B%2CB-C-E0%2B-G0%2B%2CA0%2B-B-G0%2B-H%2CA0%2B-B-G0%2B-I%2CA0%2B-B-F-G0%2B%2CA0%2B-B-E0%2B-G0%2B%2CB-G0%2B-H-I%2CB-F-G0%2B-H%2CB-E0%2B-G0%2B-H%2CB-F-G0%2B-I%2CB-E0%2B-G0%2B-I%2CB-E0%2B-F-G0%2B%2CA0%2B-B-C-H%2CA0%2B-B-C-I%2CA0%2B-B-C-F%2CA0%2B-B-C-E0%2B%2CB-C-H-I%2CB-C-F-H%2CB-C-E0%2B-H%2CB-C-F-I%2CB-C-E0%2B-I%2CB-C-E0%2B-F%2CA0%2B-B-H-I%2CA0%2B-B-F-H%2CA0%2B-B-E0%2B-H%2CA0%2B-B-F-I%2CA0%2B-B-E0%2B-I%2CA0%2B-B-E0%2B-F%2CB-F-H-I%2CB-E0%2B-H-I%2CB-E0%2B-F-H%2CB-E0%2B-F-I%2CA0%2B-C-G0%2B-J0%2B%2CC-G0%2B-H-J0%2B%2CC-G0%2B-I-J0%2B%2CC-F-G0%2B-J0%2B%2CC-E0%2B-G0%2B-J0%2B%2CA0%2B-G0%2B-H-J0%2B%2CA0%2B-G0%2B-I-J0%2B%2CA0%2B-F-G0%2B-J0%2B%2CA0%2B-E0%2B-G0%2B-J0%2B%2CG0%2B-H-I-J0%2B%2CF-G0%2B-H-J0%2B%2CE0%2B-G0%2B-H-J0%2B%2CF-G0%2B-I-J0%2B%2CE0%2B-G0%2B-I-J0%2B%2CE0%2B-F-G0%2B-J0%2B%2CA0%2B-C-H-J0%2B%2CA0%2B-C-I-J0%2B%2CA0%2B-C-F-J0%2B%2CA0%2B-C-E0%2B-J0%2B%2CC-H-I-J0%2B%2CC-F-H-J0%2B%2CC-E0%2B-H-J0%2B%2CC-F-I-J0%2B%2CC-E0%2B-I-J0%2B%2CC-E0%2B-F-J0%2B%2CA0%2B-H-I-J0%2B%2CA0%2B-F-H-J0%2B%2CA0%2B-E0%2B-H-J0%2B%2CA0%2B-F-I-J0%2B%2CA0%2B-E0%2B-I-J0%2B%2CA0%2B-E0%2B-F-J0%2B%2CF-H-I-J0%2B%2CE0%2B-H-I-J0%2B%2CE0%2B-F-H-J0%2B%2CE0%2B-F-I-J0%2B%2CA0%2B-C-G0%2B-H%2CA0%2B-C-G0%2B-I%2CA0%2B-C-F-G0%2B%2CA0%2B-C-E0%2B-G0%2B%2CC-G0%2B-H-I%2CC-F-G0%2B-H%2CC-E0%2B-G0%2B-H%2CC-F-G0%2B-I%2CC-E0%2B-G0%2B-I%2CC-E0%2B-F-G0%2B%2CA0%2B-G0%2B-H-I%2CA0%2B-F-G0%2B-H%2CA0%2B-E0%2B-G0%2B-H%2CA0%2B-F-G0%2B-I%2CA0%2B-E0%2B-G0%2B-I%2CA0%2B-E0%2B-F-G0%2B%2CF-G0%2B-H-I%2CE0%2B-G0%2B-H-I%2CE0%2B-F-G0%2B-H%2CE0%2B-F-G0%2B-I%2CA0%2B-C-H-I%2CA0%2B-C-F-H%2CA0%2B-C-E0%2B-H%2CA0%2B-C-F-I%2CA0%2B-C-E0%2B-I%2CA0%2B-C-E0%2B-F%2CC-F-H-I%2CC-E0%2B-H-I%2CC-E0%2B-F-H%2CC-E0%2B-F-I%2CA0%2B-F-H-I%2CA0%2B-E0%2B-H-I%2CA0%2B-E0%2B-F-H%2CA0%2B-E0%2B-F-I%2CE0%2B-F-H-I%2CA0%2B-B-C-G0%2B-J0%2B%2CB-C-G0%2B-H-J0%2B%2CB-C-G0%2B-I-J0%2B%2CB-C-F-G0%2B-J0%2B%2CB-C-E0%2B-G0%2B-J0%2B%2CA0%2B-B-G0%2B-H-J0%2B%2CA0%2B-B-G0%2B-I-J0%2B%2CA0%2B-B-F-G0%2B-J0%2B%2CA0%2B-B-E0%2B-G0%2B-J0%2B%2CB-G0%2B-H-I-J0%2B%2CB-F-G0%2B-H-J0%2B%2CB-E0%2B-G0%2B-H-J0%2B%2CB-F-G0%2B-I-J0%2B%2CB-E0%2B-G0%2B-I-J0%2B%2CB-E0%2B-F-G0%2B-J0%2B%2CA0%2B-B-C-H-J0%2B%2CA0%2B-B-C-I-J0%2B%2CA0%2B-B-C-F-J0%2B%2CA0%2B-B-C-E0%2B-J0%2B%2CB-C-H-I-J0%2B%2CB-C-F-H-J0%2B%2CB-C-E0%2B-H-J0%2B%2CB-C-F-I-J0%2B%2CB-C-E0%2B-I-J0%2B%2CB-C-E0%2B-F-J0%2B%2CA0%2B-B-H-I-J0%2B%2CA0%2B-B-F-H-J0%2B%2CA0%2B-B-E0%2B-H-J0%2B%2CA0%2B-B-F-I-J0%2B%2CA0%2B-B-E0%2B-I-J0%2B%2CA0%2B-B-E0%2B-F-J0%2B%2CB-F-H-I-J0%2B%2CB-E0%2B-H-I-J0%2B%2CB-E0%2B-F-H-J0%2B%2CB-E0%2B-F-I-J0%2B%2CA0%2B-B-C-G0%2B-H%2CA0%2B-B-C-G0%2B-I%2CA0%2B-B-C-F-G0%2B%2CA0%2B-B-C-E0%2B-G0%2B%2CB-C-G0%2B-H-I%2CB-C-F-G0%2B-H%2CB-C-E0%2B-G0%2B-H%2CB-C-F-G0%2B-I%2CB-C-E0%2B-G0%2B-I%2CB-C-E0%2B-F-G0%2B%2CA0%2B-B-G0%2B-H-I%2CA0%2B-B-F-G0%2B-H%2CA0%2B-B-E0%2B-G0%2B-H%2CA0%2B-B-F-G0%2B-I%2CA0%2B-B-E0%2B-G0%2B-I%2CA0%2B-B-E0%2B-F-G0%2B%2CB-F-G0%2B-H-I%2CB-E0%2B-G0%2B-H-I%2CB-E0%2B-F-G0%2B-H%2CB-E0%2B-F-G0%2B-I%2CA0%2B-B-C-H-I%2CA0%2B-B-C-F-H%2CA0%2B-B-C-E0%2B-H%2CA0%2B-B-C-F-I%2CA0%2B-B-C-E0%2B-I%2CA0%2B-B-C-E0%2B-F%2CB-C-F-H-I%2CB-C-E0%2B-H-I%2CB-C-E0%2B-F-H%2CB-C-E0%2B-F-I%2CA0%2B-B-F-H-I%2CA0%2B-B-E0%2B-H-I%2CA0%2B-B-E0%2B-F-H%2CA0%2B-B-E0%2B-F-I%2CB-E0%2B-F-H-I%2CA0%2B-C-G0%2B-H-J0%2B%2CA0%2B-C-G0%2B-I-J0%2B%2CA0%2B-C-F-G0%2B-J0%2B%2CA0%2B-C-E0%2B-G0%2B-J0%2B%2CC-G0%2B-H-I-J0%2B%2CC-F-G0%2B-H-J0%2B%2CC-E0%2B-G0%2B-H-J0%2B%2CC-F-G0%2B-I-J0%2B%2CC-E0%2B-G0%2B-I-J0%2B%2CC-E0%2B-F-G0%2B-J0%2B%2CA0%2B-G0%2B-H-I-J0%2B%2CA0%2B-F-G0%2B-H-J0%2B%2CA0%2B-E0%2B-G0%2B-H-J0%2B%2CA0%2B-F-G0%2B-I-J0%2B%2CA0%2B-E0%2B-G0%2B-I-J0%2B%2CA0%2B-E0%2B-F-G0%2B-J0%2B%2CF-G0%2B-H-I-J0%2B%2CE0%2B-G0%2B-H-I-J0%2B%2CE0%2B-F-G0%2B-H-J0%2B%2CE0%2B-F-G0%2B-I-J0%2B%2CA0%2B-C-H-I-J0%2B%2CA0%2B-C-F-H-J0%2B%2CA0%2B-C-E0%2B-H-J0%2B%2CA0%2B-C-F-I-J0%2B%2CA0%2B-C-E0%2B-I-J0%2B%2CA0%2B-C-E0%2B-F-J0%2B%2CC-F-H-I-J0%2B%2CC-E0%2B-H-I-J0%2B%2CC-E0%2B-F-H-J0%2B%2CC-E0%2B-F-I-J0%2B%2CA0%2B-F-H-I-J0%2B%2CA0%2B-E0%2B-H-I-J0%2B%2CA0%2B-E0%2B-F-H-J0%2B%2CA0%2B-E0%2B-F-I-J0%2B%2CE0%2B-F-H-I-J0%2B%2CA0%2B-C-G0%2B-H-I%2CA0%2B-C-F-G0%2B-H%2CA0%2B-C-E0%2B-G0%2B-H%2CA0%2B-C-F-G0%2B-I%2CA0%2B-C-E0%2B-G0%2B-I%2CA0%2B-C-E0%2B-F-G0%2B%2CC-F-G0%2B-H-I%2CC-E0%2B-G0%2B-H-I%2CC-E0%2B-F-G0%2B-H%2CC-E0%2B-F-G0%2B-I%2CA0%2B-F-G0%2B-H-I%2CA0%2B-E0%2B-G0%2B-H-I%2CA0%2B-E0%2B-F-G0%2B-H%2CA0%2B-E0%2B-F-G0%2B-I%2CE0%2B-F-G0%2B-H-I%2CA0%2B-C-F-H-I%2CA0%2B-C-E0%2B-H-I%2CA0%2B-C-E0%2B-F-H%2CA0%2B-C-E0%2B-F-I%2CC-E0%2B-F-H-I%2CA0%2B-E0%2B-F-H-I%2CA0%2B-B-C-G0%2B-H-J0%2B%2CA0%2B-B-C-G0%2B-I-J0%2B%2CA0%2B-B-C-F-G0%2B-J0%2B%2CA0%2B-B-C-E0%2B-G0%2B-J0%2B%2CB-C-G0%2B-H-I-J0%2B%2CB-C-F-G0%2B-H-J0%2B%2CB-C-E0%2B-G0%2B-H-J0%2B%2CB-C-F-G0%2B-I-J0%2B%2CB-C-E0%2B-G0%2B-I-J0%2B%2CB-C-E0%2B-F-G0%2B-J0%2B%2CA0%2B-B-G0%2B-H-I-J0%2B%2CA0%2B-B-F-G0%2B-H-J0%2B%2CA0%2B-B-E0%2B-G0%2B-H-J0%2B%2CA0%2B-B-F-G0%2B-I-J0%2B%2CA0%2B-B-E0%2B-G0%2B-I-J0%2B%2CA0%2B-B-E0%2B-F-G0%2B-J0%2B%2CB-F-G0%2B-H-I-J0%2B%2CB-E0%2B-G0%2B-H-I-J0%2B%2CB-E0%2B-F-G0%2B-H-J0%2B%2CB-E0%2B-F-G0%2B-I-J0%2B%2CA0%2B-B-C-H-I-J0%2B%2CA0%2B-B-C-F-H-J0%2B%2CA0%2B-B-C-E0%2B-H-J0%2B%2CA0%2B-B-C-F-I-J0%2B%2CA0%2B-B-C-E0%2B-I-J0%2B%2CA0%2B-B-C-E0%2B-F-J0%2B%2CB-C-F-H-I-J0%2B%2CB-C-E0%2B-H-I-J0%2B%2CB-C-E0%2B-F-H-J0%2B%2CB-C-E0%2B-F-I-J0%2B%2CA0%2B-B-F-H-I-J0%2B%2CA0%2B-B-E0%2B-H-I-J0%2B%2CA0%2B-B-E0%2B-F-H-J0%2B%2CA0%2B-B-E0%2B-F-I-J0%2B%2CB-E0%2B-F-H-I-J0%2B%2CA0%2B-B-C-G0%2B-H-I%2CA0%2B-B-C-F-G0%2B-H%2CA0%2B-B-C-E0%2B-G0%2B-H%2CA0%2B-B-C-F-G0%2B-I%2CA0%2B-B-C-E0%2B-G0%2B-I%2CA0%2B-B-C-E0%2B-F-G0%2B%2CB-C-F-G0%2B-H-I%2CB-C-E0%2B-G0%2B-H-I%2CB-C-E0%2B-F-G0%2B-H%2CB-C-E0%2B-F-G0%2B-I%2CA0%2B-B-F-G0%2B-H-I%2CA0%2B-B-E0%2B-G0%2B-H-I%2CA0%2B-B-E0%2B-F-G0%2B-H%2CA0%2B-B-E0%2B-F-G0%2B-I%2CB-E0%2B-F-G0%2B-H-I%2CA0%2B-B-C-F-H-I%2CA0%2B-B-C-E0%2B-H-I%2CA0%2B-B-C-E0%2B-F-H%2CA0%2B-B-C-E0%2B-F-I%2CB-C-E0%2B-F-H-I%2CA0%2B-B-E0%2B-F-H-I%2CA0%2B-C-G0%2B-H-I-J0%2B%2CA0%2B-C-F-G0%2B-H-J0%2B%2CA0%2B-C-E0%2B-G0%2B-H-J0%2B%2CA0%2B-C-F-G0%2B-I-J0%2B%2CA0%2B-C-E0%2B-G0%2B-I-J0%2B%2CA0%2B-C-E0%2B-F-G0%2B-J0%2B%2CC-F-G0%2B-H-I-J0%2B%2CC-E0%2B-G0%2B-H-I-J0%2B%2CC-E0%2B-F-G0%2B-H-J0%2B%2CC-E0%2B-F-G0%2B-I-J0%2B%2CA0%2B-F-G0%2B-H-I-J0%2B%2CA0%2B-E0%2B-G0%2B-H-I-J0%2B%2CA0%2B-E0%2B-F-G0%2B-H-J0%2B%2CA0%2B-E0%2B-F-G0%2B-I-J0%2B%2CE0%2B-F-G0%2B-H-I-J0%2B%2CA0%2B-C-F-H-I-J0%2B%2CA0%2B-C-E0%2B-H-I-J0%2B%2CA0%2B-C-E0%2B-F-H-J0%2B%2CA0%2B-C-E0%2B-F-I-J0%2B%2CC-E0%2B-F-H-I-J0%2B%2CA0%2B-E0%2B-F-H-I-J0%2B%2CA0%2B-C-F-G0%2B-H-I%2CA0%2B-C-E0%2B-G0%2B-H-I%2CA0%2B-C-E0%2B-F-G0%2B-H%2CA0%2B-C-E0%2B-F-G0%2B-I%2CC-E0%2B-F-G0%2B-H-I%2CA0%2B-E0%2B-F-G0%2B-H-I%2CA0%2B-C-E0%2B-F-H-I%2CA0%2B-B-C-G0%2B-H-I-J0%2B%2CA0%2B-B-C-F-G0%2B-H-J0%2B%2CA0%2B-B-C-E0%2B-G0%2B-H-J0%2B%2CA0%2B-B-C-F-G0%2B-I-J0%2B%2CA0%2B-B-C-E0%2B-G0%2B-I-J0%2B%2CA0%2B-B-C-E0%2B-F-G0%2B-J0%2B%2CB-C-F-G0%2B-H-I-J0%2B%2CB-C-E0%2B-G0%2B-H-I-J0%2B%2CB-C-E0%2B-F-G0%2B-H-J0%2B%2CB-C-E0%2B-F-G0%2B-I-J0%2B%2CA0%2B-B-F-G0%2B-H-I-J0%2B%2CA0%2B-B-E0%2B-G0%2B-H-I-J0%2B%2CA0%2B-B-E0%2B-F-G0%2B-H-J0%2B%2CA0%2B-B-E0%2B-F-G0%2B-I-J0%2B%2CB-E0%2B-F-G0%2B-H-I-J0%2B%2CA0%2B-B-C-F-H-I-J0%2B%2CA0%2B-B-C-E0%2B-H-I-J0%2B%2CA0%2B-B-C-E0%2B-F-H-J0%2B%2CA0%2B-B-C-E0%2B-F-I-J0%2B%2CB-C-E0%2B-F-H-I-J0%2B%2CA0%2B-B-E0%2B-F-H-I-J0%2B%2CA0%2B-B-C-F-G0%2B-H-I%2CA0%2B-B-C-E0%2B-G0%2B-H-I%2CA0%2B-B-C-E0%2B-F-G0%2B-H%2CA0%2B-B-C-E0%2B-F-G0%2B-I%2CB-C-E0%2B-F-G0%2B-H-I%2CA0%2B-B-E0%2B-F-G0%2B-H-I%2CA0%2B-B-C-E0%2B-F-H-I%2CA0%2B-C-F-G0%2B-H-I-J0%2B%2CA0%2B-C-E0%2B-G0%2B-H-I-J0%2B%2CA0%2B-C-E0%2B-F-G0%2B-H-J0%2B%2CA0%2B-C-E0%2B-F-G0%2B-I-J0%2B%2CC-E0%2B-F-G0%2B-H-I-J0%2B%2CA0%2B-E0%2B-F-G0%2B-H-I-J0%2B%2CA0%2B-C-E0%2B-F-H-I-J0%2B%2CA0%2B-C-E0%2B-F-G0%2B-H-I%2CA0%2B-B-C-F-G0%2B-H-I-J0%2B%2CA0%2B-B-C-E0%2B-G0%2B-H-I-J0%2B%2CA0%2B-B-C-E0%2B-F-G0%2B-H-J0%2B%2CA0%2B-B-C-E0%2B-F-G0%2B-I-J0%2B%2CB-C-E0%2B-F-G0%2B-H-I-J0%2B%2CA0%2B-B-E0%2B-F-G0%2B-H-I-J0%2B%2CA0%2B-B-C-E0%2B-F-H-I-J0%2B%2CA0%2B-B-C-E0%2B-F-G0%2B-H-I%2CA0%2B-C-E0%2B-F-G0%2B-H-I-J0%2B%2CA0%2B-B-C-E0%2B-F-G0%2B-H-I-J0%2B&thermo_types=GGA_GGA%2BU&_limit=1000&_fields=entries%2Cthermo_type with message:
+Response URI too long
+
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7fba09a77350>
+Unclosed connector
+connections: ['deque([(<aiohttp.client_proto.ResponseHandler object at 0x7fb9f14a46e0>, 9087797.847529452)])']
+connector: <aiohttp.connector.TCPConnector object at 0x7fba09d06650>

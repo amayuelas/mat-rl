@@ -1,0 +1,36 @@
+{
+  "eval-teacher-full-800/mt_ood::equflashv2": {
+    "n": 800,
+    "reconstructed": 737,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 737,
+    "constraint_sat": 0.9593,
+    "constraint_exact": 0.9593,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 421.82,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 737,
+          "failed_requests": 0,
+          "structures": 737,
+          "server_s": 311.297,
+          "wall_span_s": 421.276,
+          "inflight_s": 421.169,
+          "server_s_per_structure": 0.4224,
+          "wall_s_per_structure": 0.5716,
+          "structures_per_s": 1.749,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 311.297,
+      "total_wall_span_s": 421.276
+    }
+  }
+}

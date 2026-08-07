@@ -4,7 +4,7 @@
 # scripts/redo_data_collection_r3.sh st). AFTER collection: re-derive
 # max_steps from the accepted-row count (v3: 1875 rows).
 
-max_steps = 700
+max_steps = 696
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_st_r3"
 

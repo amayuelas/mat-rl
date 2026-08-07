@@ -819,12 +819,31 @@ def test_default_judge_panel_excludes_the_training_reward():
     assert "equflashv2" not in panel
 
 
-def test_judge_relaxation_matches_honest_reward_protocol():
-    """Offline judges and the honest training reward must use one protocol."""
+def test_judge_relaxation_protocol_is_at_least_as_deep_as_the_reward():
+    """The judge must never relax LESS than the reward path.
+
+    Upstream pins both at the full PLaID protocol (500 / 0.02). This fork runs
+    a shallower reward (20 / 0.1) because relax is served one structure at a
+    time and an ST RL step is 64x8 = 512 rollouts — the deep protocol makes RL
+    reward-gated for weeks (see matrl.rubrics.stability.RELAX_STEPS). The judge
+    stays at the 200-step cap the published results/RESULTS.md rows were
+    produced under.
+
+    Asserting the exact literals would just re-break on every protocol
+    decision; what actually must hold is the ordering. A judge shallower than
+    the reward would let the policy optimise a converged geometry while being
+    scored on a truncated one, which flatters it.
+    """
     from matrl.rubrics.stability import RELAX_FMAX, RELAX_STEPS
 
-    assert sfe.RELAX_STEPS == RELAX_STEPS == 500
-    assert sfe.RELAX_FMAX == RELAX_FMAX == 0.02
+    assert sfe.RELAX_STEPS >= RELAX_STEPS, (
+        f"judge relaxes {sfe.RELAX_STEPS} steps but the reward relaxes "
+        f"{RELAX_STEPS} — the judge must be at least as deep"
+    )
+    assert sfe.RELAX_FMAX <= RELAX_FMAX, (
+        f"judge fmax {sfe.RELAX_FMAX} is looser than the reward's {RELAX_FMAX} "
+        "— the judge must converge at least as tightly"
+    )
 
 
 def test_parse_judges_forms():

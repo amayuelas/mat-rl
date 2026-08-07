@@ -1,0 +1,84 @@
+{
+  "eval-base-full-800/mt_uncond::orb-mpa": {
+    "n": 800,
+    "reconstructed": 462,
+    "stable@0.1": 54,
+    "unique": 30,
+    "novel": 19,
+    "novel_prototype": 0,
+    "SUN": 19,
+    "sun_rate": 0.0238,
+    "constraint_n": 0,
+    "constraint_sat": null,
+    "constraint_exact": null,
+    "judge": "orb-mpa",
+    "judge_timing": {
+      "wall_s": 1823.84,
+      "backend": "orb-mpa",
+      "endpoints": {
+        "relax": {
+          "requests": 462,
+          "failed_requests": 1,
+          "structures": 462,
+          "server_s": 1765.002,
+          "wall_span_s": 1823.222,
+          "inflight_s": 1823.21,
+          "server_s_per_structure": 3.8204,
+          "wall_s_per_structure": 3.9464,
+          "structures_per_s": 0.253,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 1765.002,
+      "total_wall_span_s": 1823.222
+    }
+  },
+  "eval-base-full-800/mt_uncond::eqv3": {
+    "n": 800,
+    "reconstructed": 462,
+    "stable@0.1": 35,
+    "unique": 14,
+    "novel": 5,
+    "novel_prototype": 0,
+    "SUN": 5,
+    "sun_rate": 0.0063,
+    "constraint_n": 0,
+    "constraint_sat": null,
+    "constraint_exact": null,
+    "judge": "eqv3",
+    "judge_timing": {
+      "wall_s": 9800.62,
+      "backend": "eqv3",
+      "endpoints": {
+        "relax": {
+          "requests": 462,
+          "failed_requests": 1,
+          "structures": 462,
+          "server_s": 8200.383,
+          "wall_span_s": 9800.001,
+          "inflight_s": 9799.988,
+          "server_s_per_structure": 17.7497,
+          "wall_s_per_structure": 21.2121,
+          "structures_per_s": 0.047,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 8200.383,
+      "total_wall_span_s": 9800.001
+    }
+  },
+  "eval-base-full-800/mt_uncond::consensus": {
+    "judges": [
+      "orb-mpa",
+      "eqv3"
+    ],
+    "n": 800,
+    "sun_unanimous": 2,
+    "sun_majority": 2,
+    "sun_any": 22,
+    "sun_per_judge": {
+      "orb-mpa": 19,
+      "eqv3": 5
+    }
+  }
+}

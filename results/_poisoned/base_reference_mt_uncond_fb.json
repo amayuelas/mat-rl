@@ -1,0 +1,36 @@
+{
+  "eval-base-full-800/mt_uncond::equflashv2": {
+    "n": 800,
+    "reconstructed": 462,
+    "stable@0.1": 0,
+    "unique": 0,
+    "novel": 0,
+    "novel_prototype": 0,
+    "SUN": 0,
+    "sun_rate": 0.0,
+    "constraint_n": 0,
+    "constraint_sat": null,
+    "constraint_exact": null,
+    "judge": "equflashv2",
+    "judge_timing": {
+      "wall_s": 307.6,
+      "backend": "equflashv2",
+      "endpoints": {
+        "relax": {
+          "requests": 462,
+          "failed_requests": 0,
+          "structures": 462,
+          "server_s": 201.591,
+          "wall_span_s": 307.323,
+          "inflight_s": 307.263,
+          "server_s_per_structure": 0.4363,
+          "wall_s_per_structure": 0.6652,
+          "structures_per_s": 1.503,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 201.591,
+      "total_wall_span_s": 307.323
+    }
+  }
+}

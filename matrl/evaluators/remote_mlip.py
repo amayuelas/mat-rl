@@ -58,6 +58,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Fallback relaxation depth for callers that pass neither steps nor fmax. The
+# reward path sets these explicitly from matrl.rubrics.stability; these only
+# cover direct/ad-hoc calls. Kept in sync with the same env vars so a single
+# export changes every path. See stability.RELAX_STEPS for why the default is
+# the short protocol rather than full PLaID (500/0.02): relax is served one
+# structure at a time, making the deep protocol ~7x slower end to end.
+_DEFAULT_RELAX_STEPS = int(os.environ.get("MATRL_RELAX_STEPS", "20"))
+_DEFAULT_RELAX_FMAX = float(os.environ.get("MATRL_RELAX_FMAX", "0.1"))
+
 _NAN = float("nan")
 
 
@@ -133,7 +142,15 @@ class RemoteMLIPEvaluator:
         expect_backend: str | None = None,
     ) -> None:
         self._score_url = score_url or os.environ.get("MATRL_MLIP_SCORE_URL", "").strip()
+        # MATRL_MLIP_RELAX_URL accepts a COMMA-SEPARATED list of replicas.
+        # RL is reward-bound: an ST step is 64x8=512 rollouts x ~1 relax, an MT
+        # step 8x8=64 x ~3.6. At the measured ~6s serial that is ~51 min/step
+        # (ST) and ~23 min/step (MT) against ONE server — the training GPUs
+        # would idle for days. N replicas divide that ~N-fold.
         self._relax_url = relax_url or os.environ.get("MATRL_MLIP_RELAX_URL", "").strip()
+        self._relax_urls = [u.strip() for u in self._relax_url.split(",") if u.strip()]
+        if self._relax_urls:
+            self._relax_url = self._relax_urls[0]   # back-compat for single-URL callers
         if not self._score_url:
             raise ValueError(
                 "RemoteMLIPEvaluator needs a score URL: pass score_url= or set "
@@ -149,10 +166,32 @@ class RemoteMLIPEvaluator:
         # This bounds the finite work list sent to TorchSim, not the GPU's
         # simultaneous working set. InFlightAutoBatcher subdivides this list
         # by its memory scaler and hot-swaps structures as they converge.
+        #
+        # DEFAULT 1 — deliberately not batched, pending verification on this
+        # cluster. The server's batched relax triggers `CUDA error:
+        # device-side assert triggered` on HETEROGENEOUS batches: 20
+        # multi-turn cells spanning natoms 2..40 all relax fine one at a time
+        # but fail as a batch, while a batch of 8 identical cells is fine —
+        # which is why a naive benchmark misses it. The failure is not
+        # contained: the assert corrupts the process CUDA context, so the
+        # server's own serial-ASE fallback fails too and every later request
+        # on that process fails until restart. One bad batch cost 3490
+        # structures in a judging pass and reported stable=0 on all four MT
+        # tracks whose cells were individually at 0.0007-0.02 eV/atom.
+        #
+        # Batching was never where the win came from anyway: coalescing helps
+        # because the drain queue keeps ONE relax request in flight (an ~18x
+        # concurrency penalty otherwise), and observed batch sizes were 2-3.
+        #
+        # The InFlightAutoBatcher + split-retry/per-member isolation added
+        # upstream is intended to fix exactly this, but note that
+        # torch.cuda.empty_cache() does not clear a sticky device-side
+        # assert. Raise MATRL_MLIP_RELAX_MAX_BATCH (upstream's default was
+        # 512) only once that path is verified on mixed-size cells here.
         self._relax_max_batch = (
             relax_max_batch
             if relax_max_batch is not None
-            else int(os.environ.get("MATRL_MLIP_RELAX_MAX_BATCH", "512"))
+            else int(os.environ.get("MATRL_MLIP_RELAX_MAX_BATCH", "1"))
         )
         self.expect_backend = (
             expect_backend
@@ -170,7 +209,7 @@ class RemoteMLIPEvaluator:
         self._relax_pending: dict[
             tuple[int, float], list[tuple[str, asyncio.Future]]
         ] = {}
-        self._relax_flush_task: asyncio.Task | None = None
+        self._relax_flush_tasks: list[asyncio.Task] = []
         self._session: Any = None  # aiohttp.ClientSession, lazily created
         self._timing: dict[str, dict[str, float]] = {}
 
@@ -404,18 +443,31 @@ class RemoteMLIPEvaluator:
     # -- relax ---------------------------------------------------------------
 
     def _ensure_relax_flusher(self) -> None:
-        if self._relax_flush_task is None or self._relax_flush_task.done():
-            self._relax_flush_task = asyncio.get_running_loop().create_task(
-                self._flush_relax_loop()
-            )
+        """Run ONE flusher per relax replica.
 
-    async def _flush_relax_loop(self) -> None:
+        A single flusher was correct when there was one server: concurrent
+        requests to the SAME process cost ~18x (measured equflashv2/A100 — one
+        relax alone 1.78s, four concurrent 23.8s each), because a relax is a
+        Python loop over many small CUDA launches and is acutely GIL-bound.
+
+        That argument does not extend across SEPARATE servers. One in-flight
+        request per replica keeps the per-process serialization that matters
+        while using every replica — the same shape that took eval generation
+        from ~4h to ~50min by giving each track its own reward server.
+        """
+        loop = asyncio.get_running_loop()
+        alive = [t for t in self._relax_flush_tasks if not t.done()]
+        for url in self._relax_urls[len(alive):]:
+            alive.append(loop.create_task(self._flush_relax_loop(url)))
+        self._relax_flush_tasks = alive
+
+    async def _flush_relax_loop(self, url: str) -> None:
         """Coalesce relax calls with matching optimizer settings.
 
-        Only this task issues /relax requests for an evaluator, so batches are
-        also serialized instead of launching competing GPU optimizations.
-        Calls arriving while a request is in flight are sent in the next
-        bounded batch.
+        One task per replica issues /relax requests, so a given server never
+        has two optimizations competing. Calls arriving while a request is in
+        flight go out in the next bounded batch — on whichever replica frees
+        up first.
         """
         while self._relax_pending:
             settings = next(iter(self._relax_pending))
@@ -432,7 +484,7 @@ class RemoteMLIPEvaluator:
             errors: dict[str, Any] = {}
             try:
                 resp = await self._post(
-                    self._relax_url,
+                    url,
                     {
                         "cifs": [cif for cif, _ in batch],
                         "steps": steps,
@@ -465,7 +517,10 @@ class RemoteMLIPEvaluator:
                 )
 
     async def relax_score(
-        self, structure: "Structure", steps: int = 500, fmax: float = 0.02
+        self,
+        structure: "Structure",
+        steps: int = _DEFAULT_RELAX_STEPS,
+        fmax: float = _DEFAULT_RELAX_FMAX,
     ) -> dict[str, Any]:
         nan = {**_nan_result(), "relaxed_structure": structure}
         if pathological_cell(structure):

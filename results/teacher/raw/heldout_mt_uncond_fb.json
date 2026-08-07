@@ -1,0 +1,84 @@
+{
+  "eval-teacher-full-800/mt_uncond::orb-mpa": {
+    "n": 800,
+    "reconstructed": 800,
+    "stable@0.1": 484,
+    "unique": 171,
+    "novel": 113,
+    "novel_prototype": 0,
+    "SUN": 113,
+    "sun_rate": 0.1412,
+    "constraint_n": 0,
+    "constraint_sat": null,
+    "constraint_exact": null,
+    "judge": "orb-mpa",
+    "judge_timing": {
+      "wall_s": 1254.53,
+      "backend": "orb-mpa",
+      "endpoints": {
+        "relax": {
+          "requests": 800,
+          "failed_requests": 1,
+          "structures": 800,
+          "server_s": 810.678,
+          "wall_span_s": 1253.648,
+          "inflight_s": 1253.628,
+          "server_s_per_structure": 1.0133,
+          "wall_s_per_structure": 1.5671,
+          "structures_per_s": 0.638,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 810.678,
+      "total_wall_span_s": 1253.648
+    }
+  },
+  "eval-teacher-full-800/mt_uncond::eqv3": {
+    "n": 800,
+    "reconstructed": 800,
+    "stable@0.1": 485,
+    "unique": 171,
+    "novel": 113,
+    "novel_prototype": 0,
+    "SUN": 113,
+    "sun_rate": 0.1412,
+    "constraint_n": 0,
+    "constraint_sat": null,
+    "constraint_exact": null,
+    "judge": "eqv3",
+    "judge_timing": {
+      "wall_s": 5750.57,
+      "backend": "eqv3",
+      "endpoints": {
+        "relax": {
+          "requests": 800,
+          "failed_requests": 1,
+          "structures": 800,
+          "server_s": 3143.743,
+          "wall_span_s": 5749.689,
+          "inflight_s": 5749.668,
+          "server_s_per_structure": 3.9297,
+          "wall_s_per_structure": 7.1871,
+          "structures_per_s": 0.139,
+          "mean_concurrency": 1.0
+        }
+      },
+      "total_server_s": 3143.743,
+      "total_wall_span_s": 5749.689
+    }
+  },
+  "eval-teacher-full-800/mt_uncond::consensus": {
+    "judges": [
+      "orb-mpa",
+      "eqv3"
+    ],
+    "n": 800,
+    "sun_unanimous": 100,
+    "sun_majority": 100,
+    "sun_any": 126,
+    "sun_per_judge": {
+      "orb-mpa": 113,
+      "eqv3": 113
+    }
+  }
+}

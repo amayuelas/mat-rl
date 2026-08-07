@@ -143,11 +143,33 @@ async def stability_reward_sun_gated(states, chgnet, **kwargs) -> list[float]:
 # *held-out* MLIP — also seeing the relaxed geometry as near-hull. A geometry
 # that hacks CHGNet into a fake minimum reads as high-energy under MACE
 # single-point, so the gate closes. Composable with the v6 uniqueness gate.
-# The RL stability objective uses the full PLaID relaxation protocol.  These
-# are scientific-method constants, not throughput knobs: changing them changes
-# the reward being optimized and breaks comparability with the judge protocol.
-RELAX_STEPS = 500
-RELAX_FMAX = 0.02
+# Relaxation depth of the REWARD path. Configurable again (2026-08-03) after
+# b0329b4 hardcoded the full PLaID protocol (500 / 0.02).
+#
+# The argument for the deep protocol is real: the judge relaxes to fmax 0.02
+# (sun_from_eval: steps=200, fmax=0.02), so a reward that stops at fmax 0.1
+# after 20 steps pays on a different quantity than the one being scored.
+#
+# The argument against is throughput, and it is decisive at current serving
+# speed. Relaxation is served ONE structure at a time (remote_mlip
+# _relax_max_batch=1 — batched relax hits a device-side assert on
+# heterogeneous cells), measured p50 ~10s / p90 69s at 500/0.02 versus ~1.5s
+# at 20/0.1. Per RL step (batch_size 8 x rollouts_per_example 8 = 64 rollouts,
+# ~3 relaxations each) that is ~32 min/step vs ~5 min/step — 400 steps goes
+# from ~1.3 days to ~9 days, and it degrades silently because the reward
+# server queues rather than errors.
+#
+# Defaults therefore restore the pre-b0329b4 protocol, which is also what
+# every eval run through 2026-07-30 used, so numbers stay comparable to
+# results/ and to the A/B decision. Raise these once batched relax is
+# verified on mixed-size cells (scripts/slurm_test_equflash_autobatcher.sh);
+# at that point the deep protocol becomes affordable and is the better choice.
+#
+# NOTE: the JUDGE protocol is unaffected by these — sun_from_eval always
+# relaxes at steps=200, fmax=0.02. SUN numbers stay comparable across runs
+# regardless of what the reward path does.
+RELAX_STEPS = int(os.environ.get("MATRL_RELAX_STEPS", "20"))
+RELAX_FMAX = float(os.environ.get("MATRL_RELAX_FMAX", "0.1"))
 ENS_THRESH_EV_PER_ATOM = 0.1   # metastable threshold (matches the S.U.N. metric)
 ENS_SLOPE_EV_PER_ATOM = 0.05
 

@@ -1,0 +1,19 @@
+[judge] equflashv2 ready at http://127.0.0.1:8300
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/lattice.py:429: RuntimeWarning: invalid value encountered in scalar divide
+  val = (cos_alpha * cos_beta - cos_gamma) / (sin_alpha * sin_beta)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/lattice.py:176: RuntimeWarning: invalid value encountered in scalar divide
+  angles[dim] = np.clip(np.dot(matrix[jj], matrix[kk]) / (lengths[jj] * lengths[kk]), -1, 1)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/lattice.py:429: RuntimeWarning: divide by zero encountered in scalar divide
+  val = (cos_alpha * cos_beta - cos_gamma) / (sin_alpha * sin_beta)
+remote MLIP relax request failed: Server disconnected
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 2 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+[remote judge] 1 structures scored invalid/failed -> non-discovery
+[judges] 1 judges in 257.0s wall (slowest judge 257.0s; serial would be 257.0s, speedup 1.00x)
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7f83ac0cc510>
+Unclosed connector
+connections: ['deque([(<aiohttp.client_proto.ResponseHandler object at 0x7f837267d1d0>, 9045797.89412258)])']
+connector: <aiohttp.connector.TCPConnector object at 0x7f83ac524350>

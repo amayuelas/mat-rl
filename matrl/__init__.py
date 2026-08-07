@@ -21,6 +21,13 @@ from matrl.gemini_compat import install as _install_gemini_compat
 
 _install_gemini_compat()
 
+# evaluate_structure runs an MLIP relaxation served one structure at a time, so
+# tool calls routinely outlast verifiers' 30s worker heartbeat deadline and the
+# router kills workers mid-rollout. Raise it before any env server is built.
+from matrl.verifiers_heartbeat import install as _install_heartbeat
+
+_install_heartbeat()
+
 from matrl.envs.stability_single_turn import load_environment
 
 __version__ = "0.1.0"

@@ -1,0 +1,39 @@
+{
+  "run": "eval-r3-teacher-fast/st_uncond",
+  "judges": {
+    "equflashv2": {
+      "n": 800,
+      "reconstructed": 799,
+      "stable@0.1": 52,
+      "unique": 11,
+      "novel": 6,
+      "novel_prototype": 0,
+      "SUN": 6,
+      "sun_rate": 0.0075,
+      "constraint_n": 0,
+      "constraint_sat": null,
+      "constraint_exact": null,
+      "judge": "equflashv2",
+      "judge_timing": {
+        "wall_s": 300.87,
+        "backend": "equflashv2",
+        "endpoints": {
+          "relax": {
+            "requests": 75,
+            "failed_requests": 10,
+            "structures": 2382,
+            "server_s": 1917.882,
+            "wall_span_s": 2980.85,
+            "inflight_s": 2110.019,
+            "server_s_per_structure": 0.8052,
+            "wall_s_per_structure": 1.2514,
+            "structures_per_s": 0.799,
+            "mean_concurrency": 0.71
+          }
+        },
+        "total_server_s": 1917.882,
+        "total_wall_span_s": 2980.85
+      }
+    }
+  }
+}
