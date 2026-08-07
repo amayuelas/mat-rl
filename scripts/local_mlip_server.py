@@ -129,10 +129,22 @@ def build_app(backend_name: str, device: str):
         with _GPU_LOCK:
             return impl.serve_score(payload)
 
+    # /relax deliberately does NOT take _GPU_LOCK. serve_relax hands the request
+    # to _RelaxDispatcher, whose whole purpose is to let requests accumulate
+    # while the GPU is busy and drain them as ONE physical batch. Holding
+    # _GPU_LOCK here blocks request N+1 from even entering submit() until N has
+    # returned, so _pending never exceeds one ticket and every "batch" is a
+    # batch of one — measured 2026-08-07: 48 concurrent relaxes produced 48
+    # physical batches, max_requests_per_batch=1, a 1.2x speedup that was pure
+    # pipelining rather than batching.
+    #
+    # GPU access is still serialized: _execute_relax takes impl._execution_lock,
+    # and the dispatcher runs a single worker thread. The lock is simply at the
+    # wrong layer — after coalescing instead of before it. /score keeps the lock
+    # because it has no dispatcher.
     @app.post("/relax")
     def relax(payload: dict) -> dict:
-        with _GPU_LOCK:
-            return impl.serve_relax(payload)
+        return impl.serve_relax(payload)
 
     return app
 

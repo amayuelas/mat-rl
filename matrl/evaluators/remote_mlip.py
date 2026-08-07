@@ -149,6 +149,14 @@ class RemoteMLIPEvaluator:
         # would idle for days. N replicas divide that ~N-fold.
         self._relax_url = relax_url or os.environ.get("MATRL_MLIP_RELAX_URL", "").strip()
         self._relax_urls = [u.strip() for u in self._relax_url.split(",") if u.strip()]
+        # Concurrent relax requests PER replica. The server-side dispatcher
+        # batches whatever is in flight, so this is the knob that decides batch
+        # size: too low and batches stay tiny, too high and nothing improves
+        # once the autobatcher's memory scaler caps the physical batch (~39 on
+        # a 40GB A100). 32 comfortably saturates that without unbounded fan-out.
+        self._relax_inflight = max(1, int(
+            os.environ.get("MATRL_MLIP_RELAX_INFLIGHT", "32")
+        ))
         if self._relax_urls:
             self._relax_url = self._relax_urls[0]   # back-compat for single-URL callers
         if not self._score_url:
@@ -450,14 +458,28 @@ class RemoteMLIPEvaluator:
         relax alone 1.78s, four concurrent 23.8s each), because a relax is a
         Python loop over many small CUDA launches and is acutely GIL-bound.
 
-        That argument does not extend across SEPARATE servers. One in-flight
-        request per replica keeps the per-process serialization that matters
-        while using every replica — the same shape that took eval generation
-        from ~4h to ~50min by giving each track its own reward server.
+        That measurement is now stale in BOTH of its premises. The server grew a
+        `_RelaxDispatcher` (mlip_service_core) that coalesces requests from every
+        client into one physical GPU batch, and `local_mlip_server` no longer
+        wraps /relax in a process-wide lock. Concurrent requests are now BATCHED
+        rather than thrashing — measured 2026-08-07 on equflashv2/A100 with 48
+        heterogeneous cells (natoms 2-38):
+
+            serial (1 in flight)     13.1 structures/min
+            48 concurrent           182   structures/min
+            256 concurrent          240   structures/min   <- plateau
+
+        ~18x, all 432 relaxations successful, batches of up to 39 (the
+        InFlightAutoBatcher's memory scaler on a 40GB card, not the request cap).
+
+        So the client runs MATRL_MLIP_RELAX_INFLIGHT flushers per replica and
+        lets the server coalesce. Set it to 1 to restore the old serialized
+        behaviour against a server without a dispatcher.
         """
         loop = asyncio.get_running_loop()
         alive = [t for t in self._relax_flush_tasks if not t.done()]
-        for url in self._relax_urls[len(alive):]:
+        want = [u for u in self._relax_urls for _ in range(self._relax_inflight)]
+        for url in want[len(alive):]:
             alive.append(loop.create_task(self._flush_relax_loop(url)))
         self._relax_flush_tasks = alive
 

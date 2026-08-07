@@ -532,3 +532,68 @@ def test_both_envs_share_the_reward_engine_factory():
         assert "MATRL_MLIP_SCORE_URL" not in src, env
         assert "build_chgnet" not in src, env
         ast.parse(src)
+
+
+@pytest.mark.asyncio
+async def test_relax_keeps_many_requests_in_flight_for_server_batching(monkeypatch):
+    """The client must offer concurrency so the server dispatcher can batch.
+
+    The server's _RelaxDispatcher coalesces whatever is in flight into one
+    physical GPU batch. A client that keeps a single request outstanding gives
+    it nothing to coalesce, so every "batch" is a batch of one. Measured
+    2026-08-07 on equflashv2/A100 through this evaluator, 128 heterogeneous
+    cells: 1 in flight -> 21.4 structures/min, 32 in flight -> 244.6/min.
+
+    This pins the in-flight behaviour rather than the throughput: if someone
+    restores the old one-at-a-time drain queue, RL silently loses ~11x.
+    """
+    ev = _evaluator(relax_max_batch=1)
+    concurrent = 0
+    peak = 0
+
+    async def _post(url: str, payload: dict) -> dict:
+        nonlocal concurrent, peak
+        concurrent += 1
+        peak = max(peak, concurrent)
+        await asyncio.sleep(0.01)  # hold it open so overlap is observable
+        concurrent -= 1
+        n = len(payload["cifs"])
+        return {
+            "energies_ev": [-40.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    out = await asyncio.gather(*(ev.relax_score(_na_cl()) for _ in range(16)))
+    assert all(r["valid"] for r in out)
+    assert peak > 1, (
+        "relax requests were serialized — the server dispatcher cannot batch "
+        "what is not in flight (see MATRL_MLIP_RELAX_INFLIGHT)"
+    )
+
+
+@pytest.mark.asyncio
+async def test_relax_inflight_is_configurable(monkeypatch):
+    """MATRL_MLIP_RELAX_INFLIGHT=1 restores serialized relax.
+
+    Needed against a server WITHOUT the dispatcher, where concurrent requests
+    thrash one GPU instead of batching (the original ~18x penalty).
+    """
+    monkeypatch.setenv("MATRL_MLIP_RELAX_INFLIGHT", "1")
+    ev = _evaluator(relax_max_batch=1)
+    concurrent = 0
+    peak = 0
+
+    async def _post(url: str, payload: dict) -> dict:
+        nonlocal concurrent, peak
+        concurrent += 1
+        peak = max(peak, concurrent)
+        await asyncio.sleep(0.01)
+        concurrent -= 1
+        n = len(payload["cifs"])
+        return {"energies_ev": [-40.0] * n, "relaxed_cifs": list(payload["cifs"]), "errors": {}}
+
+    monkeypatch.setattr(ev, "_post", _post)
+    await asyncio.gather(*(ev.relax_score(_na_cl()) for _ in range(8)))
+    assert peak == 1, f"expected serialized relax with INFLIGHT=1, saw {peak} concurrent"
