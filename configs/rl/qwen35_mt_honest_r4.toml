@@ -35,9 +35,11 @@ num_infer_gpus = 4
 
 [model]
 # 2026-07 from-scratch restart: MT-lineage v3 cold start (Gemini traces).
-# Hub id, not a local path: RL runs on a different machine than the SFT did.
-# The local checkpoint is runs/sft/qwen35_mt_r4/weights/step_459 if you are on the training box.
-name = "amayuelas/Qwen3.5-4B-MatRL-MT-SFT-r4"
+# Local checkpoint (this box). Portable equivalent, if you run RL elsewhere:
+#   amayuelas/Qwen3.5-4B-MatRL-MT-SFT-r4
+# Whichever you use, the reward MUST stay at 20 steps / fmax 0.1 — these
+# traces embed tool results computed that way.
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r4/weights/step_459"
 
 [inference]
 # 0.85: more KV cache -> more concurrent 8-turn episode generation (MT is

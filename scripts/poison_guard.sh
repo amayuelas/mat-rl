@@ -28,7 +28,13 @@ LOG=$REPO/runs/poison_guard.log
 mkdir -p results/_poisoned
 say() { echo "[guard] $(date '+%F %T') $*" | tee -a "$LOG"; }
 
-declare -A GPU_OF=( [8300]=5 [8310]=6 )   # equflashv2 reward/reference replicas
+# Which GPU to restart each equflashv2 replica onto. THIS MUST MATCH THE
+# CURRENT LAYOUT: a restart onto a GPU that training is using will OOM the
+# trainer, and the guard fires exactly when things are already going wrong.
+#   RL (default):   reward :8300 is alone on GPU 7; training owns 0-6.
+#   eval campaigns: export MATRL_GUARD_GPU_MAP="8300:5 8310:6"
+declare -A GPU_OF=()
+for _m in ${MATRL_GUARD_GPU_MAP:-8300:7}; do GPU_OF[${_m%%:*}]=${_m##*:}; done
 
 canary_ok() {  # <port>
   .venv/bin/python - "$1" >/dev/null 2>&1 <<'PY'
