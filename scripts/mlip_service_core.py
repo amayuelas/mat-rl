@@ -277,15 +277,44 @@ def _cif_from_atoms(atoms) -> str:
         return sbuf.getvalue()
 
 
-def _prescreen(atoms, max_atoms: int = 128) -> str | None:
-    """Cheap pathological-cell guard (mirrors matrl.evaluators.guards)."""
+def _prescreen(atoms, max_atoms: int = 128, min_dist: float = 0.5) -> str | None:
+    """Cheap pathological-cell guard (mirrors matrl.evaluators.guards).
+
+    The min_dist check is not cosmetic. Near-coincident atoms give every atom
+    a huge neighbour count, and the MLIP then indexes past the end of its edge
+    tensor:
+
+        ScatterGatherKernel.cu:409 Assertion `idx_dim >= 0 && idx_dim <
+        index_size && "index out of bounds"` failed
+
+    That is a CUDA *device-side assert*, which corrupts the process CUDA
+    context — every later request in the server returns nulls while still
+    answering HTTP 200, so training silently scores rollouts against a dead
+    model until the poison guard notices. Observed twice on 2026-08-08 during
+    the r4 ST run (16:40, 18:59). A cell with atoms 0.3 A apart is not a
+    structure worth relaxing anyway, so reject it here and let it score 0.
+    """
     try:
+        import numpy as np
+
         n = len(atoms)
         if n < 1 or n > max_atoms:
             return f"n_atoms={n} outside (0, {max_atoms}]"
+        # Non-finite coordinates poison get_volume/get_all_distances below,
+        # so check before using them.
+        if not np.all(np.isfinite(atoms.get_positions())):
+            return "non-finite positions"
+        if not np.all(np.isfinite(np.asarray(atoms.get_cell()))):
+            return "non-finite cell"
         vol = atoms.get_volume()
         if not (0.5 < vol / n < 500):
             return f"volume/atom={vol / n:.1f} pathological"
+        if n > 1:
+            d = atoms.get_all_distances(mic=True)
+            np.fill_diagonal(d, np.inf)
+            dmin = float(d.min())
+            if not (dmin >= min_dist):  # catches NaN too
+                return f"min interatomic distance={dmin:.3f} A < {min_dist} A"
     except Exception as e:  # noqa: BLE001
         return f"prescreen failed: {e}"
     return None
