@@ -66,14 +66,41 @@ restart_equflash() {  # <port> <gpu>
   say "RESTARTED equflashv2 :$port on GPU $gpu"
 }
 
+# A server can fail in TWO ways, and the original guard only handled one.
+#   poisoned    -> answers /health 200, returns nulls          (canary catches)
+#   unresponsive-> /health times out entirely                  (was SKIPPED)
+# `|| continue` treated an unresponsive server as "not running, not mine",
+# so a hung process was never restarted. On 2026-08-09 that cost an 18-minute
+# training step with Trainable 38/64, against ~3.5min for a caught poisoning.
+# Now: a port that has EVER been healthy and then fails FAIL_LIMIT consecutive
+# checks is restarted too. SEEN gates it so we never fight a port that simply
+# is not up in this campaign; GRACE suppresses counting during the ~3.5min
+# startup so a restart cannot loop on itself.
+declare -A FAILS SEEN GRACE
+FAIL_LIMIT=5          # x60s -- comfortably longer than the ~209s cold start
+GRACE_S=420
+
 say "=== poison guard started ==="
 while true; do
   # 1. canary the equflashv2 replicas (the ones that can poison)
   for port in "${!GPU_OF[@]}"; do
-    curl -sf --max-time 8 "http://127.0.0.1:$port/health" >/dev/null 2>&1 || continue
-    if ! canary_ok "$port"; then
-      say "POISONED :$port — canary returned no finite energy; restarting"
-      restart_equflash "$port" "${GPU_OF[$port]}"
+    now=$(date +%s)
+    if curl -sf --max-time 8 "http://127.0.0.1:$port/health" >/dev/null 2>&1; then
+      SEEN[$port]=1; FAILS[$port]=0
+      if ! canary_ok "$port"; then
+        say "POISONED :$port — canary returned no finite energy; restarting"
+        restart_equflash "$port" "${GPU_OF[$port]}"
+        GRACE[$port]=$((now + GRACE_S))
+      fi
+    else
+      [ "${SEEN[$port]:-0}" = 1 ] || continue          # never been up: not ours
+      [ "$now" -lt "${GRACE[$port]:-0}" ] && continue  # still booting after a restart
+      FAILS[$port]=$(( ${FAILS[$port]:-0} + 1 ))
+      if [ "${FAILS[$port]}" -ge "$FAIL_LIMIT" ]; then
+        say "UNRESPONSIVE :$port — /health failed ${FAILS[$port]} consecutive checks; restarting"
+        restart_equflash "$port" "${GPU_OF[$port]}"
+        GRACE[$port]=$((now + GRACE_S)); FAILS[$port]=0
+      fi
     fi
   done
 
