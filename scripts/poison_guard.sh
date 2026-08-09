@@ -57,12 +57,15 @@ restart_equflash() {  # <port> <gpu>
     c=$(tr '\0' ' ' < /proc/$x/cmdline 2>/dev/null); case "$c" in *"--port $port"*) echo $x;; esac; done | head -1)
   [ -n "$pid" ] && kill -9 "$pid" 2>/dev/null
   sleep 8
+  # append, never truncate: the dying server's CUDA assert backtrace is
+  # the only record of what killed it.
+  echo "===== restart $(date '+%F %T') =====" >> "$REPO/runs/mlip-servers/equflashv2-guard-$port.log"
   HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
   SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt \
   MATRL_EQUFLASHV2_MAX_MEMORY_SCALER=55164.5 \
   CUDA_VISIBLE_DEVICES="$gpu" setsid nohup "$REPO/.mlip-envs/equflashv2/bin/python" \
     "$REPO/scripts/local_mlip_server.py" --backend equflashv2 --port "$port" \
-    --host 127.0.0.1 --device cuda > "$REPO/runs/mlip-servers/equflashv2-guard-$port.log" 2>&1 &
+    --host 127.0.0.1 --device cuda >> "$REPO/runs/mlip-servers/equflashv2-guard-$port.log" 2>&1 &
   say "RESTARTED equflashv2 :$port on GPU $gpu"
 }
 

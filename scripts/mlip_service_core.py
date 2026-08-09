@@ -277,6 +277,45 @@ def _cif_from_atoms(atoms) -> str:
         return sbuf.getvalue()
 
 
+_PENDING_DIR = os.environ.get(
+    "MATRL_MLIP_PENDING_DIR",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                 "runs", "mlip-servers", "pending"),
+)
+
+
+def _pending_path() -> str:
+    return os.path.join(_PENDING_DIR, f"{os.getpid()}.json")
+
+
+def _dump_pending_batch(payload: dict) -> None:
+    """Persist the batch about to hit the GPU. Never raises: a diagnostic must
+    not be able to take down the reward server it exists to diagnose."""
+    try:
+        import json
+
+        os.makedirs(_PENDING_DIR, exist_ok=True)
+        with open(_pending_path(), "w") as fh:
+            json.dump(
+                {
+                    "t": time.time(),
+                    "steps": payload.get("steps"),
+                    "fmax": payload.get("fmax"),
+                    "cifs": payload.get("cifs") or [],
+                },
+                fh,
+            )
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _clear_pending_batch() -> None:
+    try:
+        os.unlink(_pending_path())
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _prescreen(atoms, max_atoms: int = 128, min_dist: float = 0.5) -> str | None:
     """Cheap pathological-cell guard (mirrors matrl.evaluators.guards).
 
@@ -554,10 +593,19 @@ class MLIPBackend:
 
     def _execute_relax(self, payload: dict) -> dict:
         """Execute one physical (possibly cross-client) GPU batch."""
-        with self._execution_lock:
-            t0 = time.perf_counter()
-            resp = self._relax_impl(payload)
-            wall_s = time.perf_counter() - t0
+        # Record the batch BEFORE it touches the GPU. A CUDA device-side
+        # assert is asynchronous and fatal -- it cannot be caught in Python and
+        # it corrupts the process context, so the batch that triggered it is
+        # otherwise unrecoverable. With this dump, whatever file survives a
+        # poisoning names the <=39 structures to replay offline.
+        _dump_pending_batch(payload)
+        try:
+            with self._execution_lock:
+                t0 = time.perf_counter()
+                resp = self._relax_impl(payload)
+                wall_s = time.perf_counter() - t0
+        finally:
+            _clear_pending_batch()
         self.stats.record(
             "relax", len(payload.get("cifs") or []), resp,
             wall_s,
