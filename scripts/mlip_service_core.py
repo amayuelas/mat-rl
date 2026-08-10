@@ -316,6 +316,33 @@ def _clear_pending_batch() -> None:
         pass
 
 
+def _batch_looks_poisoned(resp: dict | None) -> bool:
+    """True if this batch's errors carry a CUDA fingerprint.
+
+    Deliberately NOT "any error": _prescreen rejects pathological cells all day
+    long with ordinary messages, and retaining those would bury the one batch
+    that matters. Only CUDA-flavoured failures are worth keeping.
+    """
+    for v in ((resp or {}).get("errors") or {}).values():
+        s = str(v).lower()
+        if any(k in s for k in ("cuda", "assert", "index out of bounds", "cublas")):
+            return True
+    return False
+
+
+def _retain_pending_batch(why: str) -> None:
+    """Keep the dumped batch under a name nothing else will clear."""
+    try:
+        src = _pending_path()
+        if not os.path.exists(src):
+            return
+        dst = os.path.join(_PENDING_DIR, f"poisoned_{os.getpid()}_{int(time.time())}_{why}.json")
+        os.rename(src, dst)
+        print(f"[equflashv2] RETAINED poisoning batch -> {dst}", flush=True)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _prescreen(atoms, max_atoms: int = 128, min_dist: float = 0.5) -> str | None:
     """Cheap pathological-cell guard (mirrors matrl.evaluators.guards).
 
@@ -604,7 +631,18 @@ class MLIPBackend:
                 t0 = time.perf_counter()
                 resp = self._relax_impl(payload)
                 wall_s = time.perf_counter() - t0
-        finally:
+        except BaseException:
+            # The batch blew up outright -- keep it, that IS the evidence.
+            _retain_pending_batch("raised")
+            raise
+        # A `finally: clear` here would have been wrong, and was: _relax_impl
+        # catches per-structure exceptions internally, so a poisoning batch
+        # returns NORMALLY with the CUDA error tucked into resp["errors"] --
+        # and the clear then deleted exactly the batch worth keeping. That is
+        # why the 2026-08-10 07:13 poisoning left an empty pending dir.
+        if _batch_looks_poisoned(resp):
+            _retain_pending_batch("cuda")
+        else:
             _clear_pending_batch()
         self.stats.record(
             "relax", len(payload.get("cifs") or []), resp,
