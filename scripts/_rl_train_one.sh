@@ -11,9 +11,17 @@ REPO=/share/edc/home/aamayuelasfernandez/mat-rl
 PRIME=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 UV=/share/edc/home/aamayuelasfernandez/.uv-latest/uv
 LOG=$REPO/runs/rl_r4.log
+#   _rl_train_one.sh <st|mt> [config.toml]
+# A second argument reruns a lineage under a different config (e.g. the MT
+# seq_len rerun). Everything downstream is derived from that config's
+# output_dir, so a rerun never writes into the original run's directory.
 L="${1:?lineage}"
-CFG="$REPO/configs/rl/qwen35_${L}_honest_r4.toml"
+CFG="${2:-$REPO/configs/rl/qwen35_${L}_honest_r4.toml}"
 cd "$REPO"
+RUNDIR=$(grep -m1 '^output_dir' "$CFG" | sed 's/.*= *"//; s/"[[:space:]]*$//')
+[ -n "$RUNDIR" ] || { echo "[rl-r4:$L] FATAL no output_dir in $CFG" >> "$LOG"; exit 1; }
+TAG=$(basename "$RUNDIR")
+if [ -n "${2:-}" ]; then RUNLOG="$REPO/runs/rl_${TAG}.log"; else RUNLOG="$REPO/runs/rl_r4_${L}.log"; fi
 say(){ echo "[rl-r4:$L] $(date '+%F %T') $*" >> "$LOG"; }
 
 [ -f "$CFG" ] || { say "FATAL missing $CFG"; exit 1; }
@@ -42,12 +50,12 @@ say "relax in-flight: ${MATRL_MLIP_RELAX_INFLIGHT:-32}"
     MATRL_MLIP_RELAX_URL="${MATRL_MLIP_RELAX_URL:-http://127.0.0.1:8300/relax}" \
     MATRL_MLIP_EXPECT_BACKEND=equflashv2 \
     MATRL_MLIP_RELAX_INFLIGHT="${MATRL_MLIP_RELAX_INFLIGHT:-32}" \
-    "$UV" run --no-sync rl @ "$CFG" > "$REPO/runs/rl_r4_${L}.log" 2>&1 )
+    "$UV" run --no-sync rl @ "$CFG" > "$RUNLOG" 2>&1 )
 code=$?
 say "training exited $code"
 [ $code -eq 0 ] || exit $code
 
-W=$(ls -d "$REPO"/runs/rl/qwen35_${L}_honest_r4/weights/step_* 2>/dev/null \
+W=$(ls -d "$RUNDIR"/weights/step_* 2>/dev/null \
       | awk -F'step_' '{print $2"\t"$0}' | sort -n | tail -1 | cut -f2)
 say "final weights: ${W:-NONE}"
 
