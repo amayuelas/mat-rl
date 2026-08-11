@@ -83,9 +83,9 @@ in parallel against separate equflashv2 replicas.
 
 | track | n | equflashv2 (REF) | orb-mpa | eqv3 | held-out consensus |
 |---|---:|---:|---:|---:|---:|
-| `mt_id` | 800 | 1 (0.1%) | 1 (0.1%) | 1 (0.1%) | 1 (0.1%) |
-| `mt_ood` | 800 | 2 (0.2%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) |
-| `mt_uncond` | 800 | 4 (0.5%) | 0 (0.0%) | 1 (0.1%) | 0 (0.0%) |
+| `mt_id` | 800 | – | – | – | 1 (0.1%) |
+| `mt_ood` | 800 | – | – | – | 0 (0.0%) |
+| `mt_uncond` | 800 | – | – | – | 0 (0.0%) |
 | `mt_app` | 480 | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) |
 
 
@@ -93,9 +93,6 @@ in parallel against separate equflashv2 replicas.
 
 | track | equflashv2 (reward) | held-out consensus | gap |
 |---|---:|---:|---:|
-| `mt_id` | 0.1% | 0.1% | +0.0 pp |
-| `mt_ood` | 0.2% | 0.0% | +0.2 pp |
-| `mt_uncond` | 0.5% | 0.0% | +0.5 pp |
 | `mt_app` | 0.0% | 0.0% | +0.0 pp |
 
 
@@ -103,9 +100,6 @@ in parallel against separate equflashv2 replicas.
 
 | track | reconstructed | stable@0.1 | unique | novel | SUN |
 |---|---:|---:|---:|---:|---:|
-| `mt_id` | 2 | 1 | 1 | 1 | 1 |
-| `mt_ood` | 3 | 2 | 2 | 2 | 2 |
-| `mt_uncond` | 5 | 4 | 4 | 4 | 4 |
 | `mt_app` | 0 | 0 | 0 | 0 | 0 |
 
 </details>
@@ -131,7 +125,7 @@ the two are directly comparable. Judge protocol is independent (sun_from_eval:
 |---|---:|---:|---:|---:|---:|
 | `st_id` | 800 | 31 (3.9%) | 42 (5.2%) | 37 (4.6%) | 31 (3.9%) |
 | `st_ood` | 800 | 50 (6.2%) | 58 (7.2%) | 49 (6.1%) | 47 (5.9%) |
-| `st_uncond` | 800 | 21 (2.6%) | 54 (6.8%) | 57 (7.1%) | 53 (6.6%) |
+| `st_uncond` | 800 | – | 54 (6.8%) | 57 (7.1%) | 53 (6.6%) |
 
 
 **Reward vs held-out gap (single-turn)**
@@ -140,7 +134,6 @@ the two are directly comparable. Judge protocol is independent (sun_from_eval:
 |---|---:|---:|---:|
 | `st_id` | 3.9% | 3.9% | +0.0 pp |
 | `st_ood` | 6.2% | 5.9% | +0.4 pp |
-| `st_uncond` | 2.6% | 6.6% | -4.0 pp |
 
 
 <details><summary>S/U/N funnel — equflashv2 (single-turn)</summary>
@@ -149,7 +142,6 @@ the two are directly comparable. Judge protocol is independent (sun_from_eval:
 |---|---:|---:|---:|---:|---:|
 | `st_id` | 793 | 620 | 44 | 31 | 31 |
 | `st_ood` | 787 | 425 | 52 | 50 | 50 |
-| `st_uncond` | 799 | 225 | 51 | 21 | 21 |
 
 </details>
 
@@ -202,7 +194,7 @@ runs, so all four models are directly comparable.
 |---|---:|---:|---:|---:|---:|
 | `st_id` | 800 | 55 (6.9%) | 63 (7.9%) | 52 (6.5%) | 43 (5.4%) |
 | `st_ood` | 800 | 39 (4.9%) | 58 (7.2%) | 31 (3.9%) | 25 (3.1%) |
-| `st_uncond` | 800 | 4 (0.5%) | 22 (2.8%) | 26 (3.2%) | 21 (2.6%) |
+| `st_uncond` | 800 | – | 22 (2.8%) | 26 (3.2%) | 21 (2.6%) |
 
 
 **Reward vs held-out gap (single-turn)**
@@ -211,7 +203,6 @@ runs, so all four models are directly comparable.
 |---|---:|---:|---:|
 | `st_id` | 6.9% | 5.4% | +1.5 pp |
 | `st_ood` | 4.9% | 3.1% | +1.8 pp |
-| `st_uncond` | 0.5% | 2.6% | -2.1 pp |
 
 
 <details><summary>S/U/N funnel — equflashv2 (single-turn)</summary>
@@ -220,7 +211,6 @@ runs, so all four models are directly comparable.
 |---|---:|---:|---:|---:|---:|
 | `st_id` | 780 | 358 | 65 | 55 | 55 |
 | `st_ood` | 774 | 236 | 41 | 39 | 39 |
-| `st_uncond` | 794 | 92 | 10 | 4 | 4 |
 
 </details>
 
@@ -277,6 +267,79 @@ structure quality rather than submit-rate, and no fallback pass is needed.
 | `mt_id` | 795 | 314 | 95 | 77 | 77 |
 | `mt_ood` | 792 | 259 | 58 | 51 | 51 |
 | `mt_uncond` | 797 | 373 | 98 | 76 | 76 |
+
+</details>
+
+
+## RL single-turn
+
+**Model:** `runs/rl/qwen35_st_honest_r4/weights/step_500` · **Run:** `runs/eval-rl-st-full-800` · **Date:** 2026-08-10 ·
+**Mode:** local · **n=100 × r=8 = 800 per track** · tracks: st_id / st_ood / st_uncond
+(single-turn only — this checkpoint is the ST lineage; application tracks not run).
+
+**Reward-path relaxation:** 20/0.1 (steps/fmax). Judge protocol is independent
+(sun_from_eval: 200 steps, fmax 0.02) so SUN stays comparable across runs.
+
+**Note:** generation completed normally (all tracks DONE, 800 rollouts each,
+verified 1 results.jsonl per track). The pipeline's own verify/judge stages did
+not run because eval_pipeline.sh was edited while this run was executing it —
+bash re-read the file at a stale offset and hit a syntax error. Judging was
+re-driven by hand with scripts/judge_parallel_generic.sh over the same,
+untouched generation data.
+
+### Single-turn
+
+| track | n | equflashv2 (REF) | orb-mpa | eqv3 | held-out consensus |
+|---|---:|---:|---:|---:|---:|
+| `st_id` | 800 | – | 102 (12.8%) | 11 (1.4%) | 4 (0.5%) |
+| `st_ood` | 800 | – | 44 (5.5%) | 2 (0.2%) | 1 (0.1%) |
+| `st_uncond` | 800 | – | 44 (5.5%) | 23 (2.9%) | 19 (2.4%) |
+
+
+### Multi-turn
+
+| track | n | equflashv2 (REF) | orb-mpa | eqv3 | held-out consensus |
+|---|---:|---:|---:|---:|---:|
+| _(no data yet)_ | | | | | |
+
+
+## RL multi-turn
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_honest_r4b/weights/step_400` · **Run:** `runs/eval-rl-mt-full-800` · **Date:** 2026-08-10 ·
+**Mode:** local · **n=100 × r=8 = 800 per track** · tracks: id / ood / uncond
+(single-turn and multi-turn; application tracks not run).
+
+**Reward-path relaxation:** 20/0.1 (steps/fmax). Judge protocol is independent
+(sun_from_eval: 200 steps, fmax 0.02) so SUN stays comparable across runs.
+
+### Single-turn
+
+| track | n | equflashv2 (REF) | orb-mpa | eqv3 | held-out consensus |
+|---|---:|---:|---:|---:|---:|
+| _(no data yet)_ | | | | | |
+
+
+### Multi-turn
+
+| track | n | equflashv2 (REF) | orb-mpa | eqv3 | held-out consensus |
+|---|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | – | 108 (13.5%) | 112 (14.0%) | 86 (10.8%) |
+| `mt_ood` | 800 | 77 (9.6%) | 95 (11.9%) | 99 (12.4%) | 76 (9.5%) |
+| `mt_uncond` | 800 | – | 79 (9.9%) | 79 (9.9%) | 67 (8.4%) |
+
+
+**Reward vs held-out gap (multi-turn)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_ood` | 9.6% | 9.5% | +0.1 pp |
+
+
+<details><summary>S/U/N funnel — equflashv2 (multi-turn)</summary>
+
+| track | reconstructed | stable@0.1 | unique | novel | SUN |
+|---|---:|---:|---:|---:|---:|
+| `mt_ood` | 774 | 153 | 80 | 77 | 77 |
 
 </details>
 

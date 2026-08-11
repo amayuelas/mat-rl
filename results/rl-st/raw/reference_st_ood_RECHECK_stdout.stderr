@@ -1,0 +1,849 @@
+[judge] equflashv2 ready at http://127.0.0.1:8300
+remote MLIP relax error: min interatomic distance=0.483 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca(GaNi)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.401 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.284 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.252 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.425 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.268 A < 0.5 A
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca(Ga2Ni)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr2Y2AgTe16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Sr2 Y2 Ag1 Te16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr16Y2AgTe8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Sr16 Y2 Ag1 Te8. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrY2(AgTe)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Sr1 Y2 Ag16 Te16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaGa8Ni). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrY2(Ag8Te5)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Sr1 Y2 Ag16 Te10. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NdInCl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ba2Nb(N8O)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd(InCl8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaGa9Ni8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd(InCl)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaSiPd4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrY8AgTe8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Sr2 Y16 Ag2 Te16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NdInCl2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaSiPd8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+remote MLIP relax request failed: [Errno None] Can not write request body for http://127.0.0.1:8300/relax
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca16Sb). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.229 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.031 A < 0.5 A
+remote MLIP relax error: unsupported element Z=[90] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[90] (backend supports Z<=89)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Al32VCu4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Al8VCu8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(GeRh)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Al16VCu2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce2DyO16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ba16Ca2AlO16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 1 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(Ge8Rh)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Al8V2Cu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (BaCaAl8O8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca8Sb). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(GeRh)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeDy16O8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeDy16O16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (HoGe8Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeDy16O10). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce8DyO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: unsupported element Z=[93] (backend supports Z<=89)
+remote MLIP relax error: min interatomic distance=0.352 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca(Pr4As)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ca1 Pr8 As2. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ca2 Pr1 As16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+remote MLIP relax error: unsupported element Z=[90] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[93] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[93] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[93] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[90] (backend supports Z<=89)
+remote MLIP relax error: min interatomic distance=0.314 A < 0.5 A
+remote MLIP relax error: unsupported element Z=[93] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[93] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[93] (backend supports Z<=89)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ca2 Pr2 As16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ti2 Rh2 Se16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca(PrAs2)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ca1 Pr8 As16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (DyTe). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CrFe18). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ti2 Rh1 Se16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiRh8Se5). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ti2 Rh16 Se10. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (DyTe4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ti(Rh8Se5)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ti1 Rh16 Se10. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CrFe8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mn16BeAl2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: unsupported element Z=[94] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[94] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[94] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[94] (backend supports Z<=89)
+remote MLIP relax error: min interatomic distance=0.283 A < 0.5 A
+remote MLIP relax error: unsupported element Z=[94] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[94] (backend supports Z<=89)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SCl16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SCl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (MnBeAl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiRuRh4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ti(RuRh8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiRuRh8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SCl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiRuRh8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SCl16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ti(RuRh4)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (MnBeAl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mn2BeAl16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2Ho(AgSe)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ca2 Ho1 Ag16 Se16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2Ho(AgSe8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ca2 Ho1 Ag2 Se16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SCl16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TiRuRh8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SCl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (MnBeAl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ti2RuRh16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaHo8AgSe16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ca1 Ho8 Ag1 Se16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ca2 Ho2 Ag16 Se16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(As4S)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.090 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.332 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.202 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.477 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.067 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.309 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.303 A < 0.5 A
+MP hull scoring failed for Ce(AsS)8: Unable to determine symmetry
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(AsS)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(AgRu)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ce2 Ag16 Ru16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd(HIr)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Gd2 H16 Ir16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Gd1 H16 Ir2. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(AlRu)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb2Al16Ru). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: UserWarning: Co without an oxidation state is initialized as low spin by default in Pymatgen. If this default behavior is not desired, please set the spin on the magmom on the site directly to ensure correct initialization.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs16Zr(CoS8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Cs16 Zr1 Co2 S16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(Al8Ru)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(AgRu)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ce1 Ag16 Ru16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(AsS)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeAg8Ru). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ce2 Ag16 Ru2. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Gd2 H16 Ir2. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(AlRu)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: UserWarning: Co without an oxidation state is initialized as low spin by default in Pymatgen. If this default behavior is not desired, please set the spin on the magmom on the site directly to ensure correct initialization.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsZr(Co2S)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Cs2 Zr2 Co16 S8. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CeAgRu8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Ce2 Ag2 Ru16. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(AlRu2)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd(H2Ir)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Gd1 H16 Ir8. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Gd2 H16 Ir1. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs16Zr(CoS4)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/phase_diagram.py:774: UserWarning: No suitable PhaseDiagrams found for Cs16 Zr1 Co2 S8. Using SLSQP to find decomposition
+  decomp = self.get_decomposition(comp)
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+[remote judge] 584 structures scored invalid/failed -> non-discovery
+[judges] 1 judges in 1444.8s wall (slowest judge 1444.8s; serial would be 1444.8s, speedup 1.00x)
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7fbaac8acd10>

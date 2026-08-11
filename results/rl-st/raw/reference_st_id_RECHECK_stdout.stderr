@@ -1,0 +1,855 @@
+[judge] equflashv2 ready at http://127.0.0.1:8300
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1398: UserWarning: No Pauling electronegativity for He. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  return sorted(sym, key=lambda x: [float("inf") if math.isnan(e_neg := get_el_sp(x).X) else e_neg, x])
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1376: UserWarning: No Pauling electronegativity for He. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  if len(syms) >= 3 and get_el_sp(syms[-1]).X - get_el_sp(syms[-2]).X < 1.65:
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/periodic_table.py:255: UserWarning: No Pauling electronegativity for He. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  x1 = float("inf") if self.X != self.X else self.X
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Te16Mo(WSe)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax request failed: Server disconnected
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Te16Mo2W2Se). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMg16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMg2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca8Mg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMg8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mn(IrO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2Mn8Ir16O17). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TaVNi2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta(VNi4)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm(SnPd8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca16Mg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.481 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta4VNi). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta(VNi8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca16Mn(IrO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TaVNi6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMn4IrO4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2Mn(IrO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TaVNi4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmSnPd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.040 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.308 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.321 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.312 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.388 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.443 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VFe16(NiO9)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (V2Fe(Ni8O9)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ge16TeAs16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaTiO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(Mg2Ag)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(MgAg8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaTi8O8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (HoMg8Ag). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2TiO24). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm8SnPd8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VFe8(NiO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2TiO16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmSn8Pd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2TiO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ge(TeAs)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Er(Pd4Rh)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.268 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ScIr8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(MgAg)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(Mg8Ag)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(Si9Pt8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca8BN). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ScIr4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.325 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.248 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca16BN16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(Mg4Ag)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ScIr16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(SiPt2)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(Si2Pt)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sc16Ir). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(SiPt)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (ErPdRh4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Er(Pd8Rh)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: unsupported element Z=[91] (backend supports Z<=89)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Er(Pd2Rh)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Er(PdRh2)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[91] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[91] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[91] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[91] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaMg). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce16Sb2As). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: unsupported element Z=[91] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[91] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[91] (backend supports Z<=89)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ce(SbAs)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca(MgAl)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.346 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cu8Pt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CuPt8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cu2Pt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CuPt2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cu16Pt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cu2Pt). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CdI16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CuPt8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CdI16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CsPbBr8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs16PbBr16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs16PbBr8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.234 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.201 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.286 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (HoCuSi8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(CuSi)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y(In8Ni)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y(InNi4)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y(InNi8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (EuZrF3). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 14 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YInNi8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y(In4Ni)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y8In4Ni). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (EuZrF8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Eu2ZrF16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ho(Cu8Si)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.076 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaYbAl8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2YbAl16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiTiZnO4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+remote MLIP relax error: min interatomic distance=0.481 A < 0.5 A
+remote MLIP relax error: unsupported element Z=[92] (backend supports Z<=89)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li16TiZn2O16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs8CaF8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs2CaF8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiTi2Zn8O17). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Cs2CaF16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li2TiZn2O16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li16TiZn2O12). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li8TiZnO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.290 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr(NCl)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmIn4Au). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm(In2Au)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaSm16O10). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaSm16O18). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaSmO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta(NiSe16)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmIn8Au). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta(Ni2Se)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ta(NiSe2)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbAg16F8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaSm2O12). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+MP hull scoring failed for TmIn4Au: Unable to determine symmetry
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr(NCl8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Tm(In8Au)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na2SmO12). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (TmInAu8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbAg8F8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.292 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.182 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb16AgF8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb2AgF16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na16Hg2Au). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na8HgAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na16HgAu2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaHgAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd(MnAl)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(ErRh8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+MP hull scoring failed for NdMnAl8: Unable to determine symmetry
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbAg8F16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd(MnAl8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbAg8F6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb2ErRh16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.402 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.303 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.285 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GdZnRh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd(Zn4Rh)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (GdZnRh8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (PrMgSn4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (PrMgSn8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr(Mg8Sn)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbAlO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr(IBr2)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrI2Br). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd2Zn16Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbAl16O16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr(IBr)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrIBr8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ba8FeS(OF2)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr(IBr)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd(Zn8Rh)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(ErRh8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr(MgSn)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr(MgSn)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr(Mg8Sn)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr(IBr2)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrIBr8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd8ZnRh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ba2FeS16(OF4)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Gd(ZnRh8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb2Er2Rh). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Pr(Mg8Sn)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.231 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.290 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca16PrCd2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca(PrCd4)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca2PrCd16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.279 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.329 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.470 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.300 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.246 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrGa8Si). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (KY16(WO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (K8Y(WO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Si8Os). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Si16Os). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (KEuWO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (SrGa8SiH). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Si4Os). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Ca(Pr2Cd)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (K4Eu16Y2WO16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (CaPrCd8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (KEu16Y4W2O9). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Si8Os). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb16Bi2AuI8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb16Bi(AuI8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb16Bi2AuI16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaOsO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (RbBiAuI8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na2OsO16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Rb8BiAuI8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Na2OsO20). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.480 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.347 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.234 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.268 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 16 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiSbO6). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li2SbO16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (LiSbO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li(SbO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 1 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mn16Cr(InS)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mn4Cr(InS8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Mn2Cr(In8S)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li(SbO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NaOsO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (MnCr4(InS)8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Li(SbO8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (MnCr16(InS8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.436 A < 0.5 A
+remote MLIP relax error: min interatomic distance=0.374 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/io/vasp/sets.py:319: BadInputSetWarning: The structure contains Ytterbium (Yb) and this InputSet uses the Yb_2 PSP.
+Yb_2 is known to often give bad results since Yb has oxidation state 3+ in most compounds.
+See https://github.com/materialsproject/pymatgen/issues/2968 for details.
+  self.structure = self.structure
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(GeAu)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbInGeAu). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (V(OF)16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y8GeO). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb8GeO16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (V(OF8)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VOF8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(GeAu4)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb8GeO8). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (VCl8O). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb16GeO18). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: UserWarning: Co without an oxidation state is initialized as low spin by default in Pymatgen. If this default behavior is not desired, please set the spin on the magmom on the site directly to ensure correct initialization.
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/matrl/evaluators/mp_convex_hull.py:91: BadInputSetWarning: Relaxation of likely metal with ISMEAR < 0 (-5). See VASP recommendations on ISMEAR for metals (https://www.vasp.at/wiki/index.php/ISMEAR).
+  incar = vasp_set.incar
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd16GaCo4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd(GaCo)4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Nd2GaCo16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr2RuN32). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (NdGaCo4). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb(Ge8Au)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Yb18GeO2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (YbIn4(Ge4Au)2). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/structure.py:3117: UserWarning: Issues encountered while parsing CIF: 1 fractional coordinates rounded to ideal values to avoid issues with finite precision.
+  struct = parser.parse_structures(primitive=primitive)[0]
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Y16GeO16). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (Sr2Ru16N17). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax error: min interatomic distance=0.388 A < 0.5 A
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/analysis/compatibility/__init__.py:631: UserWarning: Failed to guess oxidation states for Entry None (DyAl8Pd). Assigning anion correction to only the most electronegative atom.
+  adjustments: list[EnergyAdjustment] = self.get_adjustments(entry)
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Server disconnected
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+remote MLIP relax request failed: Cannot connect to host 127.0.0.1:8300 ssl:default [Connect call failed ('127.0.0.1', 8300)]
+[remote judge] 374 structures scored invalid/failed -> non-discovery
+[judges] 1 judges in 2350.2s wall (slowest judge 2350.2s; serial would be 2350.2s, speedup 1.00x)
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1398: UserWarning: No Pauling electronegativity for He. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  return sorted(sym, key=lambda x: [float("inf") if math.isnan(e_neg := get_el_sp(x).X) else e_neg, x])
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+spglib: ssm_get_exact_positions failed.
+spglib: get_bravais_exact_positions_and_lattice failed.
+/share/edc/home/aamayuelasfernandez/mat-rl/.venv/lib64/python3.11/site-packages/pymatgen/core/composition.py:1376: UserWarning: No Pauling electronegativity for He. Setting to NaN. This has no physical meaning, and is mainly done to avoid errors caused by the code expecting a float.
+  if len(syms) >= 3 and get_el_sp(syms[-1]).X - get_el_sp(syms[-2]).X < 1.65:
+Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7f3024ac8550>
