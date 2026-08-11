@@ -21,6 +21,7 @@ from matrl.rubrics.stability import (
     novelty_reward,
     stability_reward,
     stability_reward_honest,
+    sun_group_marginal_bonus,
     stability_reward_relaxed_ensemble,
     stability_reward_sun_gated,
     sun_conjunction_bonus,
@@ -43,6 +44,10 @@ PHASE1_WEIGHTS = {
     # registered at weight 0 so the results column stays for monitoring.
     "efficiency": 0.0,
     "sun_bonus": 0.0,  # terminal S.U.N.-conjunction bonus (honest reward only)
+    # Round-4 successor to sun_bonus: marginal credit, group sum == distinct-
+    # S.U.N. count (the offline metric). See sun_group_marginal_bonus. Enable
+    # with rubric_weight_overrides = { sun_marginal = 1.0, sun_bonus = 0 }.
+    "sun_marginal": 0.0,
 }
 
 
@@ -91,6 +96,9 @@ def build_phase1_rubric(
         # terminal conjunction bonus; runs right after stability + novelty.
         funcs.append(sun_conjunction_bonus)
         weights.append(w["sun_bonus"])
+        if w["sun_marginal"] != 0.0:
+            funcs.append(sun_group_marginal_bonus)
+            weights.append(w["sun_marginal"])
     # Zero-weight property rewards are skipped entirely, not just weighted 0:
     # bulk_modulus_reward runs a MACE evaluation per rollout, which at 512
     # rollouts/step kept MACE resident on the reward GPU for nothing — and

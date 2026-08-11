@@ -65,12 +65,64 @@ def make_propose_tool() -> Callable:
             composition = struct.composition.reduced_formula
         except Exception:
             composition = None
-        return {
+
+        # Round-4 diversity feedback. Duplication — not stability — is where
+        # discoveries die (r4b: ~430/786 stable, ~89 unique), and every dedup
+        # mechanism was reward-side, invisible to the policy. Tell the agent
+        # AT PROPOSAL TIME when it is repeating itself, so avoiding duplicates
+        # is something it can do, not just something it is penalized for.
+        # Advisory only: never blocks, never spends budget, never mutates the
+        # repetition memory. MATRL_DUP_FEEDBACK=0 disables (ablation knob).
+        duplicate_of = None
+        repeats_recent = False
+        import os as _os
+
+        if balanced and _os.environ.get("MATRL_DUP_FEEDBACK", "1") != "0":
+            # (a) within this episode, vs the agent's own prior candidates —
+            # StructureMatcher, same matcher the metric uses; n is small.
+            try:
+                from matrl.rubrics.diversity import _PLAID_MATCHER
+
+                for prev_id, prev in candidates.items():
+                    if prev_id == cid or prev.get("structure") is None:
+                        continue
+                    if _PLAID_MATCHER.fit(struct, prev["structure"]):
+                        duplicate_of = prev_id
+                        break
+            except Exception:  # noqa: BLE001 — feedback must never break propose
+                pass
+            # (b) across recent episodes — read-only peek at the reward's
+            # repetition memory (same process as the rubric; coarse
+            # (formula, spacegroup) key, matching what the reward penalizes).
+            try:
+                from matrl.rubrics.stability import _repetition_memory
+
+                mem = _repetition_memory()
+                if mem is not None:
+                    spg = int(struct.get_space_group_info()[1])
+                    repeats_recent = mem.peek(
+                        (struct.composition.reduced_formula, spg)
+                    )
+            except Exception:  # noqa: BLE001
+                pass
+
+        out = {
             "candidate_id": cid,
             "valid": bool(balanced),
             "reason": reason,
             "composition": composition,
             "n_atoms": int(struct.num_sites),
         }
+        if duplicate_of is not None:
+            out["diversity_warning"] = (
+                f"near-duplicate of your candidate {duplicate_of!r} — a "
+                "duplicate earns a fraction of a distinct structure's reward"
+            )
+        elif repeats_recent:
+            out["diversity_warning"] = (
+                "this composition+symmetry repeats a recently proposed "
+                "structure — repeated discoveries earn no S.U.N. bonus"
+            )
+        return out
 
     return propose_structure

@@ -299,6 +299,23 @@ class RepetitionMemory:
         self._seen: set = set()
         self._lock = threading.Lock()
 
+    def peek(self, key) -> bool:
+        """Read-only membership test — for AGENT FEEDBACK, not scoring.
+
+        Round-4 addition: the memory silently zeroed the S.U.N. bonus of
+        recycled structures while the policy had no way to know it was
+        recycling (r4b funnel: ~430/786 stable, ~89 unique). Tools call peek
+        so the tool response can SAY "this repeats a recent proposal" —
+        turning duplicate-avoidance into learnable behavior. peek never
+        mutates: only scored submissions may enter the memory, otherwise a
+        merely-proposed candidate would mark itself as a repeat by the time
+        it is scored.
+        """
+        if key is None:
+            return False
+        with self._lock:
+            return key in self._seen
+
     def check_and_add(self, keys) -> list[bool]:
         """For each key: True if seen recently (before this call). None keys
         are never 'seen' and never stored. Duplicate keys within one call are
@@ -452,6 +469,91 @@ async def sun_conjunction_bonus(states, **kwargs) -> list[float]:
         if cf is None and state.get("structure") is not None:
             cf = _constraint_factor(state)
         out.append(bonus * state.get("composition_known_factor", 1.0) * (cf or 1.0))
+    return out
+
+
+async def sun_group_marginal_bonus(states, **kwargs) -> list[float]:
+    """Marginal-credit S.U.N. bonus: the group's summed reward EQUALS its
+    distinct-S.U.N. count, the quantity the offline metric reports.
+
+    Round-4 motivation: the r4b funnel showed ~430/786 stable but only ~89
+    unique — duplication, not stability, is where discoveries die. Two defects
+    in ``sun_conjunction_bonus`` blunt the gradient against that:
+
+    1. It pays 0 to EVERY rollout whose S.U.N. structure duplicates a
+       groupmate's. The metric counts that structure once, not zero, so group
+       reward diverges from the metric exactly in the failure mode we are
+       trying to train away. Worse, under GRPO a group that all found the
+       *same* S.U.N. structure gets uniform 0 -> zero advantage -> no gradient,
+       even though one deviating rollout would have doubled the group's
+       distinct count.
+    2. Its uniqueness key is (formula, spacegroup) while the metric uses
+       StructureMatcher — polymorph-adjacent duplicates slip the key.
+
+    Here: cluster the group's submissions with the PLaID StructureMatcher,
+    decide S.U.N. per cluster, and pay each member of a S.U.N. cluster 1/k
+    (k = cluster size), scaled by the same composition-novelty / constraint /
+    freshness factors as the old bonus. A rollout that deviates from a
+    duplicated cluster to a NEW S.U.N. structure raises the group total by
+    (1 - 1/k) + its own 1 — the marginal value of being different, which is
+    the gradient the 0/0 cliff could not express.
+
+    Enable via rubric_weight_overrides = { sun_marginal = 1.0, sun_bonus = 0 }.
+    """
+    from matrl.rubrics.diversity import _PLAID_MATCHER
+
+    n = len(states)
+    structs = [s.get("structure") for s in states]
+
+    # Union-find over pairwise StructureMatcher fits (n<=8 per group -> <=28 fits).
+    parent = list(range(n))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(n):
+        if structs[i] is None:
+            continue
+        for j in range(i + 1, n):
+            if structs[j] is None or find(i) == find(j):
+                continue
+            try:
+                if _PLAID_MATCHER.fit(structs[i], structs[j]):
+                    parent[find(j)] = find(i)
+            except Exception:  # noqa: BLE001 — a failed match is "not a duplicate"
+                continue
+
+    cluster_size: dict[int, int] = {}
+    for i in range(n):
+        if structs[i] is not None:
+            r = find(i)
+            cluster_size[r] = cluster_size.get(r, 0) + 1
+
+    out: list[float] = []
+    for i, state in enumerate(states):
+        if structs[i] is None:
+            out.append(0.0)
+            continue
+        chg = state.get("chgnet") or {}
+        e_hull = chg.get("e_above_hull", float("nan"))
+        stable = (e_hull == e_hull) and (e_hull <= ENS_THRESH_EV_PER_ATOM)
+        novel = _novelty_gate(state) >= 0.5
+        fresh = not state.get("repetition_hit", False)
+        if not (stable and novel and fresh):
+            out.append(0.0)
+            continue
+        k = cluster_size[find(i)]
+        cf = state.get("constraint_factor")
+        if cf is None:
+            cf = _constraint_factor(state)
+        out.append(
+            (1.0 / k)
+            * state.get("composition_known_factor", 1.0)
+            * (cf or 1.0)
+        )
     return out
 
 
