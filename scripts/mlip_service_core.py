@@ -277,6 +277,12 @@ def _cif_from_atoms(atoms) -> str:
         return sbuf.getvalue()
 
 
+# equflashv2-OAM's rescale_atomic_energy tables are shape (89,) -> Z = 1..89
+# (H..Ac). Anything heavier indexes past the end of the species tensor and
+# takes the CUDA context down with it. Override if a backend supports more.
+MAX_SUPPORTED_Z = int(os.environ.get("MATRL_MLIP_MAX_Z", "89"))
+
+
 _PENDING_DIR = os.environ.get(
     "MATRL_MLIP_PENDING_DIR",
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -375,6 +381,20 @@ def _prescreen(atoms, max_atoms: int = 128, min_dist: float = 0.5) -> str | None
         vol = atoms.get_volume()
         if not (0.5 < vol / n < 500):
             return f"volume/atom={vol / n:.1f} pathological"
+        # THE poisoning trigger, identified 2026-08-10 from a captured batch.
+        # equflashv2-OAM's per-species energy table is 89 entries wide
+        # (rescale_atomic_energy.shift/scale both shape (89,)), i.e. Z = 1..89,
+        # H through Ac. The policy proposed PaFe8 -- protactinium is Z=91 --
+        # which indexes past the end of that tensor and fires
+        #   ScatterGatherKernel.cu:409 `idx_dim >= 0 && idx_dim < index_size`
+        # as a device-side assert, poisoning the whole CUDA context. Eight
+        # server deaths before the batch dump caught it; the earlier
+        # min-distance theory was wrong (that batch's sub-0.5A cells were
+        # rejected cleanly and the Pa cells sailed through every check).
+        zmax = int(max(atoms.get_atomic_numbers())) if n else 0
+        if zmax > MAX_SUPPORTED_Z:
+            bad = sorted({int(z) for z in atoms.get_atomic_numbers() if z > MAX_SUPPORTED_Z})
+            return f"unsupported element Z={bad} (backend supports Z<={MAX_SUPPORTED_Z})"
         if n > 1:
             d = atoms.get_all_distances(mic=True)
             np.fill_diagonal(d, np.inf)
