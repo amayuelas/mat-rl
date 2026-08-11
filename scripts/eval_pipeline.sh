@@ -38,6 +38,16 @@ LOG=$REPO/runs/pipeline_${MODEL_DIR}.log
 PGIDS=$REPO/runs/.pipeline_${MODEL_DIR}_pgids
 TRACKS_ST="st_id st_ood st_uncond"
 TRACKS_MT="mt_id mt_ood mt_uncond"
+# LINEAGE=st|mt|both. RL checkpoints are lineage-specific -- the ST-RL model has
+# never seen a multi-turn episode -- so evaluating it on MT tracks measures
+# nothing. Default stays "both" so base/teacher runs are unchanged.
+LINEAGE="${LINEAGE:-both}"
+case "$LINEAGE" in
+  st)   TRACKS_MT="" ;;
+  mt)   TRACKS_ST="" ;;
+  both) ;;
+  *)    echo "LINEAGE must be st|mt|both (got '$LINEAGE')" >&2; exit 2 ;;
+esac
 say() { echo "[pipe:$MODEL_DIR] $(date '+%F %T') $*" | tee -a "$LOG"; }
 
 # ---- teardown / status -----------------------------------------------------
@@ -85,9 +95,17 @@ say "  no orphan processes OK"
 PROTO=$(.venv/bin/python -c "from matrl.rubrics.stability import RELAX_STEPS,RELAX_FMAX; print(f'{RELAX_STEPS}/{RELAX_FMAX}')" 2>/dev/null)
 say "  relax protocol ${PROTO} (reward path)"
 
-for p in 8300 8301 8302; do
-  curl -sf --max-time 10 "http://127.0.0.1:$p/health" >/dev/null 2>&1 || fail "no MLIP server on :$p (run scripts/run_mlip_servers.sh)"
+# 8300 equflashv2 (reference), 8301 orb-mpa, 8302 eqv3 (held-out judges).
+# 8310/8311 are the extra equflashv2 REPLICAS the MT tracks send rollouts to.
+# Preflight used to skip those two: MT would then pass preflight and generate
+# two entire tracks whose evaluations all failed, which looks exactly like a
+# model that scored zero. Only require them when MT tracks will actually run.
+NEED_PORTS="8300 8301 8302"
+[ -n "$TRACKS_MT" ] && NEED_PORTS="$NEED_PORTS 8310 8311"
+for p in $NEED_PORTS; do
+  curl -sf --max-time 10 "http://127.0.0.1:$p/health" >/dev/null 2>&1 || fail "no MLIP server on :$p (run scripts/run_mlip_servers.sh; MT also needs equflashv2 replicas on 8310/8311)"
 done
+say "  reward/judge ports checked: $NEED_PORTS"
 say "  MLIP fleet healthy OK"
 [ "$MODE" = "gemini" ] && { grep -q GEMINI_API_KEY .env || fail "GEMINI_API_KEY missing from .env"; }
 
@@ -107,7 +125,14 @@ launch() {  # <label> <tracks> <vllm-gpu> <vllm-port> <reward-port>
 }
 
 say "=== generate: ST + MT x id/ood/uncond, n=100 r=8 ==="
-launch st    "$TRACKS_ST" "${GA[0]:-0}" 8313 8300
+[ -n "$TRACKS_ST" ] && launch st "$TRACKS_ST" "${GA[0]:-0}" 8313 8300
+if [ -n "$TRACKS_MT" ] && [ -z "$TRACKS_ST" ]; then
+  # No ST in this run, so nothing is holding GA[0]/:8300 -- run mt_uncond now
+  # instead of blocking on an ST pgid that will never exist.
+  launch mt_a "mt_id"     "${GA[1]:-1}" 8314 8310
+  launch mt_b "mt_ood"    "${GA[2]:-3}" 8315 8311
+  launch mt_c "mt_uncond" "${GA[0]:-0}" 8316 8300
+elif [ -n "$TRACKS_MT" ]; then
 launch mt_a  "mt_id"      "${GA[1]:-1}" 8314 8310
 launch mt_b  "mt_ood"     "${GA[2]:-3}" 8315 8311
 setsid bash -c "
@@ -118,6 +143,7 @@ setsid bash -c "
     bash scripts/run_eval_grid.sh '$MODEL_ID' '$OUT' '$MODE' ${GA[0]:-0} 8316 >> $LOG 2>&1
 " >> "$LOG" 2>&1 &
 echo "$! mt_uncond" >> "$PGIDS"; say "  mt_uncond queued (pgid $!)"
+fi
 
 while :; do
   n=0; while read -r pgid l; do kill -0 -- "-$pgid" 2>/dev/null && n=$((n+1)); done < "$PGIDS"
