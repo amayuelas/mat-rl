@@ -157,6 +157,14 @@ class RemoteMLIPEvaluator:
         self._relax_inflight = max(1, int(
             os.environ.get("MATRL_MLIP_RELAX_INFLIGHT", "32")
         ))
+        # Survive a poison-guard restart (~3.5min: kill, reload, capacity probe)
+        # instead of scoring every in-flight structure as a non-discovery.
+        self._relax_retries = max(0, int(
+            os.environ.get("MATRL_MLIP_RELAX_RETRIES", "4")
+        ))
+        self._relax_retry_backoff_s = float(
+            os.environ.get("MATRL_MLIP_RELAX_RETRY_BACKOFF_S", "20")
+        )
         if self._relax_urls:
             self._relax_url = self._relax_urls[0]   # back-compat for single-URL callers
         if not self._score_url:
@@ -505,14 +513,42 @@ class RemoteMLIPEvaluator:
             relaxed_cifs: list[Any] = []
             errors: dict[str, Any] = {}
             try:
-                resp = await self._post(
-                    url,
-                    {
-                        "cifs": [cif for cif, _ in batch],
-                        "steps": steps,
-                        "fmax": fmax,
-                    },
-                )
+                # RETRY across a server restart. A failed relax used to resolve
+                # to None, which sun_from_eval scores as "not stable" -- so a
+                # ~4min poison-guard restart silently converted hundreds of
+                # structures into non-discoveries and produced a file that
+                # looked like a legitimately poor result. Measured 2026-08-10:
+                # reference_st_id failed 674/738 requests and reported 42 novel;
+                # the same rollouts re-judged cleanly gave 287.
+                # A dead socket fails instantly, so without a backoff 32-way
+                # concurrency burns the whole queue during one restart window.
+                attempts = max(1, self._relax_retries + 1)
+                resp = None
+                last_exc: Exception | None = None
+                for attempt in range(attempts):
+                    try:
+                        resp = await self._post(
+                            url,
+                            {
+                                "cifs": [cif for cif, _ in batch],
+                                "steps": steps,
+                                "fmax": fmax,
+                            },
+                        )
+                        break
+                    except Exception as e:  # noqa: BLE001
+                        last_exc = e
+                        if attempt + 1 >= attempts:
+                            raise
+                        delay = self._relax_retry_backoff_s * (2**attempt)
+                        logger.warning(
+                            "remote MLIP relax attempt %d/%d failed (%s); "
+                            "retrying in %.0fs",
+                            attempt + 1, attempts, e, delay,
+                        )
+                        await asyncio.sleep(delay)
+                if resp is None:  # defensive: loop either breaks or raises
+                    raise last_exc or RuntimeError("relax retries exhausted")
                 self._note_backend(resp)
                 self._record("relax", len(batch), t0, resp)
                 energies = resp.get("energies_ev") or []
