@@ -700,6 +700,25 @@ async def main():
                 summary[name]["judge"] = judge_name
                 summary[name]["judge_timing"] = judge_timings.get(judge_name)
                 per_judge_flags[judge_name] = m.per_structure
+                # Per-structure SUN verdicts, so judges can run in SEPARATE
+                # invocations (hours apart, different fleets) and consensus be
+                # computed afterwards by scripts/merge_judge_consensus.py.
+                # One char per structure, rollout order: '1' SUN, '0' judged
+                # not-SUN, '-' not reconstructed. align_key fingerprints the
+                # reconstructed-structure sequence (reduced formulas), so the
+                # merge tool can refuse to join passes over different inputs —
+                # e.g. one run with --submit-fallback and one without.
+                summary[name]["sun_flags"] = "".join(
+                    "-" if s is None else ("1" if f.get("sun") else "0")
+                    for s, f in zip(judge_structs, m.per_structure)
+                )
+                import hashlib
+                summary[name]["align_key"] = hashlib.sha1(
+                    "|".join(
+                        "" if s is None else s.composition.reduced_formula
+                        for s in judge_structs
+                    ).encode()
+                ).hexdigest()[:16]
             print(name, "->", summary[name], flush=True)
 
         if len(per_judge_flags) > 1:
