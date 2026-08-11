@@ -23,6 +23,8 @@ base before teacher, headline = reward-vs-held-out gap.
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -44,8 +46,30 @@ ST_TRACKS = ["st_id", "st_ood", "st_uncond", "st_app"]
 MT_TRACKS = ["mt_id", "mt_ood", "mt_uncond", "mt_app"]
 
 
+# A pass whose relax requests mostly FAILED is not a poor result, it is a
+# non-result: sun_from_eval scores a failed relax as "not stable", so a server
+# restart mid-pass silently converts structures into non-discoveries. Measured
+# 2026-08-10: reference_st_id failed 674/738 requests and reported 42 novel
+# (5.2%); the identical rollouts re-judged gave 287 (35.9%). Nothing flagged
+# it -- the poison signature only fires when EVERY structure fails.
+MAX_FAILED_FRAC = float(os.environ.get("MATRL_MAX_FAILED_FRAC", "0.15"))
+
+_SUPPRESSED: list[str] = []
+
+
+def _failed_frac(entry: dict) -> float:
+    relax = (entry.get("judge_timing") or {}).get("endpoints", {}).get("relax", {})
+    req = relax.get("requests") or 0
+    return (relax.get("failed_requests") or 0) / req if req else 0.0
+
+
 def _first_entry(path: Path, suffix: str) -> dict | None:
-    """Return the payload whose key ends with `suffix`, or None."""
+    """Return the payload whose key ends with `suffix`, or None.
+
+    Suppresses (returns None for) any pass that lost more than
+    MAX_FAILED_FRAC of its relax requests, so a broken pass renders as an
+    empty cell rather than a plausible-looking low number.
+    """
     if not path.is_file():
         return None
     try:
@@ -54,6 +78,13 @@ def _first_entry(path: Path, suffix: str) -> dict | None:
         return None
     for key, value in data.items():
         if key.endswith(suffix):
+            frac = _failed_frac(value)
+            if frac > MAX_FAILED_FRAC:
+                _SUPPRESSED.append(
+                    f"{path.parent.parent.name}/{path.name}{suffix}: "
+                    f"{frac*100:.0f}% of relax requests failed — SUPPRESSED"
+                )
+                return None
             return value
     return None
 
@@ -255,3 +286,8 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+    if _SUPPRESSED:
+        print("\n!! SUPPRESSED PASSES (not reported — re-run them):", file=sys.stderr)
+        for line in _SUPPRESSED:
+            print("   " + line, file=sys.stderr)
