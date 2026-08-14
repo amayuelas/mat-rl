@@ -92,6 +92,8 @@ def build_app(backend_name: str, device: str):
             "ready": True,
             "device": device,
             "load_s": round(load_s, 2),
+            "max_supported_z": impl.max_supported_z,
+            "relax": impl.stats_snapshot()["relax_dispatcher"],
         }
 
     @app.get("/stats")

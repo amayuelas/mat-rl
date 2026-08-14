@@ -58,6 +58,39 @@ class _StubBackend(core.MLIPBackend):
                 "wall_s": 0.5}
 
 
+def test_relax_work_list_default_is_backend_aware(monkeypatch):
+    monkeypatch.delenv("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", raising=False)
+    assert _StubBackend()._relax_dispatcher.max_structures == 32
+    assert core.OrbBackend("orb-mpa", "fake")._relax_dispatcher.max_structures == 32
+    assert core.EquflashV2Backend()._relax_dispatcher.max_structures == 512
+    assert (
+        core.Fairchem1Backend("esen", "fake", 1.0)
+        ._relax_dispatcher.max_structures
+        == 512
+    )
+
+
+def test_autobatched_dispatcher_drains_500_queued_structures(monkeypatch):
+    """The HTTP layer must not split TorchSim's scheduling backlog at 32."""
+    monkeypatch.delenv("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", raising=False)
+    dispatcher = core.EquflashV2Backend()._relax_dispatcher
+    dispatcher._pending = [
+        core._RelaxTicket({
+            "cifs": [f"cif-{ticket_i}-{i}" for i in range(100)],
+            "steps": 500,
+            "fmax": 0.02,
+        })
+        for ticket_i in range(5)
+    ]
+
+    tickets = dispatcher._take_batch()
+    payload, sizes = dispatcher._merge(tickets)
+
+    assert sizes == [100] * 5
+    assert len(payload["cifs"]) == 500
+    assert dispatcher._pending == []
+
+
 # --- ServiceStats ------------------------------------------------------------
 
 
@@ -424,7 +457,7 @@ def test_equflash_scores_batch_with_primary_torchsim_model(monkeypatch):
     monkeypatch.setitem(sys.modules, "torch_sim", fake_ts)
     monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
     monkeypatch.setattr(
-        core, "_prescreen", lambda atoms: "invalid" if atoms == "bad" else None
+        core, "_prescreen", lambda atoms, **kwargs: "invalid" if atoms == "bad" else None
     )
     b = core.EquflashV2Backend()
     model = FakeModel()
@@ -475,7 +508,7 @@ def test_equflash_batch_failure_isolates_only_bad_singleton(monkeypatch):
     monkeypatch.setitem(sys.modules, "torch_sim.optimizers", type("Optim", (), {})())
     monkeypatch.setitem(sys.modules, "torch_sim.optimizers.cell_filters", cell_filters)
     monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
-    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms, **kwargs: None)
     monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
 
     b = core.EquflashV2Backend()
@@ -716,7 +749,7 @@ def test_backend_serializes_concurrent_model_execution():
     assert peak_active == 1
     snapshot = b.stats_snapshot()
     # The first request starts immediately; requests arriving during it become
-    # one following physical batch.
+    # one following backend work list.
     assert sum(physical_sizes) == 4
     assert len(physical_sizes) < 4
     assert snapshot["endpoints"]["relax"]["requests"] == len(physical_sizes)
@@ -779,6 +812,73 @@ def test_dispatcher_demultiplexes_results_and_error_indices():
     assert outputs[2]["errors"] == {"0": "bad second member"}
     assert outputs[1]["fallback_notes"] == {}
     assert outputs[2]["fallback_notes"] == {"0": "serial recovery"}
+
+
+def test_dispatcher_applies_bounded_backpressure(monkeypatch):
+    monkeypatch.setenv("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", "2")
+    monkeypatch.setenv("MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY", "2")
+    b = _StubBackend()
+    started = threading.Event()
+    release = threading.Event()
+
+    def blocked_relax(payload: dict) -> dict:
+        started.set()
+        release.wait(timeout=2)
+        n = len(payload["cifs"])
+        return {
+            "backend": "stub",
+            "energies_ev": [-2.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+            "batched": True,
+        }
+
+    b._relax_impl = blocked_relax
+    first = threading.Thread(target=b.serve_relax, args=({"cifs": ["active"]},))
+    first.start()
+    assert started.wait(timeout=2)
+    second = threading.Thread(target=b.serve_relax, args=({"cifs": ["queued"]},))
+    second.start()
+    deadline = time.time() + 2
+    while b.stats_snapshot()["relax_dispatcher"]["queued_structures"] < 1:
+        assert time.time() < deadline
+        time.sleep(0.005)
+
+    rejected = b.serve_relax({"cifs": ["overflow-a", "overflow-b"]})
+    assert rejected["error_code"] == "queue_full"
+    assert rejected["retryable"] is True
+    assert b.stats_snapshot()["relax_dispatcher"]["rejected_requests"] == 1
+
+    release.set()
+    first.join()
+    second.join()
+
+
+def test_element_capability_is_backend_specific():
+    from ase import Atoms
+
+    uranium = Atoms("U", positions=[[0, 0, 0]], cell=[4, 4, 4], pbc=True)
+    equflash = core.EquflashV2Backend()
+    orb = core.OrbBackend("orb-mpa", "fake")
+
+    assert "unsupported element" in equflash._prescreen(uranium)
+    assert orb._prescreen(uranium) is None
+
+
+@pytest.mark.asyncio
+async def test_remote_judge_aborts_on_infrastructure_failure():
+    class FailedEvaluator:
+        async def relax_score(self, structure, **kwargs):
+            return {
+                "relaxed_structure": structure,
+                "e_above_hull": float("nan"),
+                "failure_kind": "infrastructure",
+                "error_code": "relax_failed",
+                "error": "server disconnected after retries",
+            }
+
+    with pytest.raises(RuntimeError, match="infrastructure failure"):
+        await sfe.remote_relax_and_score_all([object()], FailedEvaluator())
 
 
 def test_load_timed_warms_before_marking_load_complete():

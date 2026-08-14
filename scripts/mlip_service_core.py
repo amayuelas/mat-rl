@@ -67,8 +67,23 @@ class _RelaxDispatcher:
 
     def __init__(self, backend: MLIPBackend) -> None:
         self.backend = backend
+        # This is a logical work-list bound, NOT the simultaneous CUDA batch.
+        # Autobatched backends should see a deep list so InFlightAutoBatcher can
+        # fill the GPU, remove converged states, and hot-swap queued work. A
+        # backend without that scheduler retains a smaller conservative bound.
         self.max_structures = max(
-            1, int(os.environ.get("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", "512"))
+            1,
+            int(os.environ.get(
+                "MATRL_MLIP_SERVER_RELAX_MAX_BATCH",
+                str(backend.default_relax_work_list_max),
+            )),
+        )
+        # Bound work waiting behind the one GPU executor. Backpressure is
+        # returned as a retryable response; the caller still owns the payload
+        # and can replay it, including across a server restart.
+        self.queue_capacity = max(
+            self.max_structures,
+            int(os.environ.get("MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY", "512")),
         )
         self._condition = threading.Condition()
         self._pending: list[_RelaxTicket] = []
@@ -78,6 +93,21 @@ class _RelaxDispatcher:
         self._max_requests_per_batch = 0
         self._last_batch_structures = 0
         self._max_batch_structures_observed = 0
+        self._rejected_requests = 0
+
+    def _failure_response(
+        self, payload: dict, *, code: str, message: str, retryable: bool
+    ) -> dict:
+        n = len(payload.get("cifs") or [])
+        return {
+            "backend": self.backend.backend,
+            "energies_ev": [None] * n,
+            "relaxed_cifs": [None] * n,
+            "errors": {"__batch__": message[:300]},
+            "error_code": code,
+            "retryable": retryable,
+            "batched": False,
+        }
 
     @staticmethod
     def _settings(payload: dict) -> tuple[int, float]:
@@ -85,7 +115,33 @@ class _RelaxDispatcher:
 
     def submit(self, payload: dict) -> dict:
         ticket = _RelaxTicket(payload)
+        n_structures = len(payload.get("cifs") or [])
         with self._condition:
+            if n_structures > self.max_structures:
+                self._rejected_requests += 1
+                return self._failure_response(
+                    payload,
+                    code="request_too_large",
+                    message=(
+                        f"relax request has {n_structures} structures; server "
+                        f"work-list limit is {self.max_structures}"
+                    ),
+                    retryable=False,
+                )
+            queued_structures = sum(
+                len(item.payload.get("cifs") or []) for item in self._pending
+            )
+            if queued_structures + n_structures > self.queue_capacity:
+                self._rejected_requests += 1
+                return self._failure_response(
+                    payload,
+                    code="queue_full",
+                    message=(
+                        f"relax queue full: {queued_structures} queued + "
+                        f"{n_structures} requested > capacity {self.queue_capacity}"
+                    ),
+                    retryable=True,
+                )
             self._pending.append(ticket)
             if self._worker is None:
                 self._worker = threading.Thread(
@@ -102,9 +158,19 @@ class _RelaxDispatcher:
 
     def snapshot(self) -> dict:
         with self._condition:
+            queued_structures = sum(
+                len(item.payload.get("cifs") or []) for item in self._pending
+            )
             return {
                 "pending_requests": len(self._pending),
+                "queued_structures": queued_structures,
+                "queue_capacity": self.queue_capacity,
+                "rejected_requests": self._rejected_requests,
+                "max_structures_per_work_list": self.max_structures,
+                # Backward-compatible name; this was historically mislabeled
+                # as a physical GPU batch even for TorchSim-autobatched models.
                 "max_structures_per_batch": self.max_structures,
+                "work_lists_executed": self._physical_batches,
                 "physical_batches": self._physical_batches,
                 "logical_requests": self._logical_requests,
                 "max_requests_per_batch": self._max_requests_per_batch,
@@ -183,15 +249,13 @@ class _RelaxDispatcher:
             payload, sizes = self._merge(tickets)
             try:
                 response = self.backend._execute_relax(payload)
-            except Exception as exc:  # noqa: BLE001 - never strand HTTP callers
-                n = len(payload["cifs"])
-                response = {
-                    "backend": self.backend.backend,
-                    "energies_ev": [None] * n,
-                    "relaxed_cifs": [None] * n,
-                    "errors": {"__batch__": f"server dispatcher failed: {exc}"[:300]},
-                    "batched": False,
-                }
+            except BaseException as exc:  # never strand accepted HTTP callers
+                response = self._failure_response(
+                    payload,
+                    code="worker_failed",
+                    message=f"server dispatcher failed: {exc}",
+                    retryable=True,
+                )
             responses = self._split_response(response, sizes)
             with self._condition:
                 self._physical_batches += 1
@@ -277,12 +341,6 @@ def _cif_from_atoms(atoms) -> str:
         return sbuf.getvalue()
 
 
-# equflashv2-OAM's rescale_atomic_energy tables are shape (89,) -> Z = 1..89
-# (H..Ac). Anything heavier indexes past the end of the species tensor and
-# takes the CUDA context down with it. Override if a backend supports more.
-MAX_SUPPORTED_Z = int(os.environ.get("MATRL_MLIP_MAX_Z", "89"))
-
-
 _PENDING_DIR = os.environ.get(
     "MATRL_MLIP_PENDING_DIR",
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -349,7 +407,12 @@ def _retain_pending_batch(why: str) -> None:
         pass
 
 
-def _prescreen(atoms, max_atoms: int = 128, min_dist: float = 0.5) -> str | None:
+def _prescreen(
+    atoms,
+    max_atoms: int = 128,
+    min_dist: float = 0.5,
+    max_supported_z: int | None = None,
+) -> str | None:
     """Cheap pathological-cell guard (mirrors matrl.evaluators.guards).
 
     The min_dist check is not cosmetic. Near-coincident atoms give every atom
@@ -392,9 +455,14 @@ def _prescreen(atoms, max_atoms: int = 128, min_dist: float = 0.5) -> str | None
         # min-distance theory was wrong (that batch's sub-0.5A cells were
         # rejected cleanly and the Pa cells sailed through every check).
         zmax = int(max(atoms.get_atomic_numbers())) if n else 0
-        if zmax > MAX_SUPPORTED_Z:
-            bad = sorted({int(z) for z in atoms.get_atomic_numbers() if z > MAX_SUPPORTED_Z})
-            return f"unsupported element Z={bad} (backend supports Z<={MAX_SUPPORTED_Z})"
+        if max_supported_z is not None and zmax > max_supported_z:
+            bad = sorted({
+                int(z) for z in atoms.get_atomic_numbers() if z > max_supported_z
+            })
+            return (
+                f"unsupported element Z={bad} "
+                f"(backend supports Z<={max_supported_z})"
+            )
         if n > 1:
             d = atoms.get_all_distances(mic=True)
             np.fill_diagonal(d, np.inf)
@@ -587,6 +655,13 @@ class MLIPBackend:
     """
 
     backend = "base"
+    # None means this service has not established a narrower runtime limit.
+    # Capability limits belong to the backend, not to the shared parser.
+    max_supported_z: int | None = None
+    # Largest finite list sent into one relaxation call. Subclasses using
+    # TorchSim InFlightAutoBatcher raise this so TorchSim—not HTTP plumbing—
+    # chooses the GPU-resident batch dynamically.
+    default_relax_work_list_max = 32
 
     def __init__(self) -> None:
         self.stats = ServiceStats()
@@ -613,7 +688,11 @@ class MLIPBackend:
         """Optional backend warmup/probe performed before health is available."""
 
     def stats_snapshot(self) -> dict:
-        snapshot = {"backend": self.backend, **self.stats.snapshot()}
+        snapshot = {
+            "backend": self.backend,
+            "max_supported_z": self.max_supported_z,
+            **self.stats.snapshot(),
+        }
         snapshot["relax_dispatcher"] = self._relax_dispatcher.snapshot()
         batcher = getattr(self, "_ts_autobatcher", None)
         if batcher is not None:
@@ -623,6 +702,11 @@ class MLIPBackend:
                 "memory_scales_with": batcher.memory_scales_with,
             }
         return snapshot
+
+    def _prescreen(self, atoms) -> str | None:
+        if self.max_supported_z is None:
+            return _prescreen(atoms)
+        return _prescreen(atoms, max_supported_z=self.max_supported_z)
 
     def serve_score(self, payload: dict) -> dict:
         with self._execution_lock:
@@ -678,7 +762,7 @@ class MLIPBackend:
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -712,7 +796,7 @@ class MLIPBackend:
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -859,7 +943,7 @@ class OrbBackend(MLIPBackend):
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -968,6 +1052,8 @@ class Fairchem1Backend(MLIPBackend):
     InFlightAutoBatcher skip the slow auto memory probe.
     """
 
+    default_relax_work_list_max = 512
+
     def __init__(self, backend: str, ckpt_file: str, max_memory_scaler: float):
         super().__init__()
         self.backend = backend
@@ -1006,7 +1092,7 @@ class Fairchem1Backend(MLIPBackend):
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -1080,6 +1166,13 @@ class EquflashV2Backend(MLIPBackend):
     """
 
     backend = "equflashv2"
+    default_relax_work_list_max = 512
+    # The checkpoint's per-species shift/scale tables are shape (89,): H..Ac.
+    # Keep the legacy env override for existing deployments, but do not impose
+    # this EquFlash-specific restriction on ORB/eSEN/Equiformer backends.
+    max_supported_z = int(os.environ.get(
+        "MATRL_EQUFLASHV2_MAX_Z", os.environ.get("MATRL_MLIP_MAX_Z", "89")
+    ))
     CKPT_URL = os.environ.get(
         "EQUFLASHV2_URL", "https://api.figshare.com/v2/file/download/65435007"
     )
@@ -1289,7 +1382,7 @@ class EquflashV2Backend(MLIPBackend):
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -1358,7 +1451,7 @@ class EquflashV2Backend(MLIPBackend):
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue

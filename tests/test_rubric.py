@@ -97,6 +97,58 @@ async def test_validity_and_stability_with_mocks():
     assert r > 0.99
 
 
+@pytest.mark.asyncio
+async def test_unsupported_reward_backend_element_gets_zero_reward():
+    class UnsupportedBackend:
+        async def relax_score(self, structure, **kwargs):
+            return {
+                "formation_energy": float("nan"),
+                "e_above_hull": float("nan"),
+                "valid": False,
+                "relaxed_structure": structure,
+                "failure_kind": "invalid_structure",
+                "error_code": "unsupported_element",
+                "error": "unsupported element Z=[92] (backend supports Z<=89)",
+            }
+
+    state = {
+        "valid": True,
+        "structure": _na_cl(),
+        "novelty": {"max_sim": 0.0},
+    }
+    reward = await stab._honest_single(
+        state, UnsupportedBackend(), use_composition_novelty=False
+    )
+
+    assert reward == 0.0
+    assert state["chgnet"]["error_code"] == "unsupported_element"
+
+
+@pytest.mark.asyncio
+async def test_reward_does_not_translate_infrastructure_failure_to_zero():
+    class FailedBackend:
+        async def relax_score(self, structure, **kwargs):
+            return {
+                "formation_energy": float("nan"),
+                "e_above_hull": float("nan"),
+                "valid": False,
+                "relaxed_structure": structure,
+                "failure_kind": "infrastructure",
+                "error_code": "relax_failed",
+                "error": "connection refused after retries",
+            }
+
+    state = {
+        "valid": True,
+        "structure": _na_cl(),
+        "novelty": {"max_sim": 0.0},
+    }
+    with pytest.raises(RuntimeError, match="infrastructure failure"):
+        await stab._honest_single(
+            state, FailedBackend(), use_composition_novelty=False
+        )
+
+
 # ---------------------------------------------------------------------------
 # Rubric v4: stability payout is gated on novelty (anti-rediscovery).
 # ---------------------------------------------------------------------------

@@ -351,6 +351,11 @@ async def remote_relax_and_score_all(
         if s is None:
             return None, None
         r = await evaluator.relax_score(s, steps=steps, fmax=fmax)
+        if r.get("failure_kind") == "infrastructure":
+            raise RuntimeError(
+                "remote judge infrastructure failure after retries: "
+                f"{r.get('error_code', 'unknown')}: {r.get('error', '')}"
+            )
         rs = r.get("relaxed_structure", s)
         eh = r.get("e_above_hull")
         if eh is None or eh != eh:  # NaN / invalid -> non-discovery

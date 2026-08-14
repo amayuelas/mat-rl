@@ -72,6 +72,8 @@ async def test_score_null_energy_is_nan_invalid(monkeypatch):
     monkeypatch.setattr(ev, "_post", _post)
     out = await ev.score(_na_cl())
     assert out["valid"] is False
+    assert out["failure_kind"] == "invalid_structure"
+    assert out["error_code"] == "invalid_structure"
     assert math.isnan(out["formation_energy"])
     assert math.isnan(out["e_above_hull"])
 
@@ -79,6 +81,7 @@ async def test_score_null_energy_is_nan_invalid(monkeypatch):
 @pytest.mark.asyncio
 async def test_score_transport_error_is_nan_invalid(monkeypatch):
     ev = _evaluator()
+    ev._relax_retries = 0
 
     async def _post(url: str, payload: dict) -> dict:
         raise ConnectionError("server unreachable")
@@ -86,7 +89,30 @@ async def test_score_transport_error_is_nan_invalid(monkeypatch):
     monkeypatch.setattr(ev, "_post", _post)
     out = await ev.score(_na_cl())
     assert out["valid"] is False
+    assert out["failure_kind"] == "infrastructure"
     assert math.isnan(out["e_above_hull"])
+
+
+@pytest.mark.asyncio
+async def test_score_transport_error_retries_same_batch(monkeypatch):
+    ev = _evaluator()
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        if len(calls) == 1:
+            raise ConnectionError("server restarting")
+        return {"energies_ev": [-40.0], "errors": {}}
+
+    async def _no_sleep(delay: float) -> None:
+        return None
+
+    monkeypatch.setattr(ev, "_post", _post)
+    monkeypatch.setattr(asyncio, "sleep", _no_sleep)
+    out = await ev.score(_na_cl())
+
+    assert out["valid"] is True
+    assert calls[0] == calls[1]
 
 
 @pytest.mark.asyncio
@@ -334,14 +360,93 @@ def test_constructor_reads_env(monkeypatch):
     assert ev._relax_max_batch == 12
 
 
-def test_relax_batch_default_is_unbatched(monkeypatch):
-    """Deployed default is 1 — batched relax hits a device-side assert on
-    heterogeneous cells that poisons the server's CUDA context (see the
-    comment on _relax_max_batch). Coalescing, not batching, is the win.
-    Raise this once the server's batched path is verified on mixed sizes."""
+def test_relax_batch_default_is_backend_aware(monkeypatch):
+    """Autobatched models get a deep list; unknown models stay conservative."""
     monkeypatch.delenv("MATRL_MLIP_RELAX_MAX_BATCH", raising=False)
     ev = _evaluator()
-    assert ev._relax_max_batch == 1
+    assert ev._relax_max_batch == 32
+    equflash = _evaluator(expect_backend="equflashv2")
+    assert equflash._relax_max_batch == 512
+
+
+def test_relax_batch_default_updates_after_backend_probe(monkeypatch):
+    import matrl.evaluators.remote_mlip as rm
+
+    monkeypatch.delenv("MATRL_MLIP_RELAX_MAX_BATCH", raising=False)
+    monkeypatch.setattr(rm, "probe_backend", lambda url, timeout_s=30.0: "esen")
+    ev = _evaluator()
+    assert ev._relax_max_batch == 32
+    ev.check_backend()
+    assert ev._relax_max_batch == 512
+
+
+@pytest.mark.asyncio
+async def test_equflash_unsupported_element_is_invalid_without_http(monkeypatch):
+    ev = _evaluator(expect_backend="equflashv2")
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        raise AssertionError("unsupported structure must not reach HTTP/GPU")
+
+    monkeypatch.setattr(ev, "_post", _post)
+    uranium = Structure(Lattice.cubic(4.0), ["U"], [[0, 0, 0]])
+    out = await ev.relax_score(uranium)
+
+    assert out["valid"] is False
+    assert out["failure_kind"] == "invalid_structure"
+    assert out["error_code"] == "unsupported_element"
+    assert calls == []
+
+
+@pytest.mark.asyncio
+async def test_retryable_backpressure_replays_same_batch(monkeypatch):
+    ev = _evaluator(relax_max_batch=8)
+    # Queue pressure has its own deadline and must not consume this budget.
+    ev._relax_retries = 0
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        if len(calls) <= 3:
+            n = len(payload["cifs"])
+            return {
+                "energies_ev": [None] * n,
+                "relaxed_cifs": [None] * n,
+                "errors": {"__batch__": "relax queue full"},
+                "error_code": "queue_full",
+                "retryable": True,
+            }
+        n = len(payload["cifs"])
+        return {
+            "energies_ev": [-40.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    async def _no_sleep(delay: float) -> None:
+        return None
+
+    monkeypatch.setattr(ev, "_post", _post)
+    monkeypatch.setattr(asyncio, "sleep", _no_sleep)
+    out = await ev.relax_score(_na_cl())
+
+    assert out["valid"] is True
+    assert len(calls) == 4
+    assert all(call == calls[0] for call in calls)
+
+
+@pytest.mark.asyncio
+async def test_missing_relax_url_is_infrastructure_failure():
+    ev = RemoteMLIPEvaluator(
+        score_url="http://fake/score", hull_cache=_FakeHull()
+    )
+
+    out = await ev.relax_score(_na_cl())
+
+    assert out["valid"] is False
+    assert out["failure_kind"] == "infrastructure"
+    assert out["error_code"] == "relax_url_missing"
 
 
 def test_constructor_requires_score_url(monkeypatch):
@@ -440,6 +545,7 @@ async def test_timing_stats_accumulate(monkeypatch):
 @pytest.mark.asyncio
 async def test_timing_counts_failed_requests(monkeypatch):
     ev = _evaluator()
+    ev._relax_retries = 0
 
     async def _post(url: str, payload: dict) -> dict:
         raise RuntimeError("connection refused")
@@ -539,7 +645,7 @@ async def test_relax_keeps_many_requests_in_flight_for_server_batching(monkeypat
     """The client must offer concurrency so the server dispatcher can batch.
 
     The server's _RelaxDispatcher coalesces whatever is in flight into one
-    physical GPU batch. A client that keeps a single request outstanding gives
+    TorchSim work list. A client that keeps a single request outstanding gives
     it nothing to coalesce, so every "batch" is a batch of one. Measured
     2026-08-07 on equflashv2/A100 through this evaluator, 128 heterogeneous
     cells: 1 in flight -> 21.4 structures/min, 32 in flight -> 244.6/min.
