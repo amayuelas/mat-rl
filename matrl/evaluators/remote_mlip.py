@@ -90,10 +90,28 @@ def _nan_result(
     return result
 
 
-_BACKEND_MAX_SUPPORTED_Z = {
-    # EquFlashV2-OAM's learned per-species shift/scale tensors have 89 rows.
-    "equflashv2": 89,
+_BACKEND_SUPPORTED_ATOMIC_NUMBERS = {
+    # Exact keys of equflashv2-OAM's checkpoint config.model.type_map. The 89
+    # learned rows are type-map indices, not the contiguous atomic numbers 1..89.
+    "equflashv2": frozenset(range(1, 84)) | frozenset(range(89, 95)),
 }
+
+
+def _format_integer_ranges(values: frozenset[int]) -> str:
+    """Format an integer set compactly, e.g. ``1-3,5,8-10``."""
+    ordered = sorted(values)
+    if not ordered:
+        return ""
+    ranges: list[str] = []
+    start = previous = ordered[0]
+    for value in ordered[1:]:
+        if value == previous + 1:
+            previous = value
+            continue
+        ranges.append(str(start) if start == previous else f"{start}-{previous}")
+        start = previous = value
+    ranges.append(str(start) if start == previous else f"{start}-{previous}")
+    return ",".join(ranges)
 
 # These are finite HTTP/TorchSim work lists, not GPU-resident batch sizes.
 # InFlightAutoBatcher dynamically admits and hot-swaps structures from the
@@ -372,25 +390,21 @@ class RemoteMLIPEvaluator:
     ) -> tuple[str, str] | None:
         """Return a deterministic pre-transport capability failure, if any."""
         backend = self.backend or self.expect_backend
-        max_z = _BACKEND_MAX_SUPPORTED_Z.get(backend or "")
-        if backend == "equflashv2":
-            max_z = int(os.environ.get(
-                "MATRL_EQUFLASHV2_MAX_Z",
-                os.environ.get("MATRL_MLIP_MAX_Z", str(max_z or 89)),
-            ))
-        if max_z is None:
+        supported = _BACKEND_SUPPORTED_ATOMIC_NUMBERS.get(backend or "")
+        if supported is None:
             return None
         atomic_numbers = {
             int(element.Z)
             for site in structure
             for element in site.species.elements
         }
-        bad = sorted(z for z in atomic_numbers if z > max_z)
+        bad = sorted(atomic_numbers - supported)
         if not bad:
             return None
         return (
             "unsupported_element",
-            f"unsupported element Z={bad} (backend {backend} supports Z<={max_z})",
+            f"unsupported element Z={bad} (backend {backend} supports "
+            f"Z={_format_integer_ranges(supported)})",
         )
 
     # -- timing --------------------------------------------------------------

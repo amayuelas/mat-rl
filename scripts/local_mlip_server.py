@@ -92,7 +92,11 @@ def build_app(backend_name: str, device: str):
             "ready": True,
             "device": device,
             "load_s": round(load_s, 2),
-            "max_supported_z": impl.max_supported_z,
+            "supported_atomic_numbers": (
+                sorted(impl.supported_atomic_numbers)
+                if impl.supported_atomic_numbers is not None
+                else None
+            ),
             "relax": impl.stats_snapshot()["relax_dispatcher"],
         }
 

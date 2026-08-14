@@ -46,6 +46,31 @@ import threading
 import time
 
 
+# Exact keys of equflashv2-OAM's checkpoint ``config.model.type_map``.  The
+# learned shift/scale tensors have 89 rows, but those rows are type-map indices,
+# not atomic numbers: the checkpoint contains Z=1..83 and Z=89..94.
+EQUFLASHV2_SUPPORTED_ATOMIC_NUMBERS = (
+    frozenset(range(1, 84)) | frozenset(range(89, 95))
+)
+
+
+def _format_integer_ranges(values: frozenset[int]) -> str:
+    """Format an integer set compactly, e.g. ``1-3,5,8-10``."""
+    ordered = sorted(values)
+    if not ordered:
+        return ""
+    ranges: list[str] = []
+    start = previous = ordered[0]
+    for value in ordered[1:]:
+        if value == previous + 1:
+            previous = value
+            continue
+        ranges.append(str(start) if start == previous else f"{start}-{previous}")
+        start = previous = value
+    ranges.append(str(start) if start == previous else f"{start}-{previous}")
+    return ",".join(ranges)
+
+
 class _RelaxTicket:
     """One synchronous HTTP caller waiting on the shared relax dispatcher."""
 
@@ -424,7 +449,7 @@ def _prescreen(
     atoms,
     max_atoms: int = 128,
     min_dist: float = 0.5,
-    max_supported_z: int | None = None,
+    supported_atomic_numbers: frozenset[int] | None = None,
 ) -> str | None:
     """Cheap pathological-cell guard (mirrors matrl.evaluators.guards).
 
@@ -457,24 +482,21 @@ def _prescreen(
         vol = atoms.get_volume()
         if not (0.5 < vol / n < 500):
             return f"volume/atom={vol / n:.1f} pathological"
-        # THE poisoning trigger, identified 2026-08-10 from a captured batch.
-        # equflashv2-OAM's per-species energy table is 89 entries wide
-        # (rescale_atomic_energy.shift/scale both shape (89,)), i.e. Z = 1..89,
-        # H through Ac. The policy proposed PaFe8 -- protactinium is Z=91 --
-        # which indexes past the end of that tensor and fires
-        #   ScatterGatherKernel.cu:409 `idx_dim >= 0 && idx_dim < index_size`
-        # as a device-side assert, poisoning the whole CUDA context. Eight
-        # server deaths before the batch dump caught it; the earlier
-        # min-distance theory was wrong (that batch's sub-0.5A cells were
-        # rejected cleanly and the Pa cells sailed through every check).
-        zmax = int(max(atoms.get_atomic_numbers())) if n else 0
-        if max_supported_z is not None and zmax > max_supported_z:
-            bad = sorted({
-                int(z) for z in atoms.get_atomic_numbers() if z > max_supported_z
-            })
+        # The r4 failure was reproduced with Mt (Z=109): an element absent
+        # from equflashv2-OAM's type_map becomes a negative one-hot index and
+        # fires a device-side assert, poisoning the whole CUDA context. Check
+        # explicit membership because this checkpoint has a non-contiguous
+        # capability set (1..83 and 89..94), not a maximum atomic number.
+        atomic_numbers = {int(z) for z in atoms.get_atomic_numbers()}
+        if supported_atomic_numbers is not None:
+            bad = sorted(atomic_numbers - supported_atomic_numbers)
+        else:
+            bad = []
+        if bad:
             return (
                 f"unsupported element Z={bad} "
-                f"(backend supports Z<={max_supported_z})"
+                "(backend supports Z="
+                f"{_format_integer_ranges(supported_atomic_numbers)})"
             )
         if n > 1:
             d = atoms.get_all_distances(mic=True)
@@ -669,8 +691,8 @@ class MLIPBackend:
 
     backend = "base"
     # None means this service has not established a narrower runtime limit.
-    # Capability limits belong to the backend, not to the shared parser.
-    max_supported_z: int | None = None
+    # Capability sets belong to the backend, not to the shared parser.
+    supported_atomic_numbers: frozenset[int] | None = None
     # Largest finite list sent into one relaxation call. Subclasses using
     # TorchSim InFlightAutoBatcher raise this so TorchSim—not HTTP plumbing—
     # chooses the GPU-resident batch dynamically.
@@ -703,7 +725,11 @@ class MLIPBackend:
     def stats_snapshot(self) -> dict:
         snapshot = {
             "backend": self.backend,
-            "max_supported_z": self.max_supported_z,
+            "supported_atomic_numbers": (
+                sorted(self.supported_atomic_numbers)
+                if self.supported_atomic_numbers is not None
+                else None
+            ),
             **self.stats.snapshot(),
         }
         snapshot["relax_dispatcher"] = self._relax_dispatcher.snapshot()
@@ -717,9 +743,11 @@ class MLIPBackend:
         return snapshot
 
     def _prescreen(self, atoms) -> str | None:
-        if self.max_supported_z is None:
+        if self.supported_atomic_numbers is None:
             return _prescreen(atoms)
-        return _prescreen(atoms, max_supported_z=self.max_supported_z)
+        return _prescreen(
+            atoms, supported_atomic_numbers=self.supported_atomic_numbers
+        )
 
     def serve_score(self, payload: dict) -> dict:
         with self._execution_lock:
@@ -1194,12 +1222,7 @@ class EquflashV2Backend(MLIPBackend):
 
     backend = "equflashv2"
     default_relax_work_list_max = 512
-    # The checkpoint's per-species shift/scale tables are shape (89,): H..Ac.
-    # Keep the legacy env override for existing deployments, but do not impose
-    # this EquFlash-specific restriction on ORB/eSEN/Equiformer backends.
-    max_supported_z = int(os.environ.get(
-        "MATRL_EQUFLASHV2_MAX_Z", os.environ.get("MATRL_MLIP_MAX_Z", "89")
-    ))
+    supported_atomic_numbers = EQUFLASHV2_SUPPORTED_ATOMIC_NUMBERS
     CKPT_URL = os.environ.get(
         "EQUFLASHV2_URL", "https://api.figshare.com/v2/file/download/65435007"
     )

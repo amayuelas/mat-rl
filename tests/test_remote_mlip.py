@@ -413,7 +413,10 @@ def test_relax_batch_default_updates_after_backend_probe(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_equflash_unsupported_element_is_invalid_without_http(monkeypatch):
+@pytest.mark.parametrize("symbol", ["Po", "At", "Rn", "Fr", "Ra", "Mt", "Hs"])
+async def test_equflash_unsupported_element_is_invalid_without_http(
+    monkeypatch, symbol
+):
     ev = _evaluator(expect_backend="equflashv2")
     calls = []
 
@@ -422,13 +425,36 @@ async def test_equflash_unsupported_element_is_invalid_without_http(monkeypatch)
         raise AssertionError("unsupported structure must not reach HTTP/GPU")
 
     monkeypatch.setattr(ev, "_post", _post)
-    uranium = Structure(Lattice.cubic(4.0), ["U"], [[0, 0, 0]])
-    out = await ev.relax_score(uranium)
+    unsupported = Structure(Lattice.cubic(4.0), [symbol], [[0, 0, 0]])
+    out = await ev.relax_score(unsupported)
 
     assert out["valid"] is False
     assert out["failure_kind"] == "invalid_structure"
     assert out["error_code"] == "unsupported_element"
     assert calls == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("symbol", ["Ac", "Th", "Pa", "U", "Np", "Pu"])
+async def test_equflash_supported_actinide_reaches_http(monkeypatch, symbol):
+    ev = _evaluator(expect_backend="equflashv2")
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        return {
+            "backend": "equflashv2",
+            "energies_ev": [-1.0],
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    supported = Structure(Lattice.cubic(4.0), [symbol], [[0, 0, 0]])
+    out = await ev.relax_score(supported)
+
+    assert out["valid"] is True
+    assert len(calls) == 1
 
 
 @pytest.mark.asyncio

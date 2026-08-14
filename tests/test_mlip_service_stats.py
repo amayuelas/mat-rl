@@ -912,12 +912,22 @@ def test_dispatcher_applies_bounded_backpressure(monkeypatch):
 def test_element_capability_is_backend_specific():
     from ase import Atoms
 
-    uranium = Atoms("U", positions=[[0, 0, 0]], cell=[4, 4, 4], pbc=True)
     equflash = core.EquflashV2Backend()
     orb = core.OrbBackend("orb-mpa", "fake")
 
-    assert "unsupported element" in equflash._prescreen(uranium)
-    assert orb._prescreen(uranium) is None
+    for symbol in ("Ac", "Th", "Pa", "U", "Np", "Pu"):
+        atoms = Atoms(symbol, positions=[[0, 0, 0]], cell=[4, 4, 4], pbc=True)
+        assert equflash._prescreen(atoms) is None
+
+    for symbol in ("Po", "At", "Rn", "Fr", "Ra", "Mt", "Hs"):
+        atoms = Atoms(symbol, positions=[[0, 0, 0]], cell=[4, 4, 4], pbc=True)
+        assert "unsupported element" in equflash._prescreen(atoms)
+        assert orb._prescreen(atoms) is None
+
+    assert equflash.stats_snapshot()["supported_atomic_numbers"] == [
+        *range(1, 84),
+        *range(89, 95),
+    ]
 
 
 @pytest.mark.asyncio
