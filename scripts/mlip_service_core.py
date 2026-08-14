@@ -380,6 +380,20 @@ def _clear_pending_batch() -> None:
         pass
 
 
+_CUDA_POISON_TOKENS = (
+    "cuda",
+    "device-side assert",
+    "scattergatherkernel.cu",
+    "index out of bounds",
+    "cublas",
+)
+
+
+def _looks_like_cuda_poison(error: object) -> bool:
+    message = str(error).lower()
+    return any(token in message for token in _CUDA_POISON_TOKENS)
+
+
 def _batch_looks_poisoned(resp: dict | None) -> bool:
     """True if this batch's errors carry a CUDA fingerprint.
 
@@ -387,11 +401,10 @@ def _batch_looks_poisoned(resp: dict | None) -> bool:
     long with ordinary messages, and retaining those would bury the one batch
     that matters. Only CUDA-flavoured failures are worth keeping.
     """
-    for v in ((resp or {}).get("errors") or {}).values():
-        s = str(v).lower()
-        if any(k in s for k in ("cuda", "assert", "index out of bounds", "cublas")):
-            return True
-    return False
+    return any(
+        _looks_like_cuda_poison(error)
+        for error in ((resp or {}).get("errors") or {}).values()
+    )
 
 
 def _retain_pending_batch(why: str) -> None:
@@ -713,6 +726,9 @@ class MLIPBackend:
             t0 = time.perf_counter()
             resp = self._score_impl(payload)
             wall_s = time.perf_counter() - t0
+        if _batch_looks_poisoned(resp):
+            resp["retryable"] = True
+            resp["error_code"] = "worker_failed"
         self.stats.record(
             "score", len(payload.get("cifs") or []), resp,
             wall_s,
@@ -746,6 +762,11 @@ class MLIPBackend:
         # why the 2026-08-10 07:13 poisoning left an empty pending dir.
         if _batch_looks_poisoned(resp):
             _retain_pending_batch("cuda")
+            # The CUDA context is sticky-poisoned. Never let an HTTP 200 with
+            # indexed CUDA errors look final to a client; its caller-owned
+            # payload must survive until the guard replaces this process.
+            resp["retryable"] = True
+            resp["error_code"] = "worker_failed"
         else:
             _clear_pending_batch()
         self.stats.record(
@@ -851,6 +872,12 @@ class MLIPBackend:
                     relaxed[orig_i] = _cif_from_atoms(atoms)
                 return
             except Exception as exc:  # noqa: BLE001 - isolate bad member
+                # A device-side assert corrupts the entire CUDA context. Batch
+                # bisection or serial ASE fallback in this process cannot
+                # identify/recover a member; it only replays work on a dead
+                # context and obscures the original failure.
+                if _looks_like_cuda_poison(exc):
+                    raise
                 try:
                     import torch
 

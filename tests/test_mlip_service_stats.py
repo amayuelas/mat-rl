@@ -129,6 +129,61 @@ def test_stats_count_errors_and_missing_energies():
     assert score["errors"] == 1
 
 
+def test_indexed_cuda_score_error_is_retryable():
+    b = _StubBackend()
+    b._score_impl = lambda payload: {  # noqa: SLF001
+        "backend": "stub",
+        "energies_ev": [None],
+        "errors": {"0": "CUDA error: device-side assert triggered"},
+    }
+
+    out = b.serve_score({"cifs": ["a"]})
+
+    assert out["retryable"] is True
+    assert out["error_code"] == "worker_failed"
+
+
+def test_indexed_cuda_relax_error_is_retryable(monkeypatch):
+    b = _StubBackend()
+    b._relax_impl = lambda payload: {  # noqa: SLF001
+        "backend": "stub",
+        "energies_ev": [None],
+        "relaxed_cifs": [None],
+        "errors": {"0": "CUDA error: device-side assert triggered"},
+    }
+    monkeypatch.setattr(core, "_dump_pending_batch", lambda payload: None)
+    monkeypatch.setattr(core, "_retain_pending_batch", lambda why: None)
+
+    out = b._execute_relax({"cifs": ["a"]})  # noqa: SLF001
+
+    assert out["retryable"] is True
+    assert out["error_code"] == "worker_failed"
+
+
+def test_cuda_poison_is_not_recursively_replayed_in_same_process():
+    b = _StubBackend()
+    optimize_calls = []
+
+    def optimize(batch):
+        optimize_calls.append(list(batch))
+        raise RuntimeError("CUDA error: device-side assert triggered")
+
+    with pytest.raises(RuntimeError, match="device-side assert"):
+        b._run_relax_subsets(  # noqa: SLF001
+            atoms_list=["a", "b", "c"],
+            idx_map=[0, 1, 2],
+            cifs=["a", "b", "c"],
+            steps=500,
+            fmax=0.02,
+            energies=[None, None, None],
+            relaxed=[None, None, None],
+            errors={},
+            optimize_batch=optimize,
+        )
+
+    assert optimize_calls == [["a", "b", "c"]]
+
+
 def test_load_timed_records_load_seconds():
     b = _StubBackend()
     b.load_timed(device="cpu")

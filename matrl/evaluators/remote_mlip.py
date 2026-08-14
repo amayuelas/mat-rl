@@ -133,7 +133,8 @@ class _RetryableMLIPResponse(RuntimeError):
     def __init__(self, response: dict[str, Any]) -> None:
         self.response = response
         errors = response.get("errors") or {}
-        super().__init__(str(errors.get("__batch__") or response.get("error_code")))
+        detail = errors.get("__batch__") or next(iter(errors.values()), None)
+        super().__init__(str(detail or response.get("error_code")))
 
 
 def health_url_for(score_url: str) -> str:
@@ -159,15 +160,25 @@ def probe_backend(score_url: str, timeout_s: float = 30.0) -> str:
 
     health = health_url_for(score_url)
     errors = []
+    health_explicitly_not_ready = False
     try:
         with urllib.request.urlopen(health, timeout=timeout_s) as resp:  # noqa: S310
             payload = json.loads(resp.read().decode())
         backend = str(payload.get("backend") or "").strip()
-        if backend:
+        if backend and payload.get("ready") is not False:
             return backend
-        errors.append(f"{health}: no 'backend' field in {payload!r}")
+        health_explicitly_not_ready = payload.get("ready") is False
+        errors.append(f"{health}: server not ready: {payload!r}")
     except Exception as e:  # noqa: BLE001 — fall through to the POST probe
         errors.append(f"{health}: {e}")
+
+    # A real /health endpoint is authoritative. Do not let the identity-only
+    # POST fallback override its explicit not-ready state; the fallback exists
+    # for Modal deployments where /health itself is unavailable.
+    if health_explicitly_not_ready:
+        raise RuntimeError(
+            "could not determine the served MLIP backend — " + "; ".join(errors)
+        )
 
     try:
         req = urllib.request.Request(
@@ -179,9 +190,9 @@ def probe_backend(score_url: str, timeout_s: float = 30.0) -> str:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # noqa: S310
             payload = json.loads(resp.read().decode())
         backend = str(payload.get("backend") or "").strip()
-        if backend:
+        if backend and not payload.get("retryable"):
             return backend
-        errors.append(f"{score_url}: no 'backend' field in {payload!r}")
+        errors.append(f"{score_url}: server not ready: {payload!r}")
     except Exception as e:  # noqa: BLE001
         errors.append(f"{score_url}: {e}")
 
@@ -232,6 +243,15 @@ class RemoteMLIPEvaluator:
         self._relax_retry_max_backoff_s = float(
             os.environ.get("MATRL_MLIP_RELAX_RETRY_MAX_BACKOFF_S", "60")
         )
+        # Environment workers may be constructed while the poison guard is
+        # reloading the model. Wait through that bounded readiness window;
+        # backend mismatches still fail immediately once a server responds.
+        self._backend_ready_timeout_s = max(0.0, float(
+            os.environ.get("MATRL_MLIP_BACKEND_READY_TIMEOUT_S", "360")
+        ))
+        self._backend_ready_backoff_s = max(0.1, float(
+            os.environ.get("MATRL_MLIP_BACKEND_READY_BACKOFF_S", "5")
+        ))
         if self._relax_urls:
             self._relax_url = self._relax_urls[0]   # back-compat for single-URL callers
         if not self._score_url:
@@ -277,15 +297,43 @@ class RemoteMLIPEvaluator:
 
     # -- identity ------------------------------------------------------------
 
-    def check_backend(self, timeout_s: float = 30.0) -> str:
+    def check_backend(
+        self,
+        timeout_s: float = 30.0,
+        readiness_timeout_s: float | None = None,
+    ) -> str:
         """Verify the live server serves ``expect_backend``; return its name.
 
-        Raises RuntimeError on mismatch or if /health is unreachable. Called at
-        construction by ``build_remote_mlip`` when MATRL_MLIP_EXPECT_BACKEND is
-        set, so a misrouted reward server fails the launch instead of quietly
-        training against the wrong model.
+        A temporarily unreachable/not-ready server is retried within a bounded
+        readiness window. A reachable backend mismatch fails immediately.
+        Called at construction by ``build_remote_mlip`` when
+        MATRL_MLIP_EXPECT_BACKEND is set, so a misrouted reward server fails the
+        launch instead of quietly training against the wrong model.
         """
-        served = probe_backend(self._score_url, timeout_s=timeout_s)
+        ready_timeout = (
+            self._backend_ready_timeout_s
+            if readiness_timeout_s is None
+            else max(0.0, readiness_timeout_s)
+        )
+        deadline = time.monotonic() + ready_timeout
+        attempt = 0
+        while True:
+            try:
+                served = probe_backend(self._score_url, timeout_s=timeout_s)
+                break
+            except RuntimeError as exc:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise
+                attempt += 1
+                delay = min(self._backend_ready_backoff_s, remaining)
+                logger.warning(
+                    "MLIP backend not ready (attempt %d): %s; retrying in %.1fs",
+                    attempt,
+                    exc,
+                    delay,
+                )
+                time.sleep(delay)
         self.backend = served
         if not self._relax_max_batch_configured:
             self._relax_max_batch = _default_relax_work_list_max(served)
@@ -305,20 +353,19 @@ class RemoteMLIPEvaluator:
         served = resp.get("backend")
         if not served:
             return
-        self.backend = str(served)
+        served = str(served)
+        if self.expect_backend and served != self.expect_backend:
+            message = (
+                f"MLIP backend mismatch: expected {self.expect_backend!r}, "
+                f"server at {self._score_url} is serving {served!r}"
+            )
+            if not self._backend_warned:
+                self._backend_warned = True
+                logger.error(message)
+            raise RuntimeError(message)
+        self.backend = served
         if not self._relax_max_batch_configured:
             self._relax_max_batch = _default_relax_work_list_max(self.backend)
-        if (
-            self.expect_backend
-            and self.backend != self.expect_backend
-            and not self._backend_warned
-        ):
-            self._backend_warned = True
-            logger.error(
-                "MLIP backend mismatch: expected %s, server at %s is serving "
-                "%s — scores are NOT from the configured model",
-                self.expect_backend, self._score_url, self.backend,
-            )
 
     def _structure_capability_error(
         self, structure: "Structure"
@@ -494,7 +541,7 @@ class RemoteMLIPEvaluator:
                     self._score_url,
                     {"cifs": [cif for cif, _ in batch]},
                     endpoint="score",
-                    retry_responses=False,
+                    retry_responses=True,
                 )
                 self._note_backend(resp)
                 self._record("score", len(batch), t0, resp)
@@ -506,6 +553,7 @@ class RemoteMLIPEvaluator:
                 self._record("score", len(batch), t0, None)
                 logger.warning("remote MLIP score request failed: %s", e)
                 energies = []
+                errors = {"__batch__": str(e)}
             for i, (_, fut) in enumerate(batch):
                 if not fut.done():
                     fut.set_result((
@@ -559,11 +607,14 @@ class RemoteMLIPEvaluator:
     def _response_is_retryable(resp: dict[str, Any]) -> bool:
         if resp.get("retryable"):
             return True
-        batch_error = str((resp.get("errors") or {}).get("__batch__") or "").lower()
-        return any(token in batch_error for token in (
-            "cuda", "device-side assert", "dispatcher failed",
-            "worker failed", "initialization failed",
-        ))
+        return any(
+            token in str(error).lower()
+            for error in (resp.get("errors") or {}).values()
+            for token in (
+                "cuda", "device-side assert", "dispatcher failed",
+                "worker failed", "initialization failed", "cublas",
+            )
+        )
 
     async def _post_with_retry(
         self,
