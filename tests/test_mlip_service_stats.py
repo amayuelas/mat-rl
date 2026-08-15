@@ -648,7 +648,7 @@ def test_orb_batch_failure_isolates_only_bad_singleton(monkeypatch):
         })(),
     )
     monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
-    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms, **kwargs: None)
     monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
 
     b = core.OrbBackend("orb-mpa", "fake-variant")
@@ -726,7 +726,7 @@ def test_esen_batch_failure_isolates_only_bad_singleton(monkeypatch):
         type("FairChemModule", (), {"FairChemModel": object})(),
     )
     monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
-    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms, **kwargs: None)
     monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
 
     b = core.Fairchem1Backend("esen", "fake.pt", 25402.31)
@@ -928,6 +928,28 @@ def test_element_capability_is_backend_specific():
         *range(1, 84),
         *range(89, 95),
     ]
+
+
+@pytest.mark.parametrize(
+    ("model_config", "expected"),
+    [
+        ({"type_map": {1: 0, 8: 1, 92: 2}}, frozenset({1, 8, 92})),
+        ({"max_num_elements": 90}, frozenset(range(1, 90))),
+        ({"max_num_elements": 128}, frozenset(range(1, 119))),
+    ],
+)
+def test_checkpoint_capability_is_derived_from_model_config(
+    monkeypatch, model_config, expected
+):
+    import torch
+
+    monkeypatch.setattr(
+        torch,
+        "load",
+        lambda *args, **kwargs: {"config": {"model": model_config}},
+    )
+
+    assert core._checkpoint_supported_atomic_numbers("fake.pt") == expected
 
 
 @pytest.mark.asyncio

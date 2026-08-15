@@ -8,6 +8,7 @@ import pytest
 from pymatgen.core import Lattice, Structure
 
 from matrl.rubrics import stability as stab
+from matrl.rubrics.builder import MatRLRubric
 from matrl.rubrics.diversity import group_diversity_reward
 from matrl.rubrics.multiturn import efficiency_reward, submission_reward
 from matrl.wyckoff.parse import is_charge_balanced
@@ -143,10 +144,42 @@ async def test_reward_does_not_translate_infrastructure_failure_to_zero():
         "structure": _na_cl(),
         "novelty": {"max_sim": 0.0},
     }
-    with pytest.raises(RuntimeError, match="infrastructure failure"):
+    import verifiers as vf
+
+    with pytest.raises(vf.InfraError, match="infrastructure failure"):
         await stab._honest_single(
             state, FailedBackend(), use_composition_novelty=False
         )
+
+
+@pytest.mark.asyncio
+async def test_rubric_promotes_swallowed_mlip_outage_to_error_group():
+    import verifiers as vf
+
+    async def failed_group_reward(states):
+        states[0]["chgnet"] = {
+            "failure_kind": "infrastructure",
+            "error_code": "relax_failed",
+            "error": "server unavailable after replay",
+        }
+        # This is the behavior under review: base Rubric catches the exception
+        # and assigns [0.0] * len(states). MatRLRubric must promote the state
+        # metadata after that catch instead of returning fabricated rewards.
+        raise vf.InfraError("MLIP infrastructure failure")
+
+    rubric = MatRLRubric(funcs=[failed_group_reward], weights=[1.0])
+    states = [
+        {
+            "prompt": [],
+            "completion": [],
+            "answer": "",
+            "trajectory": [],
+        }
+        for _ in range(2)
+    ]
+
+    with pytest.raises(vf.InfraError, match="after request replay"):
+        await rubric.score_group(states)
 
 
 # ---------------------------------------------------------------------------

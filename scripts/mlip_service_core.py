@@ -44,6 +44,7 @@ from __future__ import annotations
 import os
 import threading
 import time
+from collections.abc import Mapping
 
 
 # Exact keys of equflashv2-OAM's checkpoint ``config.model.type_map``.  The
@@ -52,6 +53,57 @@ import time
 EQUFLASHV2_SUPPORTED_ATOMIC_NUMBERS = (
     frozenset(range(1, 84)) | frozenset(range(89, 95))
 )
+PERIODIC_TABLE_ATOMIC_NUMBERS = frozenset(range(1, 119))
+
+
+def _checkpoint_supported_atomic_numbers(checkpoint_path: str) -> frozenset[int]:
+    """Read the model's actual atomic-number index space from its checkpoint.
+
+    GGNN/EquFlash checkpoints carry an explicit (and potentially sparse)
+    ``type_map``. FairChem/equiformer/eSEN checkpoints index atomic numbers
+    directly into embeddings of length ``max_num_elements``. Derive both here
+    so a checkpoint override cannot silently retain another model's policy.
+    """
+    import torch
+
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    if not isinstance(checkpoint, Mapping):
+        raise RuntimeError(
+            f"checkpoint {checkpoint_path!r} has no readable configuration"
+        )
+    config = checkpoint.get("config")
+    if not isinstance(config, Mapping):
+        raise RuntimeError(
+            f"checkpoint {checkpoint_path!r} has no config mapping"
+        )
+    model = config.get("model")
+    if not isinstance(model, Mapping):
+        raise RuntimeError(
+            f"checkpoint {checkpoint_path!r} has no config.model mapping"
+        )
+
+    type_map = model.get("type_map")
+    if isinstance(type_map, Mapping) and type_map:
+        supported = frozenset(int(z) for z in type_map)
+    else:
+        max_num_elements = model.get("max_num_elements")
+        if max_num_elements is None:
+            raise RuntimeError(
+                f"checkpoint {checkpoint_path!r} declares neither "
+                "config.model.type_map nor config.model.max_num_elements"
+            )
+        # FairChem models use the atomic number itself as an embedding index,
+        # so nn.Embedding(N, ...) accepts Z < N. Cap at the real periodic table.
+        supported = frozenset(
+            range(1, min(int(max_num_elements) - 1, 118) + 1)
+        )
+
+    if not supported or not supported <= PERIODIC_TABLE_ATOMIC_NUMBERS:
+        raise RuntimeError(
+            f"checkpoint {checkpoint_path!r} produced invalid atomic-number "
+            f"capability {sorted(supported)}"
+        )
+    return supported
 
 
 def _format_integer_ranges(values: frozenset[int]) -> str:
@@ -954,6 +1006,9 @@ class OrbBackend(MLIPBackend):
     ("orb-mpa" in the registry) — MPtrj+sAlex reference.
     """
 
+    # ORB v3 embeds the atomic number directly with 119 rows (indices 0..118).
+    supported_atomic_numbers = PERIODIC_TABLE_ATOMIC_NUMBERS
+
     def __init__(
         self,
         backend: str = "orb",
@@ -1090,6 +1145,7 @@ class Eqv3Backend(MLIPBackend):
             f"checkpoint/{os.environ.get('EQV3_CKPT', 'omat24-mptrj-salex_gradient.pt')}",
             token=os.environ.get("HF_TOKEN"),
         )
+        self.supported_atomic_numbers = _checkpoint_supported_atomic_numbers(ckpt)
         from fairchem.core.common.relaxation.ase_utils import OCPCalculator
 
         self.calc = OCPCalculator(checkpoint_path=ckpt, cpu=(device == "cpu"))
@@ -1119,6 +1175,9 @@ class Fairchem1Backend(MLIPBackend):
         _pin_cuda_device(device)
         self.ckpt_path = _hf_download(
             "fairchem/OMAT24", self.ckpt_file, os.environ.get("HF_TOKEN")
+        )
+        self.supported_atomic_numbers = _checkpoint_supported_atomic_numbers(
+            self.ckpt_path
         )
         from fairchem.core.common.relaxation.ase_utils import OCPCalculator
 
@@ -1243,6 +1302,9 @@ class EquflashV2Backend(MLIPBackend):
         self._startup_log("resolving EquFlashV2 checkpoint")
         stage = time.perf_counter()
         self.ckpt = _figshare_download(self.CKPT_URL, "equflashv2-OAM.pt")
+        self.supported_atomic_numbers = _checkpoint_supported_atomic_numbers(
+            self.ckpt
+        )
         self._startup_log(f"checkpoint ready at {self.ckpt}", stage)
         # TorchSim is primary for both /relax and /score. Importing FairChem's
         # ASE calculator stack dominated startup even though it is used only

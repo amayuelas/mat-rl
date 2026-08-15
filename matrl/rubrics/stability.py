@@ -75,10 +75,14 @@ def _require_mlip_measurement(result: dict) -> None:
 
     Deterministically invalid structures (including unsupported elements) are
     legitimate reward-zero examples. Infrastructure failures are missing
-    measurements and must abort the evaluation so the outer worker can retry.
+    measurements. ``MatRLRubric`` promotes this failure past Verifiers'
+    exception-to-zero boundary so PRIME records error-marker rollouts and
+    excludes their GRPO group from training.
     """
     if result.get("failure_kind") == "infrastructure":
-        raise RuntimeError(
+        import verifiers as vf
+
+        raise vf.InfraError(
             "MLIP infrastructure failure after retries: "
             f"{result.get('error_code', 'unknown')}: {result.get('error', '')}"
         )

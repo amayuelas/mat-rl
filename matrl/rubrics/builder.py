@@ -51,6 +51,38 @@ PHASE1_WEIGHTS = {
 }
 
 
+class MatRLRubric(vf.Rubric):
+    """Rubric that never converts missing MLIP measurements into rewards.
+
+    Verifiers deliberately catches reward-function exceptions and substitutes
+    zero. That is appropriate for ordinary reward bugs, but an exhausted MLIP
+    outage is missing data rather than evidence that a structure is unstable.
+    Promote the structured failure after Verifiers finishes its bookkeeping so
+    PRIME emits error-marker rollouts; its train sink excludes the whole GRPO
+    group whenever any member has an error.
+    """
+
+    @staticmethod
+    def _raise_mlip_infrastructure_failure(states: list[dict[str, Any]]) -> None:
+        for state in states:
+            result = state.get("chgnet") or {}
+            if result.get("failure_kind") != "infrastructure":
+                continue
+            raise vf.InfraError(
+                "MLIP infrastructure failure after request replay: "
+                f"{result.get('error_code', 'unknown')}: "
+                f"{result.get('error', '')}"
+            )
+
+    async def score_rollout(self, state):
+        await super().score_rollout(state)
+        self._raise_mlip_infrastructure_failure([state])
+
+    async def score_group(self, states):
+        await super().score_group(states)
+        self._raise_mlip_infrastructure_failure(states)
+
+
 def build_phase1_rubric(
     *,
     chgnet: Any,
@@ -117,7 +149,7 @@ def build_phase1_rubric(
     funcs += [group_diversity_reward, efficiency_reward]
     weights += [w["group_diversity"], w["efficiency"]]
 
-    rubric = vf.Rubric(funcs=funcs, weights=weights, parser=parser)
+    rubric = MatRLRubric(funcs=funcs, weights=weights, parser=parser)
     rubric.add_class_object("chgnet", chgnet)
     rubric.add_class_object("mace", mace)
     rubric.add_class_object("ref_db", ref_db)

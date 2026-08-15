@@ -90,13 +90,6 @@ def _nan_result(
     return result
 
 
-_BACKEND_SUPPORTED_ATOMIC_NUMBERS = {
-    # Exact keys of equflashv2-OAM's checkpoint config.model.type_map. The 89
-    # learned rows are type-map indices, not the contiguous atomic numbers 1..89.
-    "equflashv2": frozenset(range(1, 84)) | frozenset(range(89, 95)),
-}
-
-
 def _format_integer_ranges(values: frozenset[int]) -> str:
     """Format an integer set compactly, e.g. ``1-3,5,8-10``."""
     ordered = sorted(values)
@@ -219,6 +212,42 @@ def probe_backend(score_url: str, timeout_s: float = 30.0) -> str:
     )
 
 
+def probe_supported_atomic_numbers(
+    score_url: str, timeout_s: float = 30.0
+) -> frozenset[int] | None:
+    """Read the loaded checkpoint's advertised capability from ``/health``.
+
+    ``None`` means the deployment has no health route (for example an older
+    Modal endpoint), in which case the server remains the authoritative
+    prescreen. A present but malformed capability is a launch error.
+    """
+    import json
+    import urllib.request
+
+    health = health_url_for(score_url)
+    try:
+        with urllib.request.urlopen(health, timeout=timeout_s) as resp:  # noqa: S310
+            payload = json.loads(resp.read().decode())
+    except Exception:  # noqa: BLE001 - capability is optional on old servers
+        return None
+    if payload.get("ready") is False:
+        return None
+    values = payload.get("supported_atomic_numbers")
+    if values is None:
+        return None
+    try:
+        supported = frozenset(int(value) for value in values)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError(
+            f"invalid supported_atomic_numbers from {health}: {values!r}"
+        ) from exc
+    if not supported or any(z < 1 or z > 118 for z in supported):
+        raise RuntimeError(
+            f"invalid supported_atomic_numbers from {health}: {sorted(supported)}"
+        )
+    return supported
+
+
 class RemoteMLIPEvaluator:
     """Score/relax structures against a remote MLIP HTTP service."""
 
@@ -300,6 +329,7 @@ class RemoteMLIPEvaluator:
         ))
         # Backend name as reported by the server (from /health or responses).
         self.backend: str | None = None
+        self._supported_atomic_numbers: frozenset[int] | None = None
         self._backend_warned = False
         # Micro-batch state: pending calls + one drainer per endpoint. The
         # relax queue is keyed by optimizer settings because one /relax payload
@@ -353,6 +383,9 @@ class RemoteMLIPEvaluator:
                 )
                 time.sleep(delay)
         self.backend = served
+        self._supported_atomic_numbers = probe_supported_atomic_numbers(
+            self._score_url, timeout_s=timeout_s
+        )
         if not self._relax_max_batch_configured:
             self._relax_max_batch = _default_relax_work_list_max(served)
         if self.expect_backend and served != self.expect_backend:
@@ -382,6 +415,15 @@ class RemoteMLIPEvaluator:
                 logger.error(message)
             raise RuntimeError(message)
         self.backend = served
+        values = resp.get("supported_atomic_numbers")
+        if values is not None:
+            supported = frozenset(int(value) for value in values)
+            if not supported or any(z < 1 or z > 118 for z in supported):
+                raise RuntimeError(
+                    "MLIP response advertised invalid supported_atomic_numbers: "
+                    f"{sorted(supported)}"
+                )
+            self._supported_atomic_numbers = supported
         if not self._relax_max_batch_configured:
             self._relax_max_batch = _default_relax_work_list_max(self.backend)
 
@@ -390,7 +432,7 @@ class RemoteMLIPEvaluator:
     ) -> tuple[str, str] | None:
         """Return a deterministic pre-transport capability failure, if any."""
         backend = self.backend or self.expect_backend
-        supported = _BACKEND_SUPPORTED_ATOMIC_NUMBERS.get(backend or "")
+        supported = self._supported_atomic_numbers
         if supported is None:
             return None
         atomic_numbers = {

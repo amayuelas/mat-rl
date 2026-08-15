@@ -418,6 +418,10 @@ async def test_equflash_unsupported_element_is_invalid_without_http(
     monkeypatch, symbol
 ):
     ev = _evaluator(expect_backend="equflashv2")
+    # Production learns this from the loaded server's /health response.
+    ev._supported_atomic_numbers = (
+        frozenset(range(1, 84)) | frozenset(range(89, 95))
+    )
     calls = []
 
     async def _post(url: str, payload: dict) -> dict:
@@ -438,6 +442,9 @@ async def test_equflash_unsupported_element_is_invalid_without_http(
 @pytest.mark.parametrize("symbol", ["Ac", "Th", "Pa", "U", "Np", "Pu"])
 async def test_equflash_supported_actinide_reaches_http(monkeypatch, symbol):
     ev = _evaluator(expect_backend="equflashv2")
+    ev._supported_atomic_numbers = (
+        frozenset(range(1, 84)) | frozenset(range(89, 95))
+    )
     calls = []
 
     async def _post(url: str, payload: dict) -> dict:
@@ -597,9 +604,44 @@ def test_check_backend_accepts_match(monkeypatch):
     import matrl.evaluators.remote_mlip as rm
 
     monkeypatch.setattr(rm, "probe_backend", lambda url, timeout_s=30.0: "equflashv2")
+    advertised = frozenset(range(1, 84)) | frozenset(range(89, 95))
+    monkeypatch.setattr(
+        rm,
+        "probe_supported_atomic_numbers",
+        lambda url, timeout_s=30.0: advertised,
+    )
     ev = _evaluator(expect_backend="equflashv2")
     assert ev.check_backend() == "equflashv2"
     assert ev.backend == "equflashv2"
+    assert ev._supported_atomic_numbers == advertised
+
+
+def test_probe_supported_atomic_numbers_reads_health(monkeypatch):
+    import urllib.request
+
+    import matrl.evaluators.remote_mlip as rm
+
+    class _Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps({
+                "backend": "equflashv2",
+                "ready": True,
+                "supported_atomic_numbers": [1, 8, 89, 94],
+            }).encode()
+
+    monkeypatch.setattr(
+        urllib.request, "urlopen", lambda request, timeout: _Response()
+    )
+
+    assert rm.probe_supported_atomic_numbers("http://fake/score") == frozenset(
+        {1, 8, 89, 94}
+    )
 
 
 def test_check_backend_waits_through_restart(monkeypatch):
