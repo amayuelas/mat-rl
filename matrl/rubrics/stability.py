@@ -70,6 +70,40 @@ def _novelty_gate(state) -> float:
     return 1.0 / (1.0 + math.exp(-(novelty - NOVELTY_GATE_TAU) / NOVELTY_GATE_SLOPE))
 
 
+def _require_mlip_measurement(result: dict) -> None:
+    """Do not turn an exhausted service outage into a training label.
+
+    Deterministically invalid structures (including unsupported elements) are
+    legitimate reward-zero examples. Infrastructure failures are missing
+    measurements. ``MatRLRubric`` promotes this failure past Verifiers'
+    exception-to-zero boundary so PRIME records error-marker rollouts and
+    excludes their GRPO group from training.
+    """
+    if result.get("failure_kind") == "infrastructure":
+        import verifiers as vf
+
+        raise vf.InfraError(
+            "MLIP infrastructure failure after retries: "
+            f"{result.get('error_code', 'unknown')}: {result.get('error', '')}"
+        )
+
+
+async def _settle_group_calls(calls) -> list[float]:
+    """Await every per-structure call before propagating any failure.
+
+    Indexed structure failures normally return reward zero rather than raising.
+    Infrastructure and programming failures still propagate, but only after
+    sibling MLIP work has settled so it is not abandoned in the shared queue.
+    """
+    import asyncio
+
+    settled = await asyncio.gather(*calls, return_exceptions=True)
+    failures = [item for item in settled if isinstance(item, BaseException)]
+    if failures:
+        raise failures[0]
+    return list(settled)
+
+
 async def stability_reward(state, chgnet, **kwargs) -> float:
     """Bounded transform of e_above_hull from CHGNet, gated on novelty.
 
@@ -82,6 +116,7 @@ async def stability_reward(state, chgnet, **kwargs) -> float:
         return 0.0
     result = await chgnet.score(state["structure"])
     state["chgnet"] = result
+    _require_mlip_measurement(result)
     e_hull = result.get("e_above_hull", float("nan"))
     if e_hull != e_hull:
         return 0.0
@@ -150,20 +185,16 @@ async def stability_reward_sun_gated(states, chgnet, **kwargs) -> list[float]:
 # (sun_from_eval: steps=200, fmax=0.02), so a reward that stops at fmax 0.1
 # after 20 steps pays on a different quantity than the one being scored.
 #
-# The argument against is throughput, and it is decisive at current serving
-# speed. Relaxation is served ONE structure at a time (remote_mlip
-# _relax_max_batch=1 — batched relax hits a device-side assert on
-# heterogeneous cells), measured p50 ~10s / p90 69s at 500/0.02 versus ~1.5s
-# at 20/0.1. Per RL step (batch_size 8 x rollouts_per_example 8 = 64 rollouts,
-# ~3 relaxations each) that is ~32 min/step vs ~5 min/step — 400 steps goes
-# from ~1.3 days to ~9 days, and it degrades silently because the reward
-# server queues rather than errors.
+# The argument against is throughput. Even with a deep client/server work list
+# and TorchSim choosing the GPU-resident set dynamically, measured
+# per-structure work at 500/0.02 is much higher than at 20/0.1. The deeper
+# protocol must therefore be benchmarked as an end-to-end offered-load test,
+# not enabled merely because a single resident set fits GPU memory.
 #
 # Defaults therefore restore the pre-b0329b4 protocol, which is also what
 # every eval run through 2026-07-30 used, so numbers stay comparable to
-# results/ and to the A/B decision. Raise these once batched relax is
-# verified on mixed-size cells (scripts/slurm_test_equflash_autobatcher.sh);
-# at that point the deep protocol becomes affordable and is the better choice.
+# results/ and to the A/B decision. Raise these only after the mixed-structure
+# load test demonstrates stable throughput and bounded queueing.
 #
 # NOTE: the JUDGE protocol is unaffected by these — sun_from_eval always
 # relaxes at steps=200, fmax=0.02. SUN numbers stay comparable across runs
@@ -183,7 +214,11 @@ async def _relaxed_ensemble_single(state, chgnet, mace) -> float:
     relaxed = res.get("relaxed_structure")
     if relaxed is not None:
         state["structure"] = relaxed  # rest of the rubric scores the relaxed geom
-    state["chgnet"] = {k: res[k] for k in ("formation_energy", "e_above_hull", "valid") if k in res}
+    state["chgnet"] = {k: res[k] for k in (
+        "formation_energy", "e_above_hull", "valid",
+        "failure_kind", "error_code", "error",
+    ) if k in res}
+    _require_mlip_measurement(res)
     e_hull = res.get("e_above_hull", float("nan"))
     if e_hull != e_hull:
         return 0.0
@@ -214,9 +249,9 @@ async def stability_reward_relaxed_ensemble(states, chgnet, mace, **kwargs) -> l
     relaxed structure is near-hull. Reward = relaxed CHGNet stability shaping
     × novelty gate × ensemble gate × uniqueness gate.
     """
-    bases: list[float] = []
-    for state in states:
-        bases.append(await _relaxed_ensemble_single(state, chgnet, mace))
+    bases = await _settle_group_calls(
+        _relaxed_ensemble_single(state, chgnet, mace) for state in states
+    )
     keys = _group_keys(states)
     out: list[float] = []
     for i, (base, key) in enumerate(zip(bases, keys)):
@@ -396,7 +431,11 @@ async def _honest_single(state, chgnet, use_composition_novelty: bool) -> float:
     relaxed = res.get("relaxed_structure")
     if relaxed is not None:
         state["structure"] = relaxed  # score the relaxed geometry (the S.U.N. property)
-    state["chgnet"] = {k: res[k] for k in ("formation_energy", "e_above_hull", "valid") if k in res}
+    state["chgnet"] = {k: res[k] for k in (
+        "formation_energy", "e_above_hull", "valid",
+        "failure_kind", "error_code", "error",
+    ) if k in res}
+    _require_mlip_measurement(res)
     e_hull = res.get("e_above_hull", float("nan"))
     if e_hull != e_hull:
         return 0.0
@@ -418,14 +457,10 @@ async def stability_reward_honest(states, chgnet, **kwargs) -> list[float]:
     is on by default; set env MATRL_COMPOSITION_NOVELTY=0 to ablate it (it is the
     one n=1-motivated piece of the design)."""
     use_cn = os.environ.get("MATRL_COMPOSITION_NOVELTY", "1") != "0"
-    # gather instead of a sequential loop: with the CHGNet worker pool
-    # (CHGNET_DEVICES/CHGNET_WORKERS_PER_DEVICE) states relax concurrently.
-    # Order-preserving and per-state independent, so reward values are
-    # identical to the serial path.
-    import asyncio as _asyncio
-
-    bases: list[float] = list(
-        await _asyncio.gather(*(_honest_single(s, chgnet, use_cn) for s in states))
+    # Settle instead of fail-fast gather: a deterministic error in one
+    # structure must not abandon the other MLIP calls sharing its GRPO group.
+    bases = await _settle_group_calls(
+        _honest_single(s, chgnet, use_cn) for s in states
     )
     keys = _group_keys(states)
     memory = _repetition_memory()

@@ -8,6 +8,7 @@ import pytest
 from pymatgen.core import Lattice, Structure
 
 from matrl.rubrics import stability as stab
+from matrl.rubrics.builder import MatRLRubric
 from matrl.rubrics.diversity import group_diversity_reward
 from matrl.rubrics.multiturn import efficiency_reward, submission_reward
 from matrl.wyckoff.parse import is_charge_balanced
@@ -95,6 +96,170 @@ async def test_validity_and_stability_with_mocks():
     chg = Chg()
     r = await stab.stability_reward(state, chgnet=chg)
     assert r > 0.99
+
+
+@pytest.mark.asyncio
+async def test_unsupported_reward_backend_element_gets_zero_reward():
+    class UnsupportedBackend:
+        async def relax_score(self, structure, **kwargs):
+            return {
+                "formation_energy": float("nan"),
+                "e_above_hull": float("nan"),
+                "valid": False,
+                "relaxed_structure": structure,
+                "failure_kind": "invalid_structure",
+                "error_code": "unsupported_element",
+                "error": "unsupported element Z=[92] (backend supports Z<=89)",
+            }
+
+    state = {
+        "valid": True,
+        "structure": _na_cl(),
+        "novelty": {"max_sim": 0.0},
+    }
+    reward = await stab._honest_single(
+        state, UnsupportedBackend(), use_composition_novelty=False
+    )
+
+    assert reward == 0.0
+    assert state["chgnet"]["error_code"] == "unsupported_element"
+
+
+@pytest.mark.asyncio
+async def test_reward_does_not_translate_infrastructure_failure_to_zero():
+    class FailedBackend:
+        async def relax_score(self, structure, **kwargs):
+            return {
+                "formation_energy": float("nan"),
+                "e_above_hull": float("nan"),
+                "valid": False,
+                "relaxed_structure": structure,
+                "failure_kind": "infrastructure",
+                "error_code": "relax_failed",
+                "error": "connection refused after retries",
+            }
+
+    state = {
+        "valid": True,
+        "structure": _na_cl(),
+        "novelty": {"max_sim": 0.0},
+    }
+    import verifiers as vf
+
+    with pytest.raises(vf.InfraError, match="infrastructure failure"):
+        await stab._honest_single(
+            state, FailedBackend(), use_composition_novelty=False
+        )
+
+
+@pytest.mark.asyncio
+async def test_honest_group_settles_siblings_before_raising_infrastructure():
+    import asyncio
+    import verifiers as vf
+
+    completed = []
+
+    class MixedBackend:
+        def __init__(self):
+            self.calls = 0
+
+        async def relax_score(self, structure, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                return {
+                    "formation_energy": float("nan"),
+                    "e_above_hull": float("nan"),
+                    "valid": False,
+                    "relaxed_structure": structure,
+                    "failure_kind": "infrastructure",
+                    "error_code": "worker_failed",
+                    "error": "server unavailable after replay",
+                }
+            await asyncio.sleep(0.01)
+            completed.append(structure)
+            return {
+                "formation_energy": -1.0,
+                "e_above_hull": 0.0,
+                "valid": True,
+                "relaxed_structure": structure,
+            }
+
+    states = [
+        {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}},
+        {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}},
+    ]
+
+    with pytest.raises(vf.InfraError, match="infrastructure failure"):
+        await stab.stability_reward_honest(states, MixedBackend())
+
+    assert len(completed) == 1
+    assert states[1]["chgnet"]["valid"] is True
+
+
+@pytest.mark.asyncio
+async def test_honest_group_keeps_sibling_reward_for_structure_error():
+    class MixedBackend:
+        def __init__(self):
+            self.calls = 0
+
+        async def relax_score(self, structure, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                return {
+                    "formation_energy": float("nan"),
+                    "e_above_hull": float("nan"),
+                    "valid": False,
+                    "relaxed_structure": structure,
+                    "failure_kind": "structure_error",
+                    "error_code": "relax_failed",
+                    "error": "model rejected this structure",
+                }
+            return {
+                "formation_energy": -1.0,
+                "e_above_hull": 0.0,
+                "valid": True,
+                "relaxed_structure": structure,
+            }
+
+    states = [
+        {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}},
+        {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}},
+    ]
+
+    rewards = await stab.stability_reward_honest(states, MixedBackend())
+
+    assert rewards[0] == 0.0
+    assert rewards[1] > 0.0
+
+
+@pytest.mark.asyncio
+async def test_rubric_promotes_swallowed_mlip_outage_to_error_group():
+    import verifiers as vf
+
+    async def failed_group_reward(states):
+        states[0]["chgnet"] = {
+            "failure_kind": "infrastructure",
+            "error_code": "relax_failed",
+            "error": "server unavailable after replay",
+        }
+        # This is the behavior under review: base Rubric catches the exception
+        # and assigns [0.0] * len(states). MatRLRubric must promote the state
+        # metadata after that catch instead of returning fabricated rewards.
+        raise vf.InfraError("MLIP infrastructure failure")
+
+    rubric = MatRLRubric(funcs=[failed_group_reward], weights=[1.0])
+    states = [
+        {
+            "prompt": [],
+            "completion": [],
+            "answer": "",
+            "trajectory": [],
+        }
+        for _ in range(2)
+    ]
+
+    with pytest.raises(vf.InfraError, match="after request replay"):
+        await rubric.score_group(states)
 
 
 # ---------------------------------------------------------------------------

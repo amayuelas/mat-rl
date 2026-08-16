@@ -42,14 +42,14 @@ PY
 
 say "starting on GPUs 0-6 | $(grep -m1 'max_steps' "$CFG") | init $(grep -m1 '^name = "/share' "$CFG" | grep -oE 'step_[0-9]+')"
 say "reward relax: $(.venv/bin/python -c 'from matrl.rubrics.stability import RELAX_STEPS,RELAX_FMAX; print(f"{RELAX_STEPS} steps / fmax {RELAX_FMAX}")')"
-say "relax in-flight: ${MATRL_MLIP_RELAX_INFLIGHT:-32}"
+say "relax in-flight: ${MATRL_MLIP_RELAX_INFLIGHT:-4}"
 
 ( cd "$PRIME" && CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 \
     HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
     MATRL_MLIP_SCORE_URL="${MATRL_MLIP_SCORE_URL:-http://127.0.0.1:8300/score}" \
     MATRL_MLIP_RELAX_URL="${MATRL_MLIP_RELAX_URL:-http://127.0.0.1:8300/relax}" \
     MATRL_MLIP_EXPECT_BACKEND=equflashv2 \
-    MATRL_MLIP_RELAX_INFLIGHT="${MATRL_MLIP_RELAX_INFLIGHT:-32}" \
+    MATRL_MLIP_RELAX_INFLIGHT="${MATRL_MLIP_RELAX_INFLIGHT:-4}" \
     "$UV" run --no-sync rl @ "$CFG" > "$RUNLOG" 2>&1 )
 code=$?
 say "training exited $code"

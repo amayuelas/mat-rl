@@ -51,8 +51,10 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_MLIP_EXPECT_BACKEND` | Backend the server on those URLs **must** report (e.g. `equflashv2`). Verified against `/health` at launch; a mismatch raises instead of silently training against the wrong potential. |
 | `MATRL_MLIP_TIMEOUT_S` | HTTP timeout for MLIP requests (default `3600`). |
 | `MATRL_MLIP_MAX_BATCH` | Max structures coalesced into one `/score` request (default `256`). |
-| `MATRL_MLIP_RELAX_MAX_BATCH` | Max queued relaxations coalesced into one finite TorchSim work list (default `512`). This is not the simultaneous GPU batch size; `InFlightAutoBatcher` chooses that from memory. |
-| `MATRL_MLIP_SERVER_RELAX_MAX_BATCH` | Server-wide ceiling for combining compatible `/relax` requests from independent client processes (default `512`). The first request runs immediately; requests arriving while the GPU is busy form the next batch without a timer. |
+| `MATRL_MLIP_RELAX_MAX_BATCH` | Structures sent in one client relax work list. Default: `512` for TorchSim-autobatched `equflashv2`/`eqv2`/`esen`, `32` otherwise. This is not the GPU-resident batch size. |
+| `MATRL_MLIP_RELAX_INFLIGHT` | Concurrent HTTP work lists per relax replica (default `4`). Requests arriving during active GPU work can therefore enter the server's bounded queue. |
+| `MATRL_MLIP_SERVER_RELAX_MAX_BATCH` | Maximum compatible structures drained into the next server work list. Backend-aware default: `512` for `equflashv2`/`eqv2`/`esen`, `32` otherwise. `InFlightAutoBatcher` dynamically chooses the resident GPU batch and hot-swaps from this list. |
+| `MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY` | Maximum structures waiting behind the one GPU worker (default `512`). Excess requests receive retryable backpressure instead of growing memory/latency without bound. |
 | `MATRL_EQUFLASHV2_MAX_MEMORY_SCALER` | Optional pre-measured TorchSim memory scaler for EquFlashV2 on the deployed GPU. If unset, server startup probes before `/health` becomes available and prints the measured value plus the exact `export` command for later runs. The value is also available from `GET /stats`. |
 | `MATRL_EQUFLASHV2_PROBE_ON_STARTUP` | Set to `0` only to defer an unpinned EquFlashV2 memory probe to the first relaxation (default `1`). Production should leave startup probing enabled so reward workers never pay the probe latency. |
 

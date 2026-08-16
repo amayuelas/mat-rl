@@ -41,9 +41,88 @@ device as the calculator.
 
 from __future__ import annotations
 
+import gc
 import os
 import threading
 import time
+from collections.abc import Callable, Mapping
+
+
+# Exact keys of equflashv2-OAM's checkpoint ``config.model.type_map``.  The
+# learned shift/scale tensors have 89 rows, but those rows are type-map indices,
+# not atomic numbers: the checkpoint contains Z=1..83 and Z=89..94.
+EQUFLASHV2_SUPPORTED_ATOMIC_NUMBERS = (
+    frozenset(range(1, 84)) | frozenset(range(89, 95))
+)
+PERIODIC_TABLE_ATOMIC_NUMBERS = frozenset(range(1, 119))
+CUDA_CONTEXT_POISONED = "cuda_context_poisoned"
+
+
+def _checkpoint_supported_atomic_numbers(checkpoint_path: str) -> frozenset[int]:
+    """Read the model's actual atomic-number index space from its checkpoint.
+
+    GGNN/EquFlash checkpoints carry an explicit (and potentially sparse)
+    ``type_map``. FairChem/equiformer/eSEN checkpoints index atomic numbers
+    directly into embeddings of length ``max_num_elements``. Derive both here
+    so a checkpoint override cannot silently retain another model's policy.
+    """
+    import torch
+
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    if not isinstance(checkpoint, Mapping):
+        raise RuntimeError(
+            f"checkpoint {checkpoint_path!r} has no readable configuration"
+        )
+    config = checkpoint.get("config")
+    if not isinstance(config, Mapping):
+        raise RuntimeError(
+            f"checkpoint {checkpoint_path!r} has no config mapping"
+        )
+    model = config.get("model")
+    if not isinstance(model, Mapping):
+        raise RuntimeError(
+            f"checkpoint {checkpoint_path!r} has no config.model mapping"
+        )
+
+    type_map = model.get("type_map")
+    if isinstance(type_map, Mapping) and type_map:
+        supported = frozenset(int(z) for z in type_map)
+    else:
+        max_num_elements = model.get("max_num_elements")
+        if max_num_elements is None:
+            raise RuntimeError(
+                f"checkpoint {checkpoint_path!r} declares neither "
+                "config.model.type_map nor config.model.max_num_elements"
+            )
+        # FairChem models use the atomic number itself as an embedding index,
+        # so nn.Embedding(N, ...) accepts Z < N. Cap at the real periodic table.
+        supported = frozenset(
+            range(1, min(int(max_num_elements) - 1, 118) + 1)
+        )
+
+    if not supported or not supported <= PERIODIC_TABLE_ATOMIC_NUMBERS:
+        raise RuntimeError(
+            f"checkpoint {checkpoint_path!r} produced invalid atomic-number "
+            f"capability {sorted(supported)}"
+        )
+    return supported
+
+
+def _format_integer_ranges(values: frozenset[int]) -> str:
+    """Format an integer set compactly, e.g. ``1-3,5,8-10``."""
+    ordered = sorted(values)
+    if not ordered:
+        return ""
+    ranges: list[str] = []
+    start = previous = ordered[0]
+    for value in ordered[1:]:
+        if value == previous + 1:
+            previous = value
+            continue
+        ranges.append(str(start) if start == previous else f"{start}-{previous}")
+        start = previous = value
+    ranges.append(str(start) if start == previous else f"{start}-{previous}")
+    return ",".join(ranges)
 
 
 class _RelaxTicket:
@@ -67,8 +146,23 @@ class _RelaxDispatcher:
 
     def __init__(self, backend: MLIPBackend) -> None:
         self.backend = backend
+        # This is a logical work-list bound, NOT the simultaneous CUDA batch.
+        # Autobatched backends should see a deep list so InFlightAutoBatcher can
+        # fill the GPU, remove converged states, and hot-swap queued work. A
+        # backend without that scheduler retains a smaller conservative bound.
         self.max_structures = max(
-            1, int(os.environ.get("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", "512"))
+            1,
+            int(os.environ.get(
+                "MATRL_MLIP_SERVER_RELAX_MAX_BATCH",
+                str(backend.default_relax_work_list_max),
+            )),
+        )
+        # Bound work waiting behind the one GPU executor. Backpressure is
+        # returned as a retryable response; the caller still owns the payload
+        # and can replay it, including across a server restart.
+        self.queue_capacity = max(
+            self.max_structures,
+            int(os.environ.get("MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY", "512")),
         )
         self._condition = threading.Condition()
         self._pending: list[_RelaxTicket] = []
@@ -78,6 +172,29 @@ class _RelaxDispatcher:
         self._max_requests_per_batch = 0
         self._last_batch_structures = 0
         self._max_batch_structures_observed = 0
+        self._rejected_requests = 0
+
+    def _failure_response(
+        self, payload: dict, *, code: str, message: str, retryable: bool
+    ) -> dict:
+        n = len(payload.get("cifs") or [])
+        return {
+            "backend": self.backend.backend,
+            "energies_ev": [None] * n,
+            "relaxed_cifs": [None] * n,
+            "errors": {"__batch__": message[:300]},
+            "error_code": code,
+            "retryable": retryable,
+            "batched": False,
+        }
+
+    def _restart_response(self, payload: dict, message: str) -> dict:
+        return self._failure_response(
+            payload,
+            code=CUDA_CONTEXT_POISONED,
+            message=message,
+            retryable=True,
+        )
 
     @staticmethod
     def _settings(payload: dict) -> tuple[int, float]:
@@ -85,9 +202,42 @@ class _RelaxDispatcher:
 
     def submit(self, payload: dict) -> dict:
         ticket = _RelaxTicket(payload)
+        n_structures = len(payload.get("cifs") or [])
         with self._condition:
+            if self.backend.restart_requested:
+                return self._failure_response(
+                    payload,
+                    code="server_restarting",
+                    message="MLIP process is restarting after a fatal GPU failure",
+                    retryable=True,
+                )
+            if n_structures > self.max_structures:
+                self._rejected_requests += 1
+                return self._failure_response(
+                    payload,
+                    code="request_too_large",
+                    message=(
+                        f"relax request has {n_structures} structures; server "
+                        f"work-list limit is {self.max_structures}"
+                    ),
+                    retryable=False,
+                )
+            queued_structures = sum(
+                len(item.payload.get("cifs") or []) for item in self._pending
+            )
+            if queued_structures + n_structures > self.queue_capacity:
+                self._rejected_requests += 1
+                return self._failure_response(
+                    payload,
+                    code="queue_full",
+                    message=(
+                        f"relax queue full: {queued_structures} queued + "
+                        f"{n_structures} requested > capacity {self.queue_capacity}"
+                    ),
+                    retryable=True,
+                )
             self._pending.append(ticket)
-            if self._worker is None:
+            if self._worker is None or not self._worker.is_alive():
                 self._worker = threading.Thread(
                     target=self._run,
                     name=f"{self.backend.backend}-relax-dispatcher",
@@ -102,15 +252,40 @@ class _RelaxDispatcher:
 
     def snapshot(self) -> dict:
         with self._condition:
+            queued_structures = sum(
+                len(item.payload.get("cifs") or []) for item in self._pending
+            )
             return {
                 "pending_requests": len(self._pending),
+                "queued_structures": queued_structures,
+                "queue_capacity": self.queue_capacity,
+                "rejected_requests": self._rejected_requests,
+                "max_structures_per_work_list": self.max_structures,
+                # Backward-compatible name; this was historically mislabeled
+                # as a physical GPU batch even for TorchSim-autobatched models.
                 "max_structures_per_batch": self.max_structures,
+                "work_lists_executed": self._physical_batches,
                 "physical_batches": self._physical_batches,
                 "logical_requests": self._logical_requests,
                 "max_requests_per_batch": self._max_requests_per_batch,
                 "last_batch_structures": self._last_batch_structures,
                 "max_batch_structures_observed": self._max_batch_structures_observed,
             }
+
+    def quarantine(self, reason: str) -> None:
+        """Release queued callers without letting them touch a poisoned GPU."""
+        with self._condition:
+            queued, self._pending = self._pending, []
+            self._condition.notify_all()
+        for ticket in queued:
+            ticket.response = self._failure_response(
+                ticket.payload,
+                code="server_restarting",
+                message=reason,
+                retryable=True,
+            )
+            ticket.response["coalesced_requests"] = 0
+            ticket.done.set()
 
     def _take_batch(self) -> list[_RelaxTicket]:
         first = self._pending.pop(0)
@@ -176,38 +351,97 @@ class _RelaxDispatcher:
 
     def _run(self) -> None:
         while True:
-            with self._condition:
-                while not self._pending:
-                    self._condition.wait()
-                tickets = self._take_batch()
-            payload, sizes = self._merge(tickets)
+            tickets: list[_RelaxTicket] = []
+            fatal: BaseException | None = None
+            restart_reason: str | None = None
             try:
-                response = self.backend._execute_relax(payload)
-            except Exception as exc:  # noqa: BLE001 - never strand HTTP callers
-                n = len(payload["cifs"])
-                response = {
-                    "backend": self.backend.backend,
-                    "energies_ev": [None] * n,
-                    "relaxed_cifs": [None] * n,
-                    "errors": {"__batch__": f"server dispatcher failed: {exc}"[:300]},
-                    "batched": False,
-                }
-            responses = self._split_response(response, sizes)
-            with self._condition:
-                self._physical_batches += 1
-                self._logical_requests += len(tickets)
-                self._max_requests_per_batch = max(
-                    self._max_requests_per_batch, len(tickets)
-                )
-                batch_structures = sum(sizes)
-                self._last_batch_structures = batch_structures
-                self._max_batch_structures_observed = max(
-                    self._max_batch_structures_observed, batch_structures
-                )
+                # Keep the complete dispatcher transaction inside one recovery
+                # boundary.  A malformed backend response is just as capable
+                # of stranding HTTP callers as an exception from GPU execution.
+                with self._condition:
+                    while not self._pending:
+                        self._condition.wait()
+                    tickets = self._take_batch()
+                payload, sizes = self._merge(tickets)
+                if self.backend.restart_requested:
+                    restart_reason = "MLIP process is already restarting"
+                    responses = [
+                        self._failure_response(
+                            ticket.payload,
+                            code="server_restarting",
+                            message=restart_reason,
+                            retryable=True,
+                        )
+                        for ticket in tickets
+                    ]
+                else:
+                    response = self.backend._execute_relax(payload)
+                    responses = self._split_response(response, sizes)
+                    if response.get("error_code") == CUDA_CONTEXT_POISONED:
+                        restart_reason = str(
+                            (response.get("errors") or {}).get("__batch__")
+                            or next(
+                                iter((response.get("errors") or {}).values()), None
+                            )
+                            or "CUDA context poisoned during relaxation"
+                        )
+                    with self._condition:
+                        self._physical_batches += 1
+                        self._logical_requests += len(tickets)
+                        self._max_requests_per_batch = max(
+                            self._max_requests_per_batch, len(tickets)
+                        )
+                        batch_structures = sum(sizes)
+                        self._last_batch_structures = batch_structures
+                        self._max_batch_structures_observed = max(
+                            self._max_batch_structures_observed, batch_structures
+                        )
+            except Exception as exc:  # noqa: BLE001 - settle accepted tickets
+                if _looks_like_cuda_poison(exc):
+                    restart_reason = f"CUDA context poisoned: {exc}"
+                    responses = [
+                        self._restart_response(ticket.payload, restart_reason)
+                        for ticket in tickets
+                    ]
+                else:
+                    responses = [
+                        self._failure_response(
+                            ticket.payload,
+                            code="worker_failed",
+                            message=f"server dispatcher failed: {exc}",
+                            retryable=True,
+                        )
+                        for ticket in tickets
+                    ]
+            except BaseException as exc:
+                # BaseException in a daemon thread does not terminate Python.
+                # Settle its accepted tickets, then request a process-level
+                # restart and re-raise so the worker itself also dies.
+                fatal = exc
+                restart_reason = f"fatal dispatcher exit: {type(exc).__name__}: {exc}"
+                responses = [
+                    self._failure_response(
+                        ticket.payload,
+                        code="server_restarting",
+                        message=restart_reason,
+                        retryable=True,
+                    )
+                    for ticket in tickets
+                ]
+
             for ticket, item in zip(tickets, responses, strict=True):
                 item["coalesced_requests"] = len(tickets)
                 ticket.response = item
                 ticket.done.set()
+
+            if restart_reason is not None:
+                # No accepted HTTP caller should remain asleep while the model
+                # reloads. Requests already queued behind the poisoned batch
+                # are still caller-owned and will be replayed by the client.
+                self.backend.request_restart(restart_reason)
+                if fatal is not None:
+                    raise fatal
+                return
 
 
 def _hf_download(repo: str, filename: str, token: str | None) -> str:
@@ -277,12 +511,6 @@ def _cif_from_atoms(atoms) -> str:
         return sbuf.getvalue()
 
 
-# equflashv2-OAM's rescale_atomic_energy tables are shape (89,) -> Z = 1..89
-# (H..Ac). Anything heavier indexes past the end of the species tensor and
-# takes the CUDA context down with it. Override if a backend supports more.
-MAX_SUPPORTED_Z = int(os.environ.get("MATRL_MLIP_MAX_Z", "89"))
-
-
 _PENDING_DIR = os.environ.get(
     "MATRL_MLIP_PENDING_DIR",
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -322,6 +550,85 @@ def _clear_pending_batch() -> None:
         pass
 
 
+_CUDA_CONTEXT_POISON_TOKENS = (
+    "device-side assert",
+    "illegal memory access",
+    "unspecified launch failure",
+    "misaligned address",
+    "scattergatherkernel.cu",
+    "cublas_status_execution_failed",
+)
+
+
+def _looks_like_cuda_poison(error: object) -> bool:
+    errors = list(_exception_chain(error)) if isinstance(error, BaseException) else []
+    messages = [str(item).lower() for item in errors] or [str(error).lower()]
+    if any(
+        token in message
+        for message in messages
+        for token in _CUDA_CONTEXT_POISON_TOKENS
+    ):
+        return True
+    # An ordinary Python/CPU IndexError is structure-local. The same wording
+    # only proves a sticky CUDA failure when the message also names its GPU or
+    # kernel context.
+    return any(
+        "index out of bounds" in message
+        and any(context in message for context in ("cuda", "kernel", ".cu:"))
+        for message in messages
+    )
+
+
+def _exception_chain(error: BaseException):
+    """Yield an exception and its explicit/implicit causes without cycling."""
+    pending = [error]
+    seen: set[int] = set()
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        yield current
+        if current.__cause__ is not None:
+            pending.append(current.__cause__)
+        if current.__context__ is not None:
+            pending.append(current.__context__)
+
+
+def _looks_like_cuda_oom(error: object) -> bool:
+    """Recognize recoverable CUDA allocation failure, including wrappers."""
+    chain = list(_exception_chain(error)) if isinstance(error, BaseException) else []
+    try:
+        import torch
+
+        oom_type = torch.cuda.OutOfMemoryError
+        if any(isinstance(item, oom_type) for item in chain):
+            return True
+    except Exception:  # noqa: BLE001 - text fallback works without torch
+        pass
+    messages = [str(item).lower() for item in chain] or [str(error).lower()]
+    return any(
+        "cuda out of memory" in message
+        or "cuda error: out of memory" in message
+        for message in messages
+    )
+
+
+def _release_cuda_cache(error: BaseException | None = None) -> None:
+    """Drop failed-call tracebacks, then release unoccupied CUDA cache."""
+    if error is not None:
+        for item in _exception_chain(error):
+            item.__traceback__ = None
+    gc.collect()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:  # noqa: BLE001, S110 - best-effort cleanup
+        pass
+
+
 def _batch_looks_poisoned(resp: dict | None) -> bool:
     """True if this batch's errors carry a CUDA fingerprint.
 
@@ -329,11 +636,10 @@ def _batch_looks_poisoned(resp: dict | None) -> bool:
     long with ordinary messages, and retaining those would bury the one batch
     that matters. Only CUDA-flavoured failures are worth keeping.
     """
-    for v in ((resp or {}).get("errors") or {}).values():
-        s = str(v).lower()
-        if any(k in s for k in ("cuda", "assert", "index out of bounds", "cublas")):
-            return True
-    return False
+    return any(
+        _looks_like_cuda_poison(error)
+        for error in ((resp or {}).get("errors") or {}).values()
+    )
 
 
 def _retain_pending_batch(why: str) -> None:
@@ -349,7 +655,12 @@ def _retain_pending_batch(why: str) -> None:
         pass
 
 
-def _prescreen(atoms, max_atoms: int = 128, min_dist: float = 0.5) -> str | None:
+def _prescreen(
+    atoms,
+    max_atoms: int = 128,
+    min_dist: float = 0.5,
+    supported_atomic_numbers: frozenset[int] | None = None,
+) -> str | None:
     """Cheap pathological-cell guard (mirrors matrl.evaluators.guards).
 
     The min_dist check is not cosmetic. Near-coincident atoms give every atom
@@ -381,20 +692,22 @@ def _prescreen(atoms, max_atoms: int = 128, min_dist: float = 0.5) -> str | None
         vol = atoms.get_volume()
         if not (0.5 < vol / n < 500):
             return f"volume/atom={vol / n:.1f} pathological"
-        # THE poisoning trigger, identified 2026-08-10 from a captured batch.
-        # equflashv2-OAM's per-species energy table is 89 entries wide
-        # (rescale_atomic_energy.shift/scale both shape (89,)), i.e. Z = 1..89,
-        # H through Ac. The policy proposed PaFe8 -- protactinium is Z=91 --
-        # which indexes past the end of that tensor and fires
-        #   ScatterGatherKernel.cu:409 `idx_dim >= 0 && idx_dim < index_size`
-        # as a device-side assert, poisoning the whole CUDA context. Eight
-        # server deaths before the batch dump caught it; the earlier
-        # min-distance theory was wrong (that batch's sub-0.5A cells were
-        # rejected cleanly and the Pa cells sailed through every check).
-        zmax = int(max(atoms.get_atomic_numbers())) if n else 0
-        if zmax > MAX_SUPPORTED_Z:
-            bad = sorted({int(z) for z in atoms.get_atomic_numbers() if z > MAX_SUPPORTED_Z})
-            return f"unsupported element Z={bad} (backend supports Z<={MAX_SUPPORTED_Z})"
+        # The r4 failure was reproduced with Mt (Z=109): an element absent
+        # from equflashv2-OAM's type_map becomes a negative one-hot index and
+        # fires a device-side assert, poisoning the whole CUDA context. Check
+        # explicit membership because this checkpoint has a non-contiguous
+        # capability set (1..83 and 89..94), not a maximum atomic number.
+        atomic_numbers = {int(z) for z in atoms.get_atomic_numbers()}
+        if supported_atomic_numbers is not None:
+            bad = sorted(atomic_numbers - supported_atomic_numbers)
+        else:
+            bad = []
+        if bad:
+            return (
+                f"unsupported element Z={bad} "
+                "(backend supports Z="
+                f"{_format_integer_ranges(supported_atomic_numbers)})"
+            )
         if n > 1:
             d = atoms.get_all_distances(mic=True)
             np.fill_diagonal(d, np.inf)
@@ -587,6 +900,13 @@ class MLIPBackend:
     """
 
     backend = "base"
+    # None means this service has not established a narrower runtime limit.
+    # Capability sets belong to the backend, not to the shared parser.
+    supported_atomic_numbers: frozenset[int] | None = None
+    # Largest finite list sent into one relaxation call. Subclasses using
+    # TorchSim InFlightAutoBatcher raise this so TorchSim—not HTTP plumbing—
+    # chooses the GPU-resident batch dynamically.
+    default_relax_work_list_max = 32
 
     def __init__(self) -> None:
         self.stats = ServiceStats()
@@ -594,7 +914,57 @@ class MLIPBackend:
         # one GPU/model, so concurrent HTTP requests must wait here instead of
         # launching overlapping CUDA work against the same model instance.
         self._execution_lock = threading.Lock()
+        self._restart_lock = threading.Lock()
+        self._restart_requested = False
+        self._restart_callback: Callable[[str], None] | None = None
         self._relax_dispatcher = _RelaxDispatcher(self)
+
+    @property
+    def restart_requested(self) -> bool:
+        with self._restart_lock:
+            return self._restart_requested
+
+    def set_restart_callback(self, callback: Callable[[str], None]) -> None:
+        """Install the framework-specific process replacement hook."""
+        with self._restart_lock:
+            self._restart_callback = callback
+
+    def request_restart(self, reason: str) -> None:
+        """Quarantine this model instance and replace its process exactly once."""
+        callback: Callable[[str], None] | None
+        with self._restart_lock:
+            if self._restart_requested:
+                return
+            self._restart_requested = True
+            callback = self._restart_callback
+        print(
+            f"[{self.backend}] process restart requested: {reason}",
+            flush=True,
+        )
+        self._relax_dispatcher.quarantine(reason)
+        if callback is not None:
+            callback(reason)
+
+    def _failure_response(
+        self,
+        payload: dict,
+        *,
+        code: str,
+        message: str,
+        retryable: bool,
+        relax: bool,
+    ) -> dict:
+        n = len(payload.get("cifs") or [])
+        response = {
+            "backend": self.backend,
+            "energies_ev": [None] * n,
+            "errors": {"__batch__": message[:300]},
+            "error_code": code,
+            "retryable": retryable,
+        }
+        if relax:
+            response.update({"relaxed_cifs": [None] * n, "batched": False})
+        return response
 
     def load(self, device: str = "cuda") -> None:  # pragma: no cover - abstract
         raise NotImplementedError
@@ -613,7 +983,15 @@ class MLIPBackend:
         """Optional backend warmup/probe performed before health is available."""
 
     def stats_snapshot(self) -> dict:
-        snapshot = {"backend": self.backend, **self.stats.snapshot()}
+        snapshot = {
+            "backend": self.backend,
+            "supported_atomic_numbers": (
+                sorted(self.supported_atomic_numbers)
+                if self.supported_atomic_numbers is not None
+                else None
+            ),
+            **self.stats.snapshot(),
+        }
         snapshot["relax_dispatcher"] = self._relax_dispatcher.snapshot()
         batcher = getattr(self, "_ts_autobatcher", None)
         if batcher is not None:
@@ -624,10 +1002,46 @@ class MLIPBackend:
             }
         return snapshot
 
+    def _prescreen(self, atoms) -> str | None:
+        if self.supported_atomic_numbers is None:
+            return _prescreen(atoms)
+        return _prescreen(
+            atoms, supported_atomic_numbers=self.supported_atomic_numbers
+        )
+
     def serve_score(self, payload: dict) -> dict:
+        if self.restart_requested:
+            return self._failure_response(
+                payload,
+                code="server_restarting",
+                message="MLIP process is restarting after a fatal GPU failure",
+                retryable=True,
+                relax=False,
+            )
+        t0 = time.perf_counter()
         with self._execution_lock:
-            t0 = time.perf_counter()
-            resp = self._score_impl(payload)
+            try:
+                resp = self._score_impl(payload)
+            except Exception as exc:
+                if not _looks_like_cuda_poison(exc):
+                    raise
+                resp = self._failure_response(
+                    payload,
+                    code=CUDA_CONTEXT_POISONED,
+                    message=f"CUDA context poisoned during score: {exc}",
+                    retryable=True,
+                    relax=False,
+                )
+            if _batch_looks_poisoned(resp):
+                resp["retryable"] = True
+                resp["error_code"] = CUDA_CONTEXT_POISONED
+            if resp.get("error_code") == CUDA_CONTEXT_POISONED:
+                detail = str(
+                    (resp.get("errors") or {}).get("__batch__")
+                    or next(iter((resp.get("errors") or {}).values()), None)
+                    or "CUDA context poisoned during score"
+                )
+                self.request_restart(detail)
             wall_s = time.perf_counter() - t0
         self.stats.record(
             "score", len(payload.get("cifs") or []), resp,
@@ -648,6 +1062,15 @@ class MLIPBackend:
         _dump_pending_batch(payload)
         try:
             with self._execution_lock:
+                if self.restart_requested:
+                    _clear_pending_batch()
+                    return self._failure_response(
+                        payload,
+                        code="server_restarting",
+                        message="MLIP process is restarting after a fatal GPU failure",
+                        retryable=True,
+                        relax=True,
+                    )
                 t0 = time.perf_counter()
                 resp = self._relax_impl(payload)
                 wall_s = time.perf_counter() - t0
@@ -662,6 +1085,11 @@ class MLIPBackend:
         # why the 2026-08-10 07:13 poisoning left an empty pending dir.
         if _batch_looks_poisoned(resp):
             _retain_pending_batch("cuda")
+            # The CUDA context is sticky-poisoned. Never let an HTTP 200 with
+            # indexed CUDA errors look final to a client; its caller-owned
+            # payload must survive until the guard replaces this process.
+            resp["retryable"] = True
+            resp["error_code"] = CUDA_CONTEXT_POISONED
         else:
             _clear_pending_batch()
         self.stats.record(
@@ -678,13 +1106,17 @@ class MLIPBackend:
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
                 atoms.calc = self.calc
                 energies[i] = float(atoms.get_potential_energy())
             except Exception as e:  # noqa: BLE001
+                if _looks_like_cuda_oom(e):
+                    _release_cuda_cache(e)
+                elif _looks_like_cuda_poison(e):
+                    raise
                 errors[str(i)] = str(e)[:300]
         return {
             "backend": self.backend,
@@ -712,7 +1144,7 @@ class MLIPBackend:
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -722,6 +1154,10 @@ class MLIPBackend:
                 energies[i] = float(atoms.get_potential_energy())
                 relaxed[i] = _cif_from_atoms(atoms)
             except Exception as e:  # noqa: BLE001
+                if _looks_like_cuda_oom(e):
+                    _release_cuda_cache(e)
+                elif _looks_like_cuda_poison(e):
+                    raise
                 errors[str(i)] = str(e)[:300]
         return {
             "backend": self.backend,
@@ -767,13 +1203,26 @@ class MLIPBackend:
                     relaxed[orig_i] = _cif_from_atoms(atoms)
                 return
             except Exception as exc:  # noqa: BLE001 - isolate bad member
-                try:
-                    import torch
-
-                    if torch.cuda.is_available():
-                        torch.cuda.empty_cache()
-                except Exception:  # noqa: BLE001, S110 - best-effort cleanup
-                    pass
+                if _looks_like_cuda_oom(exc):
+                    message = str(exc)[:200]
+                    _release_cuda_cache(exc)
+                    if len(batch) > 1:
+                        split_retries += 1
+                        mid = len(batch) // 2
+                        run_subset(batch[:mid], indices[:mid])
+                        run_subset(batch[mid:], indices[mid:])
+                    else:
+                        errors[str(indices[0])] = (
+                            "CUDA out of memory after batch isolation: " + message
+                        )
+                    return
+                # A device-side assert corrupts the entire CUDA context. Batch
+                # bisection or serial ASE fallback in this process cannot
+                # identify/recover a member; it only replays work on a dead
+                # context and obscures the original failure.
+                if _looks_like_cuda_poison(exc):
+                    raise
+                _release_cuda_cache(exc)
 
                 if len(batch) > 1:
                     split_retries += 1
@@ -814,6 +1263,9 @@ class OrbBackend(MLIPBackend):
     qwen_7b set. For matrl's MP-hull e_above_hull use the mpa variant
     ("orb-mpa" in the registry) — MPtrj+sAlex reference.
     """
+
+    # ORB v3 embeds the atomic number directly with 119 rows (indices 0..118).
+    supported_atomic_numbers = PERIODIC_TABLE_ATOMIC_NUMBERS
 
     def __init__(
         self,
@@ -859,7 +1311,7 @@ class OrbBackend(MLIPBackend):
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -933,6 +1385,15 @@ class OrbBackend(MLIPBackend):
                     **subset_stats,
                     "wall_s": time.perf_counter() - t0}
         except Exception as e:  # noqa: BLE001
+            if _looks_like_cuda_oom(e):
+                _release_cuda_cache(e)
+                errors["__batch__"] = f"CUDA out of memory: {str(e)[:200]}"
+                return {"backend": self.backend, "energies_ev": energies,
+                        "relaxed_cifs": relaxed, "errors": errors,
+                        "error_code": "resource_exhausted", "retryable": False,
+                        "batched": False, "wall_s": time.perf_counter() - t0}
+            if _looks_like_cuda_poison(e):
+                raise
             errors["__batch__"] = f"torch-sim batch failed, fell back: {str(e)[:200]}"
             out = self._serve_relax_serial(payload)
             out["errors"].update(errors)
@@ -951,6 +1412,7 @@ class Eqv3Backend(MLIPBackend):
             f"checkpoint/{os.environ.get('EQV3_CKPT', 'omat24-mptrj-salex_gradient.pt')}",
             token=os.environ.get("HF_TOKEN"),
         )
+        self.supported_atomic_numbers = _checkpoint_supported_atomic_numbers(ckpt)
         from fairchem.core.common.relaxation.ase_utils import OCPCalculator
 
         self.calc = OCPCalculator(checkpoint_path=ckpt, cpu=(device == "cpu"))
@@ -968,6 +1430,8 @@ class Fairchem1Backend(MLIPBackend):
     InFlightAutoBatcher skip the slow auto memory probe.
     """
 
+    default_relax_work_list_max = 512
+
     def __init__(self, backend: str, ckpt_file: str, max_memory_scaler: float):
         super().__init__()
         self.backend = backend
@@ -978,6 +1442,9 @@ class Fairchem1Backend(MLIPBackend):
         _pin_cuda_device(device)
         self.ckpt_path = _hf_download(
             "fairchem/OMAT24", self.ckpt_file, os.environ.get("HF_TOKEN")
+        )
+        self.supported_atomic_numbers = _checkpoint_supported_atomic_numbers(
+            self.ckpt_path
         )
         from fairchem.core.common.relaxation.ase_utils import OCPCalculator
 
@@ -1006,7 +1473,7 @@ class Fairchem1Backend(MLIPBackend):
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -1061,6 +1528,15 @@ class Fairchem1Backend(MLIPBackend):
                     **subset_stats,
                     "wall_s": time.perf_counter() - t0}
         except Exception as e:  # noqa: BLE001
+            if _looks_like_cuda_oom(e):
+                _release_cuda_cache(e)
+                errors["__batch__"] = f"CUDA out of memory: {str(e)[:200]}"
+                return {"backend": self.backend, "energies_ev": energies,
+                        "relaxed_cifs": relaxed, "errors": errors,
+                        "error_code": "resource_exhausted", "retryable": False,
+                        "batched": False, "wall_s": time.perf_counter() - t0}
+            if _looks_like_cuda_poison(e):
+                raise
             errors["__batch__"] = f"torch-sim batch failed, fell back: {str(e)[:200]}"
             out = self._serve_relax_serial(payload)
             out["errors"].update(errors)
@@ -1080,6 +1556,8 @@ class EquflashV2Backend(MLIPBackend):
     """
 
     backend = "equflashv2"
+    default_relax_work_list_max = 512
+    supported_atomic_numbers = EQUFLASHV2_SUPPORTED_ATOMIC_NUMBERS
     CKPT_URL = os.environ.get(
         "EQUFLASHV2_URL", "https://api.figshare.com/v2/file/download/65435007"
     )
@@ -1100,6 +1578,9 @@ class EquflashV2Backend(MLIPBackend):
         self._startup_log("resolving EquFlashV2 checkpoint")
         stage = time.perf_counter()
         self.ckpt = _figshare_download(self.CKPT_URL, "equflashv2-OAM.pt")
+        self.supported_atomic_numbers = _checkpoint_supported_atomic_numbers(
+            self.ckpt
+        )
         self._startup_log(f"checkpoint ready at {self.ckpt}", stage)
         # TorchSim is primary for both /relax and /score. Importing FairChem's
         # ASE calculator stack dominated startup even though it is used only
@@ -1289,7 +1770,7 @@ class EquflashV2Backend(MLIPBackend):
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -1340,6 +1821,15 @@ class EquflashV2Backend(MLIPBackend):
                     **subset_stats,
                     "wall_s": time.perf_counter() - t0}
         except Exception as e:  # noqa: BLE001
+            if _looks_like_cuda_oom(e):
+                _release_cuda_cache(e)
+                errors["__batch__"] = f"CUDA out of memory: {str(e)[:200]}"
+                return {"backend": self.backend, "energies_ev": energies,
+                        "relaxed_cifs": relaxed, "errors": errors,
+                        "error_code": "resource_exhausted", "retryable": False,
+                        "batched": False, "wall_s": time.perf_counter() - t0}
+            if _looks_like_cuda_poison(e):
+                raise
             # Initialization/configuration failed before recursive isolation
             # could run. Return a batch-level error instead of silently turning
             # as many as 512 structures into a multi-minute serial job.
@@ -1358,7 +1848,7 @@ class EquflashV2Backend(MLIPBackend):
         for i, cif in enumerate(cifs):
             try:
                 atoms = _atoms_from_cif(cif)
-                bad = _prescreen(atoms)
+                bad = self._prescreen(atoms)
                 if bad:
                     errors[str(i)] = bad
                     continue
@@ -1393,13 +1883,21 @@ class EquflashV2Backend(MLIPBackend):
                     energies[orig_i] = float(energy)
                 return
             except Exception as exc:  # noqa: BLE001 - isolate bad member
-                try:
-                    import torch
-
-                    if torch.cuda.is_available():
-                        torch.cuda.empty_cache()
-                except Exception:  # noqa: BLE001, S110 - best-effort cleanup
-                    pass
+                if _looks_like_cuda_oom(exc):
+                    message = str(exc)[:200]
+                    _release_cuda_cache(exc)
+                    if len(batch) > 1:
+                        mid = len(batch) // 2
+                        score_subset(batch[:mid], indices[:mid])
+                        score_subset(batch[mid:], indices[mid:])
+                    else:
+                        errors[str(indices[0])] = (
+                            "CUDA out of memory after batch isolation: " + message
+                        )
+                    return
+                if _looks_like_cuda_poison(exc):
+                    raise
+                _release_cuda_cache(exc)
                 if len(batch) > 1:
                     mid = len(batch) // 2
                     score_subset(batch[:mid], indices[:mid])

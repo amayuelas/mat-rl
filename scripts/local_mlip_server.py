@@ -81,6 +81,7 @@ def build_app(backend_name: str, device: str):
     print(f"[local_mlip_server] backend={backend_name} ready in {load_s:.1f}s")
 
     app = FastAPI(title=f"matrl-mlip-local-{backend_name}")
+    app.state.mlip_impl = impl
 
     @app.get("/health")
     async def health() -> dict:
@@ -89,9 +90,16 @@ def build_app(backend_name: str, device: str):
         judge against the wrong model."""
         return {
             "backend": impl.backend,
-            "ready": True,
+            "ready": not impl.restart_requested,
+            "restart_requested": impl.restart_requested,
             "device": device,
             "load_s": round(load_s, 2),
+            "supported_atomic_numbers": (
+                sorted(impl.supported_atomic_numbers)
+                if impl.supported_atomic_numbers is not None
+                else None
+            ),
+            "relax": impl.stats_snapshot()["relax_dispatcher"],
         }
 
     @app.get("/stats")
@@ -171,6 +179,33 @@ def main() -> None:
     import uvicorn
 
     app = build_app(args.backend, args.device)
+
+    def _replace_process(reason: str) -> None:
+        """Re-exec after the poison response has had time to reach clients."""
+        delay_s = max(
+            0.1, float(os.environ.get("MATRL_MLIP_RESTART_DELAY_S", "1.0"))
+        )
+
+        def _reexec() -> None:
+            print(
+                f"[local_mlip_server] replacing poisoned process: {reason}",
+                flush=True,
+            )
+            argv = [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]]
+            try:
+                os.execv(sys.executable, argv)
+            except BaseException as exc:
+                # A poisoned process must never resume serving if replacement
+                # itself fails. The external guard/scheduler can replace this
+                # explicit failure exit.
+                print(f"[local_mlip_server] re-exec failed: {exc}", flush=True)
+                os._exit(70)
+
+        timer = threading.Timer(delay_s, _reexec)
+        timer.daemon = True
+        timer.start()
+
+    app.state.mlip_impl.set_restart_callback(_replace_process)
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 from typing import Any
 
@@ -72,6 +73,8 @@ async def test_score_null_energy_is_nan_invalid(monkeypatch):
     monkeypatch.setattr(ev, "_post", _post)
     out = await ev.score(_na_cl())
     assert out["valid"] is False
+    assert out["failure_kind"] == "invalid_structure"
+    assert out["error_code"] == "invalid_structure"
     assert math.isnan(out["formation_energy"])
     assert math.isnan(out["e_above_hull"])
 
@@ -79,6 +82,7 @@ async def test_score_null_energy_is_nan_invalid(monkeypatch):
 @pytest.mark.asyncio
 async def test_score_transport_error_is_nan_invalid(monkeypatch):
     ev = _evaluator()
+    ev._relax_retries = 0
 
     async def _post(url: str, payload: dict) -> dict:
         raise ConnectionError("server unreachable")
@@ -86,7 +90,79 @@ async def test_score_transport_error_is_nan_invalid(monkeypatch):
     monkeypatch.setattr(ev, "_post", _post)
     out = await ev.score(_na_cl())
     assert out["valid"] is False
+    assert out["failure_kind"] == "infrastructure"
     assert math.isnan(out["e_above_hull"])
+
+
+@pytest.mark.asyncio
+async def test_indexed_score_error_is_structure_local(monkeypatch):
+    ev = _evaluator()
+
+    async def _post(url: str, payload: dict) -> dict:
+        return {
+            "energies_ev": [None],
+            "errors": {"0": "model rejected this structure"},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    out = await ev.score(_na_cl())
+
+    assert out["valid"] is False
+    assert out["failure_kind"] == "structure_error"
+    assert out["error_code"] == "score_failed"
+
+
+@pytest.mark.asyncio
+async def test_score_transport_error_retries_same_batch(monkeypatch):
+    ev = _evaluator()
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        if len(calls) == 1:
+            raise ConnectionError("server restarting")
+        return {"energies_ev": [-40.0], "errors": {}}
+
+    async def _no_sleep(delay: float) -> None:
+        return None
+
+    monkeypatch.setattr(ev, "_post", _post)
+    monkeypatch.setattr(asyncio, "sleep", _no_sleep)
+    out = await ev.score(_na_cl())
+
+    assert out["valid"] is True
+    assert calls[0] == calls[1]
+
+
+@pytest.mark.asyncio
+async def test_score_indexed_cuda_error_retries_same_batch(monkeypatch):
+    """A poisoned worker often returns HTTP 200 with an indexed CUDA error."""
+    ev = _evaluator()
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        if len(calls) == 1:
+            return {
+                "backend": "equflashv2",
+                "energies_ev": [None],
+                "errors": {"0": "CUDA error: device-side assert triggered"},
+            }
+        return {
+            "backend": "equflashv2",
+            "energies_ev": [-40.0],
+            "errors": {},
+        }
+
+    async def _no_sleep(delay: float) -> None:
+        return None
+
+    monkeypatch.setattr(ev, "_post", _post)
+    monkeypatch.setattr(asyncio, "sleep", _no_sleep)
+    out = await ev.score(_na_cl())
+
+    assert out["valid"] is True
+    assert calls[0] == calls[1]
 
 
 @pytest.mark.asyncio
@@ -334,14 +410,250 @@ def test_constructor_reads_env(monkeypatch):
     assert ev._relax_max_batch == 12
 
 
-def test_relax_batch_default_is_unbatched(monkeypatch):
-    """Deployed default is 1 — batched relax hits a device-side assert on
-    heterogeneous cells that poisons the server's CUDA context (see the
-    comment on _relax_max_batch). Coalescing, not batching, is the win.
-    Raise this once the server's batched path is verified on mixed sizes."""
+def test_relax_batch_default_is_backend_aware(monkeypatch):
+    """Autobatched models get a deep list; unknown models stay conservative."""
     monkeypatch.delenv("MATRL_MLIP_RELAX_MAX_BATCH", raising=False)
     ev = _evaluator()
-    assert ev._relax_max_batch == 1
+    assert ev._relax_max_batch == 32
+    equflash = _evaluator(expect_backend="equflashv2")
+    assert equflash._relax_max_batch == 512
+
+
+def test_relax_batch_default_updates_after_backend_probe(monkeypatch):
+    import matrl.evaluators.remote_mlip as rm
+
+    monkeypatch.delenv("MATRL_MLIP_RELAX_MAX_BATCH", raising=False)
+    monkeypatch.setattr(rm, "probe_backend", lambda url, timeout_s=30.0: "esen")
+    ev = _evaluator()
+    assert ev._relax_max_batch == 32
+    ev.check_backend()
+    assert ev._relax_max_batch == 512
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("symbol", ["Po", "At", "Rn", "Fr", "Ra", "Mt", "Hs"])
+async def test_equflash_unsupported_element_is_invalid_without_http(
+    monkeypatch, symbol
+):
+    ev = _evaluator(expect_backend="equflashv2")
+    # Production learns this from the loaded server's /health response.
+    ev._supported_atomic_numbers = (
+        frozenset(range(1, 84)) | frozenset(range(89, 95))
+    )
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        raise AssertionError("unsupported structure must not reach HTTP/GPU")
+
+    monkeypatch.setattr(ev, "_post", _post)
+    unsupported = Structure(Lattice.cubic(4.0), [symbol], [[0, 0, 0]])
+    out = await ev.relax_score(unsupported)
+
+    assert out["valid"] is False
+    assert out["failure_kind"] == "invalid_structure"
+    assert out["error_code"] == "unsupported_element"
+    assert calls == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("symbol", ["Ac", "Th", "Pa", "U", "Np", "Pu"])
+async def test_equflash_supported_actinide_reaches_http(monkeypatch, symbol):
+    ev = _evaluator(expect_backend="equflashv2")
+    ev._supported_atomic_numbers = (
+        frozenset(range(1, 84)) | frozenset(range(89, 95))
+    )
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        return {
+            "backend": "equflashv2",
+            "energies_ev": [-1.0],
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    supported = Structure(Lattice.cubic(4.0), [symbol], [[0, 0, 0]])
+    out = await ev.relax_score(supported)
+
+    assert out["valid"] is True
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_retryable_backpressure_replays_same_batch(monkeypatch):
+    ev = _evaluator(relax_max_batch=8)
+    # Queue pressure has its own deadline and must not consume this budget.
+    ev._relax_retries = 0
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        if len(calls) <= 3:
+            n = len(payload["cifs"])
+            return {
+                "energies_ev": [None] * n,
+                "relaxed_cifs": [None] * n,
+                "errors": {"__batch__": "relax queue full"},
+                "error_code": "queue_full",
+                "retryable": True,
+            }
+        n = len(payload["cifs"])
+        return {
+            "energies_ev": [-40.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    async def _no_sleep(delay: float) -> None:
+        return None
+
+    monkeypatch.setattr(ev, "_post", _post)
+    monkeypatch.setattr(asyncio, "sleep", _no_sleep)
+    out = await ev.relax_score(_na_cl())
+
+    assert out["valid"] is True
+    assert len(calls) == 4
+    assert all(call == calls[0] for call in calls)
+
+
+@pytest.mark.asyncio
+async def test_indexed_cuda_relax_error_replays_same_batch(monkeypatch):
+    ev = _evaluator()
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        if len(calls) == 1:
+            return {
+                "backend": "equflashv2",
+                "energies_ev": [None],
+                "relaxed_cifs": [None],
+                "errors": {"0": "CUDA error: device-side assert triggered"},
+            }
+        return {
+            "backend": "equflashv2",
+            "energies_ev": [-40.0],
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+        }
+
+    async def _no_sleep(delay: float) -> None:
+        return None
+
+    monkeypatch.setattr(ev, "_post", _post)
+    monkeypatch.setattr(asyncio, "sleep", _no_sleep)
+    out = await ev.relax_score(_na_cl())
+
+    assert out["valid"] is True
+    assert calls[0] == calls[1]
+
+
+@pytest.mark.asyncio
+async def test_poisoned_relax_batch_is_bisected_across_restarts(monkeypatch):
+    ev = _evaluator(relax_max_batch=8)
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        cifs = list(payload["cifs"])
+        calls.append(cifs)
+        if "bad" in cifs:
+            return {
+                "backend": "equflashv2",
+                "energies_ev": [None] * len(cifs),
+                "relaxed_cifs": [None] * len(cifs),
+                "errors": {"__batch__": "CUDA device-side assert"},
+                "error_code": "cuda_context_poisoned",
+                "retryable": True,
+            }
+        return {
+            "backend": "equflashv2",
+            "energies_ev": [-1.0] * len(cifs),
+            "relaxed_cifs": cifs,
+            "errors": {},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    response = await ev._post_relax_with_retry(  # noqa: SLF001
+        "http://fake/relax",
+        {
+            "cifs": ["good-a", "good-b", "bad", "good-c"],
+            "steps": 500,
+            "fmax": 0.02,
+        },
+    )
+
+    assert response["energies_ev"] == [-1.0, -1.0, None, -1.0]
+    assert response["relaxed_cifs"] == ["good-a", "good-b", None, "good-c"]
+    assert response["errors"] == {"2": "CUDA device-side assert"}
+    assert response["error_code"] == "cuda_structure_error"
+    assert calls == [
+        ["good-a", "good-b", "bad", "good-c"],
+        ["good-a", "good-b"],
+        ["bad", "good-c"],
+        ["bad"],
+        ["bad"],
+        ["good-c"],
+    ]
+
+
+@pytest.mark.asyncio
+async def test_indexed_relax_error_does_not_fail_successful_sibling(monkeypatch):
+    ev = _evaluator(relax_max_batch=8)
+
+    async def _post(url: str, payload: dict) -> dict:
+        assert len(payload["cifs"]) == 2
+        return {
+            "energies_ev": [None, -40.0],
+            "relaxed_cifs": [None, payload["cifs"][1]],
+            "errors": {"0": "model rejected this structure"},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    failed, succeeded = await asyncio.gather(
+        ev.relax_score(_na_cl()),
+        ev.relax_score(_k_br()),
+    )
+
+    assert failed["valid"] is False
+    assert failed["failure_kind"] == "structure_error"
+    assert succeeded["valid"] is True
+
+
+@pytest.mark.asyncio
+async def test_cuda_oom_is_not_retried_as_poison(monkeypatch):
+    ev = _evaluator()
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        return {
+            "energies_ev": [None],
+            "relaxed_cifs": [None],
+            "errors": {"0": "CUDA out of memory after batch isolation"},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    out = await ev.relax_score(_na_cl())
+
+    assert len(calls) == 1
+    assert out["failure_kind"] == "infrastructure"
+    assert out["error_code"] == "resource_exhausted"
+
+
+@pytest.mark.asyncio
+async def test_missing_relax_url_is_infrastructure_failure():
+    ev = RemoteMLIPEvaluator(
+        score_url="http://fake/score", hull_cache=_FakeHull()
+    )
+
+    out = await ev.relax_score(_na_cl())
+
+    assert out["valid"] is False
+    assert out["failure_kind"] == "infrastructure"
+    assert out["error_code"] == "relax_url_missing"
 
 
 def test_constructor_requires_score_url(monkeypatch):
@@ -367,13 +679,104 @@ def test_health_url_derived_from_score_url():
     )
 
 
+def test_probe_backend_respects_explicit_not_ready_health(monkeypatch):
+    import urllib.request
+
+    from matrl.evaluators.remote_mlip import probe_backend
+
+    calls = []
+
+    class _Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return json.dumps({
+                "backend": "equflashv2",
+                "ready": False,
+            }).encode()
+
+    def _urlopen(request, timeout):
+        calls.append(request)
+        return _Response()
+
+    monkeypatch.setattr(urllib.request, "urlopen", _urlopen)
+
+    with pytest.raises(RuntimeError, match="not ready"):
+        probe_backend("http://fake/score")
+    assert calls == ["http://fake/health"]
+
+
 def test_check_backend_accepts_match(monkeypatch):
     import matrl.evaluators.remote_mlip as rm
 
     monkeypatch.setattr(rm, "probe_backend", lambda url, timeout_s=30.0: "equflashv2")
+    advertised = frozenset(range(1, 84)) | frozenset(range(89, 95))
+    monkeypatch.setattr(
+        rm,
+        "probe_supported_atomic_numbers",
+        lambda url, timeout_s=30.0: advertised,
+    )
     ev = _evaluator(expect_backend="equflashv2")
     assert ev.check_backend() == "equflashv2"
     assert ev.backend == "equflashv2"
+    assert ev._supported_atomic_numbers == advertised
+
+
+def test_probe_supported_atomic_numbers_reads_health(monkeypatch):
+    import urllib.request
+
+    import matrl.evaluators.remote_mlip as rm
+
+    class _Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps({
+                "backend": "equflashv2",
+                "ready": True,
+                "supported_atomic_numbers": [1, 8, 89, 94],
+            }).encode()
+
+    monkeypatch.setattr(
+        urllib.request, "urlopen", lambda request, timeout: _Response()
+    )
+
+    assert rm.probe_supported_atomic_numbers("http://fake/score") == frozenset(
+        {1, 8, 89, 94}
+    )
+
+
+def test_check_backend_waits_through_restart(monkeypatch):
+    import matrl.evaluators.remote_mlip as rm
+
+    outcomes = [
+        RuntimeError("connection refused"),
+        RuntimeError("server not ready"),
+        "equflashv2",
+    ]
+    sleeps = []
+
+    def _probe(url, timeout_s=30.0):
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(rm, "probe_backend", _probe)
+    monkeypatch.setattr(rm.time, "sleep", sleeps.append)
+    ev = _evaluator(expect_backend="equflashv2")
+    ev._backend_ready_backoff_s = 0.1
+
+    assert ev.check_backend(readiness_timeout_s=10) == "equflashv2"
+    assert sleeps == [0.1, 0.1]
 
 
 def test_check_backend_rejects_mismatch(monkeypatch):
@@ -393,8 +796,8 @@ def test_expect_backend_from_env(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_response_backend_mismatch_logged_not_raised(monkeypatch, caplog):
-    """Scoring keeps its never-raise contract even when the model is wrong."""
+async def test_response_backend_mismatch_fails_closed(monkeypatch, caplog):
+    """A server replaced mid-run must not contribute another model's energy."""
     ev = _evaluator(expect_backend="equflashv2")
 
     async def _post(url: str, payload: dict) -> dict:
@@ -404,8 +807,10 @@ async def test_response_backend_mismatch_logged_not_raised(monkeypatch, caplog):
     monkeypatch.setattr(ev, "_post", _post)
     with caplog.at_level("ERROR"):
         out = await ev.score(_na_cl())
-    assert out["valid"] is True
-    assert ev.backend == "esen"
+    assert out["valid"] is False
+    assert out["failure_kind"] == "infrastructure"
+    assert out["error_code"] == "score_failed"
+    assert ev.backend is None
     assert any(
         "backend mismatch" in r.getMessage().lower() for r in caplog.records
     )
@@ -440,6 +845,7 @@ async def test_timing_stats_accumulate(monkeypatch):
 @pytest.mark.asyncio
 async def test_timing_counts_failed_requests(monkeypatch):
     ev = _evaluator()
+    ev._relax_retries = 0
 
     async def _post(url: str, payload: dict) -> dict:
         raise RuntimeError("connection refused")
@@ -539,7 +945,7 @@ async def test_relax_keeps_many_requests_in_flight_for_server_batching(monkeypat
     """The client must offer concurrency so the server dispatcher can batch.
 
     The server's _RelaxDispatcher coalesces whatever is in flight into one
-    physical GPU batch. A client that keeps a single request outstanding gives
+    TorchSim work list. A client that keeps a single request outstanding gives
     it nothing to coalesce, so every "batch" is a batch of one. Measured
     2026-08-07 on equflashv2/A100 through this evaluator, 128 heterogeneous
     cells: 1 in flight -> 21.4 structures/min, 32 in flight -> 244.6/min.
@@ -597,3 +1003,53 @@ async def test_relax_inflight_is_configurable(monkeypatch):
     monkeypatch.setattr(ev, "_post", _post)
     await asyncio.gather(*(ev.relax_score(_na_cl()) for _ in range(8)))
     assert peak == 1, f"expected serialized relax with INFLIGHT=1, saw {peak} concurrent"
+
+
+@pytest.mark.asyncio
+async def test_dead_flushers_are_replaced_per_replica(monkeypatch):
+    monkeypatch.setenv("MATRL_MLIP_RELAX_INFLIGHT", "2")
+    ev = RemoteMLIPEvaluator(
+        score_url="http://fake/score",
+        relax_url="http://a/relax,http://b/relax",
+        hull_cache=_FakeHull(),
+    )
+    hold = asyncio.Event()
+
+    async def _hold_flusher(url: str) -> None:
+        await hold.wait()
+
+    monkeypatch.setattr(ev, "_flush_relax_loop", _hold_flusher)
+    ev._ensure_relax_flusher()  # noqa: SLF001
+    original_b = {
+        task
+        for task, url in ev._relax_flush_tasks.items()  # noqa: SLF001
+        if url == "http://b/relax"
+    }
+    dead_a = [
+        task
+        for task, url in ev._relax_flush_tasks.items()  # noqa: SLF001
+        if url == "http://a/relax"
+    ]
+    for task in dead_a:
+        task.cancel()
+    await asyncio.gather(*dead_a, return_exceptions=True)
+
+    ev._ensure_relax_flusher()  # noqa: SLF001
+    counts = {
+        url: sum(
+            task_url == url and not task.done()
+            for task, task_url in ev._relax_flush_tasks.items()  # noqa: SLF001
+        )
+        for url in ("http://a/relax", "http://b/relax")
+    }
+    current_b = {
+        task
+        for task, url in ev._relax_flush_tasks.items()  # noqa: SLF001
+        if url == "http://b/relax"
+    }
+
+    assert counts == {"http://a/relax": 2, "http://b/relax": 2}
+    assert current_b == original_b
+    for task in ev._relax_flush_tasks:  # noqa: SLF001
+        task.cancel()
+    await asyncio.gather(*ev._relax_flush_tasks, return_exceptions=True)  # noqa: SLF001

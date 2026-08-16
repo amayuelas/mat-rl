@@ -69,7 +69,8 @@ say "GPUs 0-6 clear"
 # ---- reward server on GPU 7 -----------------------------------------------
 export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
 export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
-export MATRL_MLIP_SERVER_RELAX_MAX_BATCH=512
+export MATRL_MLIP_SERVER_RELAX_MAX_BATCH="${MATRL_MLIP_SERVER_RELAX_MAX_BATCH:-512}"
+export MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY="${MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY:-512}"
 if ! curl -sf --max-time 5 http://127.0.0.1:8300/health >/dev/null 2>&1; then
   say "starting equflashv2 reward server on GPU 7"
   CUDA_VISIBLE_DEVICES=7 setsid nohup .mlip-envs/equflashv2/bin/python \
@@ -94,7 +95,7 @@ sys.exit(0 if (e is not None and e==e) else 1)
 PY
 say "reward server canary OK"
 source scripts/r3_reward_env.sh
-export MATRL_MLIP_RELAX_INFLIGHT="${MATRL_MLIP_RELAX_INFLIGHT:-32}"
+export MATRL_MLIP_RELAX_INFLIGHT="${MATRL_MLIP_RELAX_INFLIGHT:-4}"
 say "relax in-flight per replica: $MATRL_MLIP_RELAX_INFLIGHT"
 
 # guard the reward server for the whole run: a CUDA device-side assert poisons

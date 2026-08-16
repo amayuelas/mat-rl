@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -58,6 +59,39 @@ class _StubBackend(core.MLIPBackend):
                 "wall_s": 0.5}
 
 
+def test_relax_work_list_default_is_backend_aware(monkeypatch):
+    monkeypatch.delenv("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", raising=False)
+    assert _StubBackend()._relax_dispatcher.max_structures == 32
+    assert core.OrbBackend("orb-mpa", "fake")._relax_dispatcher.max_structures == 32
+    assert core.EquflashV2Backend()._relax_dispatcher.max_structures == 512
+    assert (
+        core.Fairchem1Backend("esen", "fake", 1.0)
+        ._relax_dispatcher.max_structures
+        == 512
+    )
+
+
+def test_autobatched_dispatcher_drains_500_queued_structures(monkeypatch):
+    """The HTTP layer must not split TorchSim's scheduling backlog at 32."""
+    monkeypatch.delenv("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", raising=False)
+    dispatcher = core.EquflashV2Backend()._relax_dispatcher
+    dispatcher._pending = [
+        core._RelaxTicket({
+            "cifs": [f"cif-{ticket_i}-{i}" for i in range(100)],
+            "steps": 500,
+            "fmax": 0.02,
+        })
+        for ticket_i in range(5)
+    ]
+
+    tickets = dispatcher._take_batch()
+    payload, sizes = dispatcher._merge(tickets)
+
+    assert sizes == [100] * 5
+    assert len(payload["cifs"]) == 500
+    assert dispatcher._pending == []
+
+
 # --- ServiceStats ------------------------------------------------------------
 
 
@@ -94,6 +128,147 @@ def test_stats_count_errors_and_missing_energies():
     score = b.stats_snapshot()["endpoints"]["score"]
     assert score["ok"] == 1
     assert score["errors"] == 1
+
+
+def test_indexed_cuda_score_error_is_retryable():
+    b = _StubBackend()
+    b._score_impl = lambda payload: {  # noqa: SLF001
+        "backend": "stub",
+        "energies_ev": [None],
+        "errors": {"0": "CUDA error: device-side assert triggered"},
+    }
+
+    out = b.serve_score({"cifs": ["a"]})
+
+    assert out["retryable"] is True
+    assert out["error_code"] == "cuda_context_poisoned"
+    assert b.restart_requested is True
+
+
+def test_indexed_cuda_relax_error_is_retryable(monkeypatch):
+    b = _StubBackend()
+    b._relax_impl = lambda payload: {  # noqa: SLF001
+        "backend": "stub",
+        "energies_ev": [None],
+        "relaxed_cifs": [None],
+        "errors": {"0": "CUDA error: device-side assert triggered"},
+    }
+    monkeypatch.setattr(core, "_dump_pending_batch", lambda payload: None)
+    monkeypatch.setattr(core, "_retain_pending_batch", lambda why: None)
+
+    out = b._execute_relax({"cifs": ["a"]})  # noqa: SLF001
+
+    assert out["retryable"] is True
+    assert out["error_code"] == "cuda_context_poisoned"
+
+
+def test_plain_index_error_is_not_cuda_poison_without_gpu_context():
+    assert not core._looks_like_cuda_poison(  # noqa: SLF001
+        RuntimeError("index out of bounds")
+    )
+    assert core._looks_like_cuda_poison(  # noqa: SLF001
+        RuntimeError("CUDA kernel index out of bounds")
+    )
+
+
+def test_cuda_poison_is_not_recursively_replayed_in_same_process():
+    b = _StubBackend()
+    optimize_calls = []
+
+    def optimize(batch):
+        optimize_calls.append(list(batch))
+        raise RuntimeError("CUDA error: device-side assert triggered")
+
+    with pytest.raises(RuntimeError, match="device-side assert"):
+        b._run_relax_subsets(  # noqa: SLF001
+            atoms_list=["a", "b", "c"],
+            idx_map=[0, 1, 2],
+            cifs=["a", "b", "c"],
+            steps=500,
+            fmax=0.02,
+            energies=[None, None, None],
+            relaxed=[None, None, None],
+            errors={},
+            optimize_batch=optimize,
+        )
+
+    assert optimize_calls == [["a", "b", "c"]]
+
+
+def test_cuda_oom_is_split_and_only_failed_singleton_is_lost(
+    monkeypatch,
+):
+    class FakeCudaOOM(RuntimeError):
+        pass
+
+    fake_cuda = SimpleNamespace(
+        OutOfMemoryError=FakeCudaOOM,
+        is_available=lambda: False,
+        empty_cache=lambda: None,
+    )
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(cuda=fake_cuda))
+    monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
+
+    b = _StubBackend()
+    b._serve_relax_serial = lambda payload: pytest.fail(  # noqa: SLF001
+        "OOM singleton must not be replayed through the same GPU calculator"
+    )
+    optimize_calls = []
+
+    def optimize(batch):
+        optimize_calls.append(list(batch))
+        if "bad" in batch:
+            raise FakeCudaOOM("allocator exhausted")
+        return SimpleNamespace(
+            energy=[-1.0] * len(batch),
+            to_atoms=lambda: list(batch),
+        )
+
+    energies = [None, None, None]
+    relaxed = [None, None, None]
+    errors = {}
+    stats = b._run_relax_subsets(  # noqa: SLF001
+        atoms_list=["good-a", "bad", "good-b"],
+        idx_map=[0, 1, 2],
+        cifs=["good-a", "bad", "good-b"],
+        steps=500,
+        fmax=0.02,
+        energies=energies,
+        relaxed=relaxed,
+        errors=errors,
+        optimize_batch=optimize,
+    )
+
+    assert energies == [-1.0, None, -1.0]
+    assert relaxed == ["relaxed-good-a", None, "relaxed-good-b"]
+    assert "CUDA out of memory" in errors["1"]
+    assert stats["batch_split_retries"] == 2
+    assert stats["serial_fallbacks"] == 0
+    assert optimize_calls == [
+        ["good-a", "bad", "good-b"],
+        ["good-a"],
+        ["bad", "good-b"],
+        ["bad"],
+        ["good-b"],
+    ]
+
+
+def test_cuda_oom_detection_uses_type_and_exception_chain(monkeypatch):
+    class FakeCudaOOM(RuntimeError):
+        pass
+
+    fake_cuda = SimpleNamespace(OutOfMemoryError=FakeCudaOOM)
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(cuda=fake_cuda))
+    wrapped = RuntimeError("backend wrapper")
+    wrapped.__cause__ = FakeCudaOOM("allocation failed")
+
+    assert core._looks_like_cuda_oom(wrapped)  # noqa: SLF001
+    assert core._looks_like_cuda_oom(  # noqa: SLF001
+        RuntimeError("CUDA error: out of memory")
+    )
+    assert not core._looks_like_cuda_poison(  # noqa: SLF001
+        RuntimeError("CUDA out of memory")
+    )
 
 
 def test_load_timed_records_load_seconds():
@@ -424,7 +599,7 @@ def test_equflash_scores_batch_with_primary_torchsim_model(monkeypatch):
     monkeypatch.setitem(sys.modules, "torch_sim", fake_ts)
     monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
     monkeypatch.setattr(
-        core, "_prescreen", lambda atoms: "invalid" if atoms == "bad" else None
+        core, "_prescreen", lambda atoms, **kwargs: "invalid" if atoms == "bad" else None
     )
     b = core.EquflashV2Backend()
     model = FakeModel()
@@ -475,7 +650,7 @@ def test_equflash_batch_failure_isolates_only_bad_singleton(monkeypatch):
     monkeypatch.setitem(sys.modules, "torch_sim.optimizers", type("Optim", (), {})())
     monkeypatch.setitem(sys.modules, "torch_sim.optimizers.cell_filters", cell_filters)
     monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
-    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms, **kwargs: None)
     monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
 
     b = core.EquflashV2Backend()
@@ -560,7 +735,7 @@ def test_orb_batch_failure_isolates_only_bad_singleton(monkeypatch):
         })(),
     )
     monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
-    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms, **kwargs: None)
     monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
 
     b = core.OrbBackend("orb-mpa", "fake-variant")
@@ -638,7 +813,7 @@ def test_esen_batch_failure_isolates_only_bad_singleton(monkeypatch):
         type("FairChemModule", (), {"FairChemModel": object})(),
     )
     monkeypatch.setattr(core, "_atoms_from_cif", lambda cif: cif)
-    monkeypatch.setattr(core, "_prescreen", lambda atoms: None)
+    monkeypatch.setattr(core, "_prescreen", lambda atoms, **kwargs: None)
     monkeypatch.setattr(core, "_cif_from_atoms", lambda atoms: f"relaxed-{atoms}")
 
     b = core.Fairchem1Backend("esen", "fake.pt", 25402.31)
@@ -716,7 +891,7 @@ def test_backend_serializes_concurrent_model_execution():
     assert peak_active == 1
     snapshot = b.stats_snapshot()
     # The first request starts immediately; requests arriving during it become
-    # one following physical batch.
+    # one following backend work list.
     assert sum(physical_sizes) == 4
     assert len(physical_sizes) < 4
     assert snapshot["endpoints"]["relax"]["requests"] == len(physical_sizes)
@@ -779,6 +954,183 @@ def test_dispatcher_demultiplexes_results_and_error_indices():
     assert outputs[2]["errors"] == {"0": "bad second member"}
     assert outputs[1]["fallback_notes"] == {}
     assert outputs[2]["fallback_notes"] == {"0": "serial recovery"}
+
+
+def test_dispatcher_settles_ticket_when_response_splitting_fails():
+    b = _StubBackend()
+    b._relax_impl = lambda payload: None  # noqa: SLF001
+
+    out = b.serve_relax({"cifs": ["a"], "steps": 20, "fmax": 0.1})
+
+    assert out["error_code"] == "worker_failed"
+    assert out["retryable"] is True
+    assert "dispatcher failed" in out["errors"]["__batch__"]
+
+
+def test_dispatcher_requests_process_restart_for_cuda_poison(monkeypatch):
+    b = _StubBackend()
+    reasons = []
+    b.set_restart_callback(reasons.append)
+    monkeypatch.setattr(core, "_dump_pending_batch", lambda payload: None)
+    monkeypatch.setattr(core, "_retain_pending_batch", lambda why: None)
+
+    def poison(payload):
+        raise RuntimeError("CUDA error: device-side assert triggered")
+
+    b._relax_impl = poison
+    out = b.serve_relax({"cifs": ["bad"], "steps": 20, "fmax": 0.1})
+    b._relax_dispatcher._worker.join(timeout=1)  # noqa: SLF001
+
+    assert out["error_code"] == "cuda_context_poisoned"
+    assert out["retryable"] is True
+    assert b.restart_requested is True
+    assert len(reasons) == 1 and "device-side assert" in reasons[0]
+
+
+def test_restart_quarantines_already_accepted_queued_tickets():
+    b = _StubBackend()
+    ticket = core._RelaxTicket({"cifs": ["a"]})  # noqa: SLF001
+    b._relax_dispatcher._pending.append(ticket)  # noqa: SLF001
+
+    b.request_restart("test fatal GPU failure")
+
+    assert ticket.done.wait(timeout=1)
+    assert ticket.response["error_code"] == "server_restarting"
+    assert ticket.response["retryable"] is True
+    assert b._relax_dispatcher._pending == []  # noqa: SLF001
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+def test_dispatcher_fatal_base_exception_settles_then_restarts(monkeypatch):
+    b = _StubBackend()
+    reasons = []
+    b.set_restart_callback(reasons.append)
+    monkeypatch.setattr(core, "_dump_pending_batch", lambda payload: None)
+    monkeypatch.setattr(core, "_retain_pending_batch", lambda why: None)
+
+    def fatal(payload):
+        raise SystemExit("fatal worker exit")
+
+    b._relax_impl = fatal
+    out = b.serve_relax({"cifs": ["a"], "steps": 20, "fmax": 0.1})
+    b._relax_dispatcher._worker.join(timeout=1)  # noqa: SLF001
+
+    assert out["error_code"] == "server_restarting"
+    assert out["retryable"] is True
+    assert b.restart_requested is True
+    assert len(reasons) == 1 and "SystemExit" in reasons[0]
+
+
+def test_dispatcher_restarts_a_dead_worker_thread():
+    b = _StubBackend()
+    dead = threading.Thread(target=lambda: None)
+    dead.start()
+    dead.join()
+    b._relax_dispatcher._worker = dead  # noqa: SLF001
+
+    out = b.serve_relax({"cifs": ["a"], "steps": 20, "fmax": 0.1})
+
+    assert out["energies_ev"] == [-2.0]
+    assert b._relax_dispatcher._worker.is_alive()  # noqa: SLF001
+
+
+def test_dispatcher_applies_bounded_backpressure(monkeypatch):
+    monkeypatch.setenv("MATRL_MLIP_SERVER_RELAX_MAX_BATCH", "2")
+    monkeypatch.setenv("MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY", "2")
+    b = _StubBackend()
+    started = threading.Event()
+    release = threading.Event()
+
+    def blocked_relax(payload: dict) -> dict:
+        started.set()
+        release.wait(timeout=2)
+        n = len(payload["cifs"])
+        return {
+            "backend": "stub",
+            "energies_ev": [-2.0] * n,
+            "relaxed_cifs": list(payload["cifs"]),
+            "errors": {},
+            "batched": True,
+        }
+
+    b._relax_impl = blocked_relax
+    first = threading.Thread(target=b.serve_relax, args=({"cifs": ["active"]},))
+    first.start()
+    assert started.wait(timeout=2)
+    second = threading.Thread(target=b.serve_relax, args=({"cifs": ["queued"]},))
+    second.start()
+    deadline = time.time() + 2
+    while b.stats_snapshot()["relax_dispatcher"]["queued_structures"] < 1:
+        assert time.time() < deadline
+        time.sleep(0.005)
+
+    rejected = b.serve_relax({"cifs": ["overflow-a", "overflow-b"]})
+    assert rejected["error_code"] == "queue_full"
+    assert rejected["retryable"] is True
+    assert b.stats_snapshot()["relax_dispatcher"]["rejected_requests"] == 1
+
+    release.set()
+    first.join()
+    second.join()
+
+
+def test_element_capability_is_backend_specific():
+    from ase import Atoms
+
+    equflash = core.EquflashV2Backend()
+    orb = core.OrbBackend("orb-mpa", "fake")
+
+    for symbol in ("Ac", "Th", "Pa", "U", "Np", "Pu"):
+        atoms = Atoms(symbol, positions=[[0, 0, 0]], cell=[4, 4, 4], pbc=True)
+        assert equflash._prescreen(atoms) is None
+
+    for symbol in ("Po", "At", "Rn", "Fr", "Ra", "Mt", "Hs"):
+        atoms = Atoms(symbol, positions=[[0, 0, 0]], cell=[4, 4, 4], pbc=True)
+        assert "unsupported element" in equflash._prescreen(atoms)
+        assert orb._prescreen(atoms) is None
+
+    assert equflash.stats_snapshot()["supported_atomic_numbers"] == [
+        *range(1, 84),
+        *range(89, 95),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("model_config", "expected"),
+    [
+        ({"type_map": {1: 0, 8: 1, 92: 2}}, frozenset({1, 8, 92})),
+        ({"max_num_elements": 90}, frozenset(range(1, 90))),
+        ({"max_num_elements": 128}, frozenset(range(1, 119))),
+    ],
+)
+def test_checkpoint_capability_is_derived_from_model_config(
+    monkeypatch, model_config, expected
+):
+    import torch
+
+    monkeypatch.setattr(
+        torch,
+        "load",
+        lambda *args, **kwargs: {"config": {"model": model_config}},
+    )
+
+    assert core._checkpoint_supported_atomic_numbers("fake.pt") == expected
+
+
+@pytest.mark.asyncio
+async def test_remote_judge_aborts_on_infrastructure_failure():
+    class FailedEvaluator:
+        async def relax_score(self, structure, **kwargs):
+            return {
+                "relaxed_structure": structure,
+                "e_above_hull": float("nan"),
+                "failure_kind": "infrastructure",
+                "error_code": "relax_failed",
+                "error": "server disconnected after retries",
+            }
+
+    with pytest.raises(RuntimeError, match="infrastructure failure"):
+        await sfe.remote_relax_and_score_all([object()], FailedEvaluator())
 
 
 def test_load_timed_warms_before_marking_load_complete():

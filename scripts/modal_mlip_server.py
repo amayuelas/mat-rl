@@ -45,6 +45,7 @@ scripts/local_mlip_server.py.
 from __future__ import annotations
 
 import os
+import threading
 
 import modal
 
@@ -159,6 +160,20 @@ class _ModalWrapper:
         import mlip_service_core as _core  # container-side import
 
         self.impl = _core.BACKENDS[self.core_backend]()
+
+        def _replace_container(reason: str) -> None:
+            # Modal replaces a terminated container on the client's retry.
+            # Delay briefly so the explicit poison response can be delivered;
+            # a transport race is still safe because the request is retained.
+            def _exit() -> None:
+                print(f"[modal_mlip_server] replacing poisoned container: {reason}")
+                os._exit(70)
+
+            timer = threading.Timer(1.0, _exit)
+            timer.daemon = True
+            timer.start()
+
+        self.impl.set_restart_callback(_replace_container)
         # load_timed records model-construction time into impl.stats, so cold
         # start shows up in the same accounting as request wall time.
         self.impl.load_timed(device="cuda")
