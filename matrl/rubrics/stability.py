@@ -88,6 +88,22 @@ def _require_mlip_measurement(result: dict) -> None:
         )
 
 
+async def _settle_group_calls(calls) -> list[float]:
+    """Await every per-structure call before propagating any failure.
+
+    Indexed structure failures normally return reward zero rather than raising.
+    Infrastructure and programming failures still propagate, but only after
+    sibling MLIP work has settled so it is not abandoned in the shared queue.
+    """
+    import asyncio
+
+    settled = await asyncio.gather(*calls, return_exceptions=True)
+    failures = [item for item in settled if isinstance(item, BaseException)]
+    if failures:
+        raise failures[0]
+    return list(settled)
+
+
 async def stability_reward(state, chgnet, **kwargs) -> float:
     """Bounded transform of e_above_hull from CHGNet, gated on novelty.
 
@@ -233,9 +249,9 @@ async def stability_reward_relaxed_ensemble(states, chgnet, mace, **kwargs) -> l
     relaxed structure is near-hull. Reward = relaxed CHGNet stability shaping
     × novelty gate × ensemble gate × uniqueness gate.
     """
-    bases: list[float] = []
-    for state in states:
-        bases.append(await _relaxed_ensemble_single(state, chgnet, mace))
+    bases = await _settle_group_calls(
+        _relaxed_ensemble_single(state, chgnet, mace) for state in states
+    )
     keys = _group_keys(states)
     out: list[float] = []
     for i, (base, key) in enumerate(zip(bases, keys)):
@@ -441,14 +457,10 @@ async def stability_reward_honest(states, chgnet, **kwargs) -> list[float]:
     is on by default; set env MATRL_COMPOSITION_NOVELTY=0 to ablate it (it is the
     one n=1-motivated piece of the design)."""
     use_cn = os.environ.get("MATRL_COMPOSITION_NOVELTY", "1") != "0"
-    # gather instead of a sequential loop: with the CHGNet worker pool
-    # (CHGNET_DEVICES/CHGNET_WORKERS_PER_DEVICE) states relax concurrently.
-    # Order-preserving and per-state independent, so reward values are
-    # identical to the serial path.
-    import asyncio as _asyncio
-
-    bases: list[float] = list(
-        await _asyncio.gather(*(_honest_single(s, chgnet, use_cn) for s in states))
+    # Settle instead of fail-fast gather: a deterministic error in one
+    # structure must not abandon the other MLIP calls sharing its GRPO group.
+    bases = await _settle_group_calls(
+        _honest_single(s, chgnet, use_cn) for s in states
     )
     keys = _group_keys(states)
     memory = _repetition_memory()

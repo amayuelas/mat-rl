@@ -68,6 +68,8 @@ _DEFAULT_RELAX_STEPS = int(os.environ.get("MATRL_RELAX_STEPS", "20"))
 _DEFAULT_RELAX_FMAX = float(os.environ.get("MATRL_RELAX_FMAX", "0.1"))
 
 _NAN = float("nan")
+_CUDA_CONTEXT_POISONED = "cuda_context_poisoned"
+_CUDA_STRUCTURE_ERROR = "cuda_structure_error"
 
 
 def _nan_result(
@@ -136,6 +138,63 @@ def _invalid_structure_error_code(error: Any) -> str | None:
     if any(token in message for token in _INVALID_STRUCTURE_ERROR_TOKENS):
         return "invalid_structure"
     return None
+
+
+def _is_cuda_resource_exhaustion(error: Any) -> bool:
+    if not error:
+        return False
+    message = str(error).lower()
+    return (
+        "cuda out of memory" in message
+        or "cuda error: out of memory" in message
+    )
+
+
+def _is_cuda_poison_error(error: Any) -> bool:
+    if not error:
+        return False
+    message = str(error).lower()
+    if any(
+        token in message
+        for token in (
+            "device-side assert",
+            "illegal memory access",
+            "unspecified launch failure",
+            "misaligned address",
+            "scattergatherkernel.cu",
+            "cublas_status_execution_failed",
+        )
+    ):
+        return True
+    return (
+        "index out of bounds" in message
+        and any(context in message for context in ("cuda", "kernel", ".cu:"))
+    )
+
+
+def _response_is_cuda_poison(response: dict[str, Any]) -> bool:
+    return response.get("error_code") == _CUDA_CONTEXT_POISONED or any(
+        _is_cuda_poison_error(error)
+        for error in (response.get("errors") or {}).values()
+    )
+
+
+def _failure_metadata(
+    error: Any,
+    *,
+    batch_failure: bool,
+    response_code: str | None,
+    default_code: str,
+) -> tuple[str, str]:
+    """Keep indexed structure failures separate from service failures."""
+    invalid_code = _invalid_structure_error_code(error)
+    if invalid_code:
+        return "invalid_structure", invalid_code
+    if _is_cuda_resource_exhaustion(error):
+        return "infrastructure", "resource_exhausted"
+    if batch_failure:
+        return "infrastructure", response_code or default_code
+    return "structure_error", response_code or default_code
 
 
 class _RetryableMLIPResponse(RuntimeError):
@@ -339,7 +398,7 @@ class RemoteMLIPEvaluator:
         self._relax_pending: dict[
             tuple[int, float], list[tuple[str, asyncio.Future]]
         ] = {}
-        self._relax_flush_tasks: list[asyncio.Task] = []
+        self._relax_flush_tasks: dict[asyncio.Task, str] = {}
         self._session: Any = None  # aiohttp.ClientSession, lazily created
         self._timing: dict[str, dict[str, float]] = {}
 
@@ -591,9 +650,10 @@ class RemoteMLIPEvaluator:
             del self._score_pending[: len(batch)]
             energies: list[Any]
             errors: dict[str, Any] = {}
+            response_code: str | None = None
             t0 = time.perf_counter()
             try:
-                resp = await self._post_with_retry(
+                resp = await self._post_with_poison_isolation(
                     self._score_url,
                     {"cifs": [cif for cif, _ in batch]},
                     endpoint="score",
@@ -603,6 +663,7 @@ class RemoteMLIPEvaluator:
                 self._record("score", len(batch), t0, resp)
                 energies = resp.get("energies_ev") or []
                 errors = resp.get("errors") or {}
+                response_code = resp.get("error_code")
                 if errors:
                     logger.warning("remote MLIP score errors: %s", errors)
             except Exception as e:  # noqa: BLE001 — resolve futures, never leak
@@ -612,9 +673,20 @@ class RemoteMLIPEvaluator:
                 errors = {"__batch__": str(e)}
             for i, (_, fut) in enumerate(batch):
                 if not fut.done():
+                    indexed_error = errors.get(str(i))
+                    batch_error = errors.get("__batch__")
+                    error = indexed_error or batch_error
+                    failure_kind, error_code = _failure_metadata(
+                        error,
+                        batch_failure=indexed_error is None,
+                        response_code=response_code,
+                        default_code="score_failed",
+                    )
                     fut.set_result((
                         energies[i] if i < len(energies) else None,
-                        errors.get(str(i)) or errors.get("__batch__"),
+                        error,
+                        failure_kind,
+                        error_code,
                     ))
 
     async def score(self, structure: "Structure") -> dict[str, Any]:
@@ -636,13 +708,11 @@ class RemoteMLIPEvaluator:
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         self._score_pending.append((cif, fut))
         self._ensure_score_flusher()
-        e_tot, error = await fut
+        e_tot, error, failure_kind, error_code = await fut
         if e_tot is None:
-            invalid_code = _invalid_structure_error_code(error)
-            kind = "invalid_structure" if invalid_code else "infrastructure"
             return _nan_result(
-                failure_kind=kind,
-                error_code=invalid_code or "score_failed",
+                failure_kind=failure_kind,
+                error_code=error_code,
                 error=str(error) if error else None,
             )
         try:
@@ -667,8 +737,11 @@ class RemoteMLIPEvaluator:
             token in str(error).lower()
             for error in (resp.get("errors") or {}).values()
             for token in (
-                "cuda", "device-side assert", "dispatcher failed",
-                "worker failed", "initialization failed", "cublas",
+                "device-side assert", "illegal memory access",
+                "unspecified launch failure", "misaligned address",
+                "scattergatherkernel.cu",
+                "cublas_status_execution_failed", "dispatcher failed",
+                "worker failed", "initialization failed",
             )
         )
 
@@ -694,6 +767,11 @@ class RemoteMLIPEvaluator:
             response: dict[str, Any] | None = None
             try:
                 response = await self._post(url, payload)
+                # A poisoned process must be replaced before any replay. Hand
+                # the retained payload to the cross-process isolator instead
+                # of spending all outage attempts on the unchanged work list.
+                if _response_is_cuda_poison(response):
+                    return response
                 if not retry_responses or not self._response_is_retryable(response):
                     return response
                 response_exc: Exception = _RetryableMLIPResponse(response)
@@ -736,10 +814,152 @@ class RemoteMLIPEvaluator:
             )
             await asyncio.sleep(delay)
 
+    @staticmethod
+    def _isolated_poison_response(
+        response: dict[str, Any], payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        detail = str(
+            (response.get("errors") or {}).get("__batch__")
+            or next(iter((response.get("errors") or {}).values()), None)
+            or "structure repeatedly poisoned a fresh CUDA context"
+        )
+        isolated = {
+            **response,
+            "energies_ev": [None],
+            "errors": {"0": detail},
+            "error_code": _CUDA_STRUCTURE_ERROR,
+            "retryable": False,
+        }
+        if "steps" in payload or "relaxed_cifs" in response:
+            isolated["relaxed_cifs"] = [None]
+        return isolated
+
+    @staticmethod
+    def _merge_isolated_responses(
+        responses: list[tuple[int, dict[str, Any]]],
+    ) -> dict[str, Any]:
+        """Reassemble recursively isolated sub-batches in original order."""
+        total = sum(size for size, _ in responses)
+        energies: list[Any] = [None] * total
+        include_relaxed = any(
+            "relaxed_cifs" in response for _, response in responses
+        )
+        relaxed: list[Any] = [None] * total
+        errors: dict[str, Any] = {}
+        fallback_notes: dict[str, Any] = {}
+        offset = 0
+        wall_s = 0.0
+        backend: str | None = None
+        error_code: str | None = None
+        for size, response in responses:
+            backend = backend or response.get("backend")
+            source_energies = response.get("energies_ev") or []
+            source_relaxed = response.get("relaxed_cifs") or []
+            for local_i in range(size):
+                if local_i < len(source_energies):
+                    energies[offset + local_i] = source_energies[local_i]
+                if include_relaxed and local_i < len(source_relaxed):
+                    relaxed[offset + local_i] = source_relaxed[local_i]
+            for key, value in (response.get("errors") or {}).items():
+                if key == "__batch__":
+                    errors[key] = value
+                else:
+                    errors[str(offset + int(key))] = value
+            for key, value in (response.get("fallback_notes") or {}).items():
+                fallback_notes[str(offset + int(key))] = value
+            if response.get("error_code") == _CUDA_STRUCTURE_ERROR:
+                error_code = _CUDA_STRUCTURE_ERROR
+            try:
+                wall_s += float(response.get("wall_s") or 0.0)
+            except (TypeError, ValueError):
+                pass
+            offset += size
+        merged: dict[str, Any] = {
+            "backend": backend,
+            "energies_ev": energies,
+            "errors": errors,
+            "wall_s": wall_s,
+            "retryable": False,
+        }
+        if include_relaxed:
+            merged["relaxed_cifs"] = relaxed
+        if fallback_notes:
+            merged["fallback_notes"] = fallback_notes
+        if error_code:
+            merged["error_code"] = error_code
+        return merged
+
+    async def _post_with_poison_isolation(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        *,
+        endpoint: str,
+        retry_responses: bool,
+        _singleton_retry: bool = True,
+    ) -> dict[str, Any]:
+        """Bisect a deterministic CUDA poison across replaced processes.
+
+        Recursion never occurs inside the poisoned server. Each child waits
+        through ``server_restarting`` and transport failures in
+        ``_post_with_retry``, so it reaches a freshly loaded model instance.
+        """
+        response = await self._post_with_retry(
+            url,
+            payload,
+            endpoint=endpoint,
+            retry_responses=retry_responses,
+        )
+        if not _response_is_cuda_poison(response):
+            return response
+
+        cifs = list(payload.get("cifs") or [])
+        if len(cifs) <= 1:
+            if _singleton_retry:
+                logger.warning(
+                    "remote MLIP %s singleton poisoned CUDA; retrying once "
+                    "after process replacement",
+                    endpoint,
+                )
+                return await self._post_with_poison_isolation(
+                    url,
+                    payload,
+                    endpoint=endpoint,
+                    retry_responses=retry_responses,
+                    _singleton_retry=False,
+                )
+            return self._isolated_poison_response(response, payload)
+
+        midpoint = len(cifs) // 2
+        child_payloads = [
+            {**payload, "cifs": cifs[:midpoint]},
+            {**payload, "cifs": cifs[midpoint:]},
+        ]
+        logger.warning(
+            "remote MLIP %s batch of %d poisoned CUDA; isolating as %d + %d "
+            "across process replacements",
+            endpoint,
+            len(cifs),
+            len(child_payloads[0]["cifs"]),
+            len(child_payloads[1]["cifs"]),
+        )
+        # Sequential by design: the first child may itself request another
+        # replacement, and the second must not enter that dying model.
+        children: list[tuple[int, dict[str, Any]]] = []
+        for child in child_payloads:
+            child_response = await self._post_with_poison_isolation(
+                url,
+                child,
+                endpoint=endpoint,
+                retry_responses=retry_responses,
+            )
+            children.append((len(child["cifs"]), child_response))
+        return self._merge_isolated_responses(children)
+
     async def _post_relax_with_retry(
         self, url: str, payload: dict[str, Any]
     ) -> dict[str, Any]:
-        return await self._post_with_retry(
+        return await self._post_with_poison_isolation(
             url, payload, endpoint="relax", retry_responses=True
         )
 
@@ -771,10 +991,16 @@ class RemoteMLIPEvaluator:
         behaviour against a server without a dispatcher.
         """
         loop = asyncio.get_running_loop()
-        alive = [t for t in self._relax_flush_tasks if not t.done()]
-        want = [u for u in self._relax_urls for _ in range(self._relax_inflight)]
-        for url in want[len(alive):]:
-            alive.append(loop.create_task(self._flush_relax_loop(url)))
+        alive = {
+            task: url
+            for task, url in self._relax_flush_tasks.items()
+            if not task.done()
+        }
+        for url in self._relax_urls:
+            have = sum(alive_url == url for alive_url in alive.values())
+            for _ in range(self._relax_inflight - have):
+                task = loop.create_task(self._flush_relax_loop(url))
+                alive[task] = url
         self._relax_flush_tasks = alive
 
     async def _flush_relax_loop(self, url: str) -> None:
@@ -799,6 +1025,7 @@ class RemoteMLIPEvaluator:
             energies: list[Any] = []
             relaxed_cifs: list[Any] = []
             errors: dict[str, Any] = {}
+            response_code: str | None = None
             try:
                 # RETRY across a server restart. A failed relax used to resolve
                 # to None, which sun_from_eval scores as "not stable" -- so a
@@ -822,6 +1049,7 @@ class RemoteMLIPEvaluator:
                 energies = resp.get("energies_ev") or []
                 relaxed_cifs = resp.get("relaxed_cifs") or []
                 errors = resp.get("errors") or {}
+                response_code = resp.get("error_code")
                 batch_error = errors.get("__batch__")
                 if batch_error:
                     logger.warning("remote MLIP relax batch error: %s", batch_error)
@@ -833,19 +1061,25 @@ class RemoteMLIPEvaluator:
             for i, (_, fut) in enumerate(batch):
                 if fut.done():
                     continue
-                error = errors.get(str(i)) or errors.get("__batch__")
+                indexed_error = errors.get(str(i))
+                batch_error = errors.get("__batch__")
+                error = indexed_error or batch_error
                 if error:
                     logger.warning("remote MLIP relax error: %s", error)
                 error_text = str(error) if error else None
-                invalid_code = _invalid_structure_error_code(error_text)
-                invalid = invalid_code is not None
+                failure_kind, error_code = _failure_metadata(
+                    error_text,
+                    batch_failure=indexed_error is None,
+                    response_code=response_code,
+                    default_code="relax_failed",
+                )
                 fut.set_result(
                     (
                         energies[i] if i < len(energies) else None,
                         relaxed_cifs[i] if i < len(relaxed_cifs) else None,
                         error_text,
-                        "invalid_structure" if invalid else "infrastructure",
-                        invalid_code or "relax_failed",
+                        failure_kind,
+                        error_code,
                     )
                 )
 

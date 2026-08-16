@@ -153,6 +153,86 @@ async def test_reward_does_not_translate_infrastructure_failure_to_zero():
 
 
 @pytest.mark.asyncio
+async def test_honest_group_settles_siblings_before_raising_infrastructure():
+    import asyncio
+    import verifiers as vf
+
+    completed = []
+
+    class MixedBackend:
+        def __init__(self):
+            self.calls = 0
+
+        async def relax_score(self, structure, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                return {
+                    "formation_energy": float("nan"),
+                    "e_above_hull": float("nan"),
+                    "valid": False,
+                    "relaxed_structure": structure,
+                    "failure_kind": "infrastructure",
+                    "error_code": "worker_failed",
+                    "error": "server unavailable after replay",
+                }
+            await asyncio.sleep(0.01)
+            completed.append(structure)
+            return {
+                "formation_energy": -1.0,
+                "e_above_hull": 0.0,
+                "valid": True,
+                "relaxed_structure": structure,
+            }
+
+    states = [
+        {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}},
+        {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}},
+    ]
+
+    with pytest.raises(vf.InfraError, match="infrastructure failure"):
+        await stab.stability_reward_honest(states, MixedBackend())
+
+    assert len(completed) == 1
+    assert states[1]["chgnet"]["valid"] is True
+
+
+@pytest.mark.asyncio
+async def test_honest_group_keeps_sibling_reward_for_structure_error():
+    class MixedBackend:
+        def __init__(self):
+            self.calls = 0
+
+        async def relax_score(self, structure, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                return {
+                    "formation_energy": float("nan"),
+                    "e_above_hull": float("nan"),
+                    "valid": False,
+                    "relaxed_structure": structure,
+                    "failure_kind": "structure_error",
+                    "error_code": "relax_failed",
+                    "error": "model rejected this structure",
+                }
+            return {
+                "formation_energy": -1.0,
+                "e_above_hull": 0.0,
+                "valid": True,
+                "relaxed_structure": structure,
+            }
+
+    states = [
+        {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}},
+        {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}},
+    ]
+
+    rewards = await stab.stability_reward_honest(states, MixedBackend())
+
+    assert rewards[0] == 0.0
+    assert rewards[1] > 0.0
+
+
+@pytest.mark.asyncio
 async def test_rubric_promotes_swallowed_mlip_outage_to_error_group():
     import verifiers as vf
 
