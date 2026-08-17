@@ -55,7 +55,7 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_MLIP_SERVER_RELAX_MAX_BATCH` | Server-wide ceiling for combining compatible `/relax` requests from independent client processes (default `512`). The first request runs immediately; requests arriving while the GPU is busy form the next batch without a timer. |
 | `MATRL_EQUFLASHV2_MAX_MEMORY_SCALER` | Optional pre-measured TorchSim memory scaler for EquFlashV2 on the deployed GPU. If unset, server startup probes before `/health` becomes available and prints the measured value plus the exact `export` command for later runs. The value is also available from `GET /stats`. |
 | `MATRL_EQUFLASHV2_PROBE_ON_STARTUP` | Set to `0` only to defer an unpinned EquFlashV2 memory probe to the first relaxation (default `1`). Production should leave startup probing enabled so reward workers never pay the probe latency. |
-| `MATRL_BAND_GAP_MODEL_PATH` | Fine-tuned MatterSim band-gap checkpoint. Required when `property_tools=True`. Keep large checkpoints on shared storage rather than in Git. |
+| `MATRL_BAND_GAP_MODEL_PATH` | Optional override for the fine-tuned MatterSim band-gap checkpoint. Defaults to `weights/band_gap.pt`. |
 | `MATRL_PROPERTY_DEVICE` | Device for the in-process MatterSim property tools (default: `cuda` when available). |
 
 The optional in-process property tools are enabled with

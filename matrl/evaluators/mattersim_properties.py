@@ -148,11 +148,8 @@ class BulkModulusEvaluator:
 
 
 def build_property_evaluators() -> tuple[BandGapEvaluator, BulkModulusEvaluator]:
-    checkpoint = os.environ.get("MATRL_BAND_GAP_MODEL_PATH", "").strip()
-    if not checkpoint:
-        raise ValueError(
-            "MATRL_BAND_GAP_MODEL_PATH is required when property tools are enabled"
-        )
+    bundled = Path(__file__).resolve().parents[2] / "weights" / "band_gap.pt"
+    checkpoint = os.environ.get("MATRL_BAND_GAP_MODEL_PATH", "").strip() or bundled
     device = _device()
     lock = asyncio.Lock()
     return BandGapEvaluator(checkpoint, device, lock), BulkModulusEvaluator(
