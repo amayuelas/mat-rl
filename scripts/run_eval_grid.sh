@@ -133,6 +133,16 @@ for T in $TRACKS; do
     mt_uncond) ENV_ID=matrl-multiturn; EXTRA="${UNC%\}}, $MT_R3, $HONEST}" ;;
     st_app)    ENV_ID=matrl;           EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $HONEST}" ;;
     mt_app)    ENV_ID=matrl-multiturn; EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $MT_R3, $HONEST}" ;;
+    # Property-conditioned (band-gap target) tracks: MP-20 test rows where the
+    # prompt fixes a target gap (the source row's own MP PBE value — always
+    # achievable) and leaves composition free. Opt-in like the app tracks.
+    # For mt_prop with the in-rollout predict_band_gap tool, add
+    # "property_tools": true and export MATRL_BAND_GAP_URL (band-gap server).
+    # band_gap_min_ev 0.5: ~half of MP-20 is metallic, and "gap near 0.00"
+    # is a trivial target (any metal hits). The floor keeps the track a
+    # controllability measurement.
+    st_prop)   ENV_ID=matrl;           EXTRA="{\"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, $HONEST}" ;;
+    mt_prop)   ENV_ID=matrl-multiturn; EXTRA="{\"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, $MT_R3, $HONEST}" ;;
     *) echo "unknown track: $T"; exit 1 ;;
   esac
   EXTRA="$(add_honest "$EXTRA")"

@@ -96,6 +96,37 @@ Concurrent tool calls are coalesced into one request per round trip, and
 the model is loaded in-process, which only works in an environment that has
 MatterSim and therefore no mace-torch.
 
+## Property-conditioned prompts (band-gap targets)
+
+PLaID++-style conditioning: the condition is a sentence in the prompt, and the
+target is the source MP-20 row's own PBE band gap — so every prompt has at
+least one real structure achieving it, and target, in-rollout tool
+(`predict_band_gap`) and grader are all the same served head.
+
+- **Data**: `load_environment(band_gap_frac=...)` makes that fraction of MP-20
+  rows band-gap-target prompts (composition left free;
+  `info.target_type == "band_gap"` with the same `target_band_gap` /
+  `band_gap_tolerance` keys as the application track). `band_gap_min_ev`
+  filters near-metallic sources (~half of MP-20; "gap near 0.00" is a trivial
+  target). `band_gap_frac=1.0` declares a pure property track: rows without a
+  usable target are dropped instead of falling back to element_set.
+- **Reward**: `band_gap_target_reward` — 1.0 inside +/-tol, linear to 0 at
+  3x tol, gated on validity and a finite relaxed e_above_hull, scored on the
+  relaxed structure by the served band-gap head. Weight 0 by default (skipped
+  entirely, like the other property rewards); enable with
+  `rubric_weight_overrides = { band_gap_target = ... }` on runs that carry
+  `band_gap_frac > 0`. Logs `band_gap_pred` / `band_gap_hit` /
+  `band_gap_target_abs_err` into rollout state.
+- **Eval tracks**: `st_prop` / `mt_prop` in `run_eval_grid.sh` (opt-in, like
+  the app tracks): MP-20 test rows, `band_gap_frac=1.0`,
+  `band_gap_min_ev=0.5`. Post-hoc hit-rate accounting can reuse the
+  application-track scorer — the info keys match by design.
+
+Bulk-modulus conditioning is the natural follow-up but needs target sourcing
+first: MP-20 rows carry no modulus, so targets must be enriched (MP `k_vrh`
+where available, or the reward-MLIP elastic fit — ~10 s/structure, fine for an
+eval-track-sized pool, days for the full train split).
+
 ## Datasets
 
 - **Train:** MP-20 via Hugging Face (`build_mp20_dataset` in [`matrl/data/targets.py`](matrl/data/targets.py)).

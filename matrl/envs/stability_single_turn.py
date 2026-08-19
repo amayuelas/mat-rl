@@ -29,6 +29,8 @@ def load_environment(
     eval_split: str = "val",
     formula_frac: float = 0.2,
     unconditional_frac: float = 0.0,
+    band_gap_frac: float = 0.0,
+    band_gap_min_ev: float = 0.0,
     unconditional_eval_n: int | None = None,
     pb_free_perovskite_eval_n: int | None = None,
     wbm_parquet: str | None = None,
@@ -67,6 +69,8 @@ def load_environment(
             split=split,
             formula_frac=formula_frac,
             unconditional_frac=unconditional_frac,
+            band_gap_frac=band_gap_frac,
+            band_gap_min_ev=band_gap_min_ev,
             max_rows=max_train_rows,
         )
 
@@ -119,6 +123,8 @@ def load_environment(
             split=eval_split,
             formula_frac=formula_frac,
             unconditional_frac=unconditional_frac,
+            band_gap_frac=band_gap_frac,
+            band_gap_min_ev=band_gap_min_ev,
             max_rows=max_eval_rows,
         )
 

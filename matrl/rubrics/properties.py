@@ -1,11 +1,17 @@
-"""Property rubric components (bulk modulus, HHI).
+"""Property rubric components (bulk modulus, HHI, per-row band-gap targets).
 
 Phase 1: included in rubric with weight 0.0 — computes and logs values.
 Phase 2: enable non-zero weights after stability baseline.
+
+``band_gap_target_reward`` differs from the fixed-target components above it:
+its target comes from the ROW (``info["target_band_gap"]``, written by
+``make_row`` mode="band_gap"), so it is inert on every other prompt mode.
 """
 
 from __future__ import annotations
 
+import json
+import logging
 import os
 from typing import Any
 
@@ -14,9 +20,15 @@ from matrl.evaluators.properties import (
     hhi_from_structure,
 )
 
+logger = logging.getLogger(__name__)
+
 # Phase 2 defaults (calibrate on MP-20 val before enabling weights).
 TARGET_BULK_MODULUS_GPA = 150.0
 TARGET_HHI = 0.45
+
+# Fallback when a band_gap row predates the tolerance key. Matches
+# targets.DEFAULT_BAND_GAP_TOL_EV / applications.DEFAULT_TOLERANCE_EV.
+DEFAULT_BAND_GAP_TOL_EV = 0.2
 
 
 def _phase2_enabled() -> bool:
@@ -67,3 +79,82 @@ async def hhi_reward(state, **kwargs) -> float:
     if not _phase2_enabled():
         return 0.0
     return score
+
+
+def _rollout_info(state: Any) -> dict[str, Any]:
+    """The row's ``info`` as a dict; verifiers hands it through either parsed
+    or as the original JSON string depending on the path."""
+    info = state.get("info")
+    if isinstance(info, str):
+        try:
+            info = json.loads(info)
+        except (TypeError, ValueError):
+            return {}
+    return info if isinstance(info, dict) else {}
+
+
+_warned_no_band_gap_evaluator = False
+
+
+async def band_gap_target_reward(
+    state, band_gap_evaluator: Any = None, **kwargs
+) -> float:
+    """Closeness to the prompt's band-gap target, on the relaxed structure.
+
+    Runs after the stability component, so in honest mode ``state["structure"]``
+    is already the relaxed geometry — the SAME structure the stability reward
+    paid on, scored by the SAME served head the multi-turn agent can query with
+    ``predict_band_gap``. Prompt target, in-rollout tool and grader are one
+    model, so the agent's in-episode readout is the number it is paid on.
+
+    Gates: parseable+valid structure, and a finite relaxed e_above_hull — a
+    target hit on a structure the MLIP could not even score is not a materials
+    win. Deliberately NOT gated on e_above_hull magnitude: stability has its
+    own (much larger) weight, and double-gating would hide the controllability
+    signal this component exists to measure.
+
+    Shape: 1.0 anywhere inside +/-tol (no pressure to over-fit the surrogate
+    inside the window the task defines as success), then linear to 0.0 at
+    3*tol. Zero-weight metrics land as ``band_gap_pred`` / ``band_gap_hit``
+    columns via state.
+    """
+    info = _rollout_info(state)
+    if info.get("target_type") != "band_gap":
+        return 0.0
+    if not state.get("valid"):
+        return 0.0
+    struct = state.get("structure")
+    if struct is None:
+        return 0.0
+    chg = state.get("chgnet") or {}
+    e_hull = chg.get("e_above_hull")
+    try:
+        if e_hull is None or float(e_hull) != float(e_hull):
+            return 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+    if band_gap_evaluator is None:
+        global _warned_no_band_gap_evaluator
+        if not _warned_no_band_gap_evaluator:
+            _warned_no_band_gap_evaluator = True
+            logger.warning(
+                "band_gap_target_reward: no band-gap evaluator wired "
+                "(set MATRL_BAND_GAP_URL / enable property_tools); returning 0"
+            )
+        return 0.0
+    try:
+        pred = float((await band_gap_evaluator.score(struct))["band_gap_ev"])
+    except Exception as e:  # noqa: BLE001 — a grading outage must not crash scoring
+        logger.warning("band_gap_target_reward: prediction failed: %s", e)
+        return 0.0
+
+    target = float(info["target_band_gap"])
+    tol = float(info.get("band_gap_tolerance") or DEFAULT_BAND_GAP_TOL_EV)
+    err = abs(pred - target)
+    state["band_gap_pred"] = pred
+    state["band_gap_target_abs_err"] = err
+    state["band_gap_hit"] = err <= tol
+    if err <= tol:
+        return 1.0
+    return max(0.0, 1.0 - (err - tol) / (2.0 * tol))

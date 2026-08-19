@@ -98,6 +98,37 @@ UNCONDITIONAL_TEMPLATE = (
     "Maximum 20 atoms per primitive cell."
 )
 
+# Property-conditioned mode (PLaID++-style: the condition is a plain sentence
+# in the prompt; theirs reads "The band gap is {x}."). Composition is left
+# free on purpose — the constraint IS the property, mirroring the application
+# track — and the target comes from the source row's own MP PBE band gap, so
+# every prompt has at least one real structure achieving it (PLaID enriches
+# training rows with matched DFT values for the same reason). The grading
+# head (weights/band_gap.pt) is fine-tuned on MP PBE gaps, so target and
+# grader share a scale by construction.
+BAND_GAP_TEMPLATE = (
+    "Propose a thermodynamically stable inorganic crystal structure with an "
+    "electronic band gap near {gap:.2f} eV (within +/-{tol:.2f} eV, PBE "
+    "scale). Maximum 20 atoms per primitive cell."
+)
+# Same tolerance as the application track (applications.DEFAULT_TOLERANCE_EV):
+# one definition of a "hit" everywhere a band-gap target is graded.
+DEFAULT_BAND_GAP_TOL_EV = 0.2
+
+
+def _row_band_gap(item: dict[str, Any]) -> float | None:
+    """A usable band-gap target from a raw MP-20 row, else None."""
+    val = item.get("band_gap")
+    if val is None:
+        return None
+    try:
+        gap = float(val)
+    except (TypeError, ValueError):
+        return None
+    if gap != gap or gap < 0.0:
+        return None
+    return gap
+
 # Default HF dataset; override via MATRL_MP20_DATASET.
 # The canonical `Materials-Project/MP-20` is no longer published on the Hub;
 # `nimashoghi/mp20` is a faithful CDVAE-style mirror with train/val/test splits of
@@ -210,8 +241,19 @@ def wbm_row_to_structure(row: dict[str, Any]) -> Structure | None:
     return None
 
 
-def make_row(structure: Structure, mode: str, split_source: str) -> dict[str, Any] | None:
-    """Build one dataset row. mode ∈ {'element_set', 'formula', 'unconditional'}."""
+def make_row(
+    structure: Structure,
+    mode: str,
+    split_source: str,
+    *,
+    band_gap: float | None = None,
+    band_gap_tol: float = DEFAULT_BAND_GAP_TOL_EV,
+) -> dict[str, Any] | None:
+    """Build one dataset row.
+
+    mode ∈ {'element_set', 'formula', 'unconditional', 'band_gap'};
+    ``band_gap`` (eV, PBE scale) is required for the band_gap mode.
+    """
     if mode == "unconditional":
         # No constraint, no reference answer: the source structure only sizes
         # the corpus slice. Every unconditional prompt is identical — sample
@@ -241,16 +283,36 @@ def make_row(structure: Structure, mode: str, split_source: str) -> dict[str, An
         user = ELEMENT_SET_TEMPLATE.format(elements=", ".join(elements))
     elif mode == "formula":
         user = FORMULA_TEMPLATE.format(formula=formula)
+    elif mode == "band_gap":
+        if band_gap is None:
+            return None
+        user = BAND_GAP_TEMPLATE.format(gap=band_gap, tol=band_gap_tol)
     else:
         raise ValueError(f"Unknown mode {mode!r}")
 
-    info = {
-        "elements": elements,
-        "formula": formula,
-        "target_type": mode,
-        "split_source": split_source,
-        "max_atoms": 20,
-    }
+    if mode == "band_gap":
+        # No composition keys: composition is free, so the constraint gate
+        # (metrics.sun.constraint_satisfied) returns None and the stability
+        # reward's constraint factor stays 1.0 — the property target is graded
+        # by its own rubric component (band_gap_target_reward), not the gate.
+        # `source_formula` is provenance only, deliberately NOT `formula`.
+        info: dict[str, Any] = {
+            "target_type": "band_gap",
+            "target_band_gap": float(band_gap),
+            "band_gap_tolerance": float(band_gap_tol),
+            "gap_scale": "MP PBE",
+            "source_formula": formula,
+            "split_source": split_source,
+            "max_atoms": 20,
+        }
+    else:
+        info = {
+            "elements": elements,
+            "formula": formula,
+            "target_type": mode,
+            "split_source": split_source,
+            "max_atoms": 20,
+        }
     # User-only messages: SingleTurnEnv prepends `system_prompt` (avoids duplicate system).
     return {
         "prompt": [{"role": "user", "content": user}],
@@ -265,6 +327,8 @@ def _mp20_cache_path(
     seed: int,
     formula_frac: float,
     unconditional_frac: float = 0.0,
+    band_gap_frac: float = 0.0,
+    band_gap_min_ev: float = 0.0,
     multiturn: bool = False,
     max_evaluations: int = 4,
     max_turns: int = 8,
@@ -277,6 +341,10 @@ def _mp20_cache_path(
     # Suffix only when nonzero so pre-existing caches stay valid.
     if unconditional_frac > 0:
         key = f"{key}__uf{int(unconditional_frac * 100)}"
+    if band_gap_frac > 0:
+        key = f"{key}__bgf{int(band_gap_frac * 100)}"
+        if band_gap_min_ev > 0:
+            key = f"{key}min{int(band_gap_min_ev * 100)}"
     # Keep single-turn cache hits stable; only append a multi-turn suffix when
     # multiturn=True, even though current row contents are identical (the system
     # prompt is set on the env, not in rows). Defensive — see Task 1 plan §2.1.
@@ -289,6 +357,8 @@ def build_mp20_dataset(
     split: str = "train",
     formula_frac: float = 0.2,
     unconditional_frac: float = 0.0,
+    band_gap_frac: float = 0.0,
+    band_gap_min_ev: float = 0.0,
     seed: int = 0,
     dataset_id: str | None = None,
     max_rows: int | None = None,
@@ -298,16 +368,24 @@ def build_mp20_dataset(
 ) -> Dataset:
     """Build prompts from MP-20 (canonical HF dataset; CDVAE-style splits if present).
 
-    Mode mix: ``formula_frac`` + ``unconditional_frac`` of rows become formula /
-    unconditional prompts; the remainder are element_set. The planned joint-run
-    mix is 60/20/20 element_set/formula/unconditional (formula_frac=0.2,
-    unconditional_frac=0.2); the default keeps the historical 80/20 conditional
-    corpus. See plans/matrl_eval_conditioning_plan.md §5.
+    Mode mix: ``formula_frac`` + ``unconditional_frac`` + ``band_gap_frac`` of
+    rows become formula / unconditional / band-gap-target prompts; the
+    remainder are element_set. The planned joint-run mix is 60/20/20
+    element_set/formula/unconditional (formula_frac=0.2,
+    unconditional_frac=0.2); the default keeps the historical 80/20
+    conditional corpus. See plans/matrl_eval_conditioning_plan.md §5.
+    Band-gap rows draw their target from the source row's own MP PBE gap; a
+    row without one falls back to element_set (counted and logged).
+    ``band_gap_min_ev`` additionally excludes small-gap sources from the
+    band_gap mode (fallback to element_set): ~half of MP-20 is metallic, so an
+    unfiltered mix makes "gap near 0.00" the majority target and any metal a
+    trivial hit. Eval tracks use 0.5 eV; training may keep 0.0 deliberately
+    (asking for metals is also conditioning).
     """
-    if formula_frac + unconditional_frac > 1.0:
+    if formula_frac + unconditional_frac + band_gap_frac > 1.0:
         raise ValueError(
-            f"formula_frac + unconditional_frac must be <= 1.0 "
-            f"(got {formula_frac} + {unconditional_frac})"
+            f"formula_frac + unconditional_frac + band_gap_frac must be <= 1.0 "
+            f"(got {formula_frac} + {unconditional_frac} + {band_gap_frac})"
         )
     rng = random.Random(seed)
     ds_id = dataset_id or DEFAULT_MP20_DATASET
@@ -321,6 +399,8 @@ def build_mp20_dataset(
         seed,
         formula_frac,
         unconditional_frac=unconditional_frac,
+        band_gap_frac=band_gap_frac,
+        band_gap_min_ev=band_gap_min_ev,
         multiturn=multiturn,
         max_evaluations=max_evaluations,
         max_turns=max_turns,
@@ -351,6 +431,7 @@ def build_mp20_dataset(
     rows: list[dict[str, Any]] = []
     n_fail = 0
     n_ok = 0
+    n_bg_missing = 0
     for i, item in enumerate(mp20):
         if max_rows is not None and i >= max_rows:
             break
@@ -363,15 +444,32 @@ def build_mp20_dataset(
         if len(struct) > 20:
             continue
         # Single draw per row: identical to the legacy formula/element_set
-        # sequence for a given seed when unconditional_frac == 0.
+        # sequence for a given seed when the new fracs are 0.
         r = rng.random()
         if r < formula_frac:
             mode = "formula"
         elif r < formula_frac + unconditional_frac:
             mode = "unconditional"
+        elif r < formula_frac + unconditional_frac + band_gap_frac:
+            mode = "band_gap"
         else:
             mode = "element_set"
-        row = make_row(struct, mode=mode, split_source=f"mp20_{split}")
+        gap = _row_band_gap(item) if mode == "band_gap" else None
+        if mode == "band_gap" and gap is not None and gap < band_gap_min_ev:
+            gap = None
+        if mode == "band_gap" and gap is None:
+            n_bg_missing += 1
+            if band_gap_frac >= 1.0:
+                # frac 1.0 declares a pure property track (st_prop/mt_prop):
+                # a row without a usable target is dropped, so every prompt
+                # in the track carries one.
+                continue
+            # Mixed training corpus: keep the row useful as element_set
+            # rather than shrinking the dataset; count stays visible.
+            mode = "element_set"
+        row = make_row(
+            struct, mode=mode, split_source=f"mp20_{split}", band_gap=gap
+        )
         if row is None:
             n_fail += 1
             continue
@@ -385,6 +483,16 @@ def build_mp20_dataset(
         n_fail,
         total,
     )
+    if band_gap_frac > 0 and n_bg_missing:
+        logger.warning(
+            "build_mp20_dataset: %d band_gap-mode draws had no usable target "
+            "(missing/NaN/below %.2f eV floor) — %s",
+            n_bg_missing,
+            band_gap_min_ev,
+            "rows dropped (pure property track)"
+            if band_gap_frac >= 1.0
+            else "fell back to element_set",
+        )
     rng.shuffle(rows)
     ds = Dataset.from_list(rows)
 
