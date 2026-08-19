@@ -32,7 +32,9 @@ REPO=/share/edc/home/aamayuelasfernandez/mat-rl
 cd "$REPO"
 LOG=$REPO/runs/collect_mt_sft.log
 PGID=$REPO/runs/.collect_mt_pgid
-OUT=runs/distill-mt-gemini31-r5
+# Overridable so a pilot (N=250) and the full run write separate dirs;
+# convert_rollouts_to_sft.py accepts both results.jsonl paths at once.
+OUT="${OUT:-runs/distill-mt-gemini31-r5}"
 N="${N:-2000}"
 # Reward serving. r4 measurement (1500 rollouts, ONE server, -c 32): 134 of
 # 186 concurrent-hours were spent waiting in evaluate_structure — 76% of the
