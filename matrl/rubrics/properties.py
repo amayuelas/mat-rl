@@ -158,3 +158,83 @@ async def band_gap_target_reward(
     if err <= tol:
         return 1.0
     return max(0.0, 1.0 - (err - tol) / (2.0 * tol))
+
+
+_warned_no_bulk_evaluator = False
+_warned_bulk_scale_mismatch = False
+
+
+async def bulk_modulus_target_reward(
+    state, bulk_modulus_evaluator: Any = None, **kwargs
+) -> float:
+    """Closeness to the prompt's bulk-modulus target, on the relaxed structure.
+
+    Mirror of ``band_gap_target_reward`` for rows with
+    ``target_type == "bulk_modulus"`` (make_row mode="bulk_modulus"). The
+    evaluator is the reward engine's own elastic fit
+    (``MLIPBulkModulusEvaluator``), the same workflow behind the in-rollout
+    ``calculate_bulk_modulus`` tool AND the enrichment script that produced
+    the target — one potential end to end. Cost note: each grade is ~13
+    single-point scores on the reward server, batched into one round trip.
+
+    The row records which backend enriched its target (``info["k_scale"]``);
+    grading with a different engine means a different scale (MgO: equflashv2
+    162 vs CHGNet 111 GPa), so a mismatch is warned once and the score still
+    computed — zeroing would silently kill the signal for a whole run.
+    """
+    info = _rollout_info(state)
+    if info.get("target_type") != "bulk_modulus":
+        return 0.0
+    if not state.get("valid"):
+        return 0.0
+    struct = state.get("structure")
+    if struct is None:
+        return 0.0
+    chg = state.get("chgnet") or {}
+    e_hull = chg.get("e_above_hull")
+    try:
+        if e_hull is None or float(e_hull) != float(e_hull):
+            return 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+    if bulk_modulus_evaluator is None:
+        global _warned_no_bulk_evaluator
+        if not _warned_no_bulk_evaluator:
+            _warned_no_bulk_evaluator = True
+            logger.warning(
+                "bulk_modulus_target_reward: no elastic evaluator wired "
+                "(reward engine lacks total_energies?); returning 0"
+            )
+        return 0.0
+    try:
+        result = await bulk_modulus_evaluator.score(struct)
+        pred = float(result["bulk_modulus_gpa"])
+    except Exception as e:  # noqa: BLE001 — a grading outage must not crash scoring
+        logger.warning("bulk_modulus_target_reward: elastic fit failed: %s", e)
+        return 0.0
+
+    target_scale = str(info.get("k_scale") or "")
+    grader_scale = str(result.get("mlip") or "")
+    if target_scale and grader_scale and target_scale != grader_scale:
+        global _warned_bulk_scale_mismatch
+        if not _warned_bulk_scale_mismatch:
+            _warned_bulk_scale_mismatch = True
+            logger.warning(
+                "bulk_modulus_target_reward: target enriched with %r but "
+                "graded by %r — different potentials, different scales. "
+                "Re-run scripts/enrich_bulk_modulus_targets.py with the "
+                "current reward engine.",
+                target_scale,
+                grader_scale,
+            )
+
+    target = float(info["target_bulk_modulus_gpa"])
+    tol = float(info.get("bulk_modulus_tolerance_gpa") or max(5.0, 0.1 * target))
+    err = abs(pred - target)
+    state["bulk_modulus_pred_gpa"] = pred
+    state["bulk_modulus_target_abs_err"] = err
+    state["bulk_modulus_hit"] = err <= tol
+    if err <= tol:
+        return 1.0
+    return max(0.0, 1.0 - (err - tol) / (2.0 * tol))

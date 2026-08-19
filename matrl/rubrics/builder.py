@@ -18,6 +18,7 @@ from matrl.rubrics.multiturn import efficiency_reward, submission_reward
 from matrl.rubrics.properties import (
     band_gap_target_reward,
     bulk_modulus_reward,
+    bulk_modulus_target_reward,
     hhi_reward,
 )
 from matrl.rubrics.stability import (
@@ -43,6 +44,10 @@ PHASE1_WEIGHTS = {
     # MATRL_BAND_GAP_URL, or the property_tools one). Enable via
     # rubric_weight_overrides once a run carries band_gap_frac > 0.
     "band_gap_target": 0.0,
+    # Per-row bulk-modulus-target closeness (make_row mode="bulk_modulus").
+    # Graded by the reward engine's own elastic fit — the same potential that
+    # enriched the targets. Enable alongside bulk_modulus_frac > 0.
+    "bulk_modulus_target": 0.0,
     "novelty": 0.5,
     "mace": 1.0,
     "group_diversity": 0.5,
@@ -103,6 +108,7 @@ def build_phase1_rubric(
     relaxed_ensemble_stability: bool = False,
     honest_stability: bool = False,
     band_gap_evaluator: Any = None,
+    bulk_modulus_evaluator: Any = None,
 ) -> vf.Rubric:
     """Assemble the May 26 phase-1 rubric (stability-first).
 
@@ -163,6 +169,16 @@ def build_phase1_rubric(
             band_gap_evaluator = build_band_gap_evaluator()
         funcs.append(band_gap_target_reward)
         weights.append(w["band_gap_target"])
+    if w["bulk_modulus_target"] != 0.0:
+        # Grader = the reward engine's elastic fit, built from the SAME
+        # `chgnet` object the stability reward uses — target, tool and grade
+        # share one potential by construction.
+        if bulk_modulus_evaluator is None:
+            from matrl.evaluators.elastic import MLIPBulkModulusEvaluator
+
+            bulk_modulus_evaluator = MLIPBulkModulusEvaluator(chgnet)
+        funcs.append(bulk_modulus_target_reward)
+        weights.append(w["bulk_modulus_target"])
     if not honest_stability:
         # MACE consistency penalty — dropped in honest mode (DFT-shown unreliable
         # judge; also skips per-rollout MACE scoring for speed).
@@ -176,5 +192,6 @@ def build_phase1_rubric(
     rubric.add_class_object("mace", mace)
     rubric.add_class_object("ref_db", ref_db)
     rubric.add_class_object("band_gap_evaluator", band_gap_evaluator)
+    rubric.add_class_object("bulk_modulus_evaluator", bulk_modulus_evaluator)
     rubric.add_metric(parser.get_format_reward_func())
     return rubric

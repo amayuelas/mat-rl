@@ -143,6 +143,11 @@ for T in $TRACKS; do
     # controllability measurement.
     st_prop)   ENV_ID=matrl;           EXTRA="{\"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, $HONEST}" ;;
     mt_prop)   ENV_ID=matrl-multiturn; EXTRA="{\"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, $MT_R3, $HONEST}" ;;
+    # Bulk-modulus-target tracks. Need the enrichment table for the test
+    # split, built against the SAME reward engine this grid points at:
+    #   .venv/bin/python scripts/enrich_bulk_modulus_targets.py --split test
+    st_bulk)   ENV_ID=matrl;           EXTRA="{\"bulk_modulus_frac\": 1.0, $HONEST}" ;;
+    mt_bulk)   ENV_ID=matrl-multiturn; EXTRA="{\"bulk_modulus_frac\": 1.0, $MT_R3, $HONEST}" ;;
     *) echo "unknown track: $T"; exit 1 ;;
   esac
   EXTRA="$(add_honest "$EXTRA")"

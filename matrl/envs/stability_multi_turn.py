@@ -158,6 +158,8 @@ def load_environment(
     unconditional_frac: float = 0.0,
     band_gap_frac: float = 0.0,
     band_gap_min_ev: float = 0.0,
+    bulk_modulus_frac: float = 0.0,
+    bulk_targets_parquet: str | None = None,
     unconditional_eval_n: int | None = None,
     pb_free_perovskite_eval_n: int | None = None,
     wbm_parquet: str | None = None,
@@ -218,6 +220,8 @@ def load_environment(
             unconditional_frac=unconditional_frac,
             band_gap_frac=band_gap_frac,
             band_gap_min_ev=band_gap_min_ev,
+            bulk_modulus_frac=bulk_modulus_frac,
+            bulk_targets_parquet=bulk_targets_parquet,
             max_rows=max_train_rows,
             multiturn=True,
             max_evaluations=max_evaluations,
@@ -278,6 +282,8 @@ def load_environment(
             unconditional_frac=unconditional_frac,
             band_gap_frac=band_gap_frac,
             band_gap_min_ev=band_gap_min_ev,
+            bulk_modulus_frac=bulk_modulus_frac,
+            bulk_targets_parquet=bulk_targets_parquet,
             max_rows=max_eval_rows,
             multiturn=True,
             max_evaluations=max_evaluations,
@@ -294,9 +300,11 @@ def load_environment(
         sun_gated_stability=sun_gated_stability,
         relaxed_ensemble_stability=relaxed_ensemble_stability,
         honest_stability=honest_stability,
-        # With property_tools on, the rubric grades band-gap targets with the
-        # SAME evaluator the agent queries via predict_band_gap mid-rollout.
+        # With property_tools on, the rubric grades property targets with the
+        # SAME evaluators the agent queries mid-rollout (predict_band_gap /
+        # calculate_bulk_modulus).
         band_gap_evaluator=band_gap_evaluator,
+        bulk_modulus_evaluator=bulk_modulus_evaluator,
     )
 
     retrieve_tool = make_retrieve_tool(ref_db=ref_db)

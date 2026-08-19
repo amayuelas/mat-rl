@@ -14,9 +14,17 @@ from typing import Any
 import pytest
 from pymatgen.core import Lattice, Structure
 
-from matrl.data.targets import DEFAULT_BAND_GAP_TOL_EV, make_row
+from matrl.data.targets import (
+    DEFAULT_BAND_GAP_TOL_EV,
+    bulk_modulus_tolerance_gpa,
+    load_bulk_targets,
+    make_row,
+)
 from matrl.metrics.sun import constraint_satisfied
-from matrl.rubrics.properties import band_gap_target_reward
+from matrl.rubrics.properties import (
+    band_gap_target_reward,
+    bulk_modulus_target_reward,
+)
 
 
 def _na_cl() -> Structure:
@@ -59,6 +67,51 @@ def test_band_gap_rows_pass_the_composition_constraint_gate():
     info = json.loads(row["info"])
 
     assert constraint_satisfied(_na_cl(), info) is None
+
+
+def test_bulk_modulus_row_prompt_info_and_relative_tolerance():
+    row = make_row(
+        _na_cl(), mode="bulk_modulus", split_source="mp20_test",
+        bulk_modulus=250.0, bulk_modulus_scale="equflashv2",
+    )
+
+    assert row is not None
+    prompt = row["prompt"][0]["content"]
+    assert "bulk modulus near 250 GPa" in prompt
+    assert "+/-25 GPa" in prompt  # 10% relative window
+    info = json.loads(row["info"])
+    assert info["target_type"] == "bulk_modulus"
+    assert info["target_bulk_modulus_gpa"] == 250.0
+    assert info["bulk_modulus_tolerance_gpa"] == 25.0
+    assert info["k_scale"] == "equflashv2"
+    assert "formula" not in info and "elements" not in info
+    # A soft target keeps the 5 GPa floor instead of a 2 GPa window.
+    assert bulk_modulus_tolerance_gpa(20.0) == 5.0
+    # Composition is free -> the constraint gate has nothing to check.
+    assert constraint_satisfied(_na_cl(), info) is None
+
+
+def test_bulk_modulus_row_requires_a_target():
+    assert (
+        make_row(_na_cl(), mode="bulk_modulus", split_source="s", bulk_modulus=None)
+        is None
+    )
+
+
+def test_load_bulk_targets_reads_the_enrichment_table(tmp_path):
+    import pandas as pd
+
+    table = tmp_path / "mp20_test_bulk.parquet"
+    pd.DataFrame(
+        [{"material_id": "mp-1", "formula": "NaCl",
+          "bulk_modulus_gpa": 26.4, "mlip": "equflashv2"}]
+    ).to_parquet(table, index=False)
+
+    targets = load_bulk_targets("test", table)
+
+    assert targets == {"mp-1": (26.4, "equflashv2")}
+    with pytest.raises(FileNotFoundError, match="enrich_bulk_modulus_targets"):
+        load_bulk_targets("test", tmp_path / "missing.parquet")
 
 
 # ---------------------------------------------------------------------------
@@ -152,6 +205,79 @@ async def test_info_accepted_as_json_string():
     assert r == 1.0
 
 
+class _Elastic:
+    def __init__(self, value: float, mlip: str = "equflashv2"):
+        self.value = value
+        self.mlip = mlip
+        self.calls = 0
+
+    async def score(self, structure: Any) -> dict[str, Any]:
+        self.calls += 1
+        return {"bulk_modulus_gpa": self.value, "mlip": self.mlip}
+
+
+def _bulk_state(target: float = 100.0, k_scale: str = "equflashv2") -> dict[str, Any]:
+    return {
+        "valid": True,
+        "structure": _na_cl(),
+        "chgnet": {"e_above_hull": 0.05},
+        "info": {
+            "target_type": "bulk_modulus",
+            "target_bulk_modulus_gpa": target,
+            "bulk_modulus_tolerance_gpa": 10.0,
+            "k_scale": k_scale,
+        },
+    }
+
+
+@pytest.mark.asyncio
+async def test_bulk_target_hit_shoulder_and_miss():
+    # tol=10: inside -> 1.0; err=2*tol -> 0.5; err>=3*tol -> 0.
+    assert await bulk_modulus_target_reward(
+        _bulk_state(), bulk_modulus_evaluator=_Elastic(108.0)
+    ) == 1.0
+    assert await bulk_modulus_target_reward(
+        _bulk_state(), bulk_modulus_evaluator=_Elastic(120.0)
+    ) == pytest.approx(0.5)
+    assert await bulk_modulus_target_reward(
+        _bulk_state(), bulk_modulus_evaluator=_Elastic(200.0)
+    ) == 0.0
+
+
+@pytest.mark.asyncio
+async def test_bulk_target_inert_and_gated_like_band_gap():
+    elastic = _Elastic(100.0)
+    band_gap_row = _state()  # target_type == "band_gap"
+    assert await bulk_modulus_target_reward(
+        band_gap_row, bulk_modulus_evaluator=elastic
+    ) == 0.0
+    invalid = _bulk_state()
+    invalid["valid"] = False
+    assert await bulk_modulus_target_reward(
+        invalid, bulk_modulus_evaluator=elastic
+    ) == 0.0
+    assert elastic.calls == 0
+    # No evaluator / evaluator failure -> 0, never a crash.
+    assert await bulk_modulus_target_reward(_bulk_state()) == 0.0
+
+
+@pytest.mark.asyncio
+async def test_bulk_target_scale_mismatch_warns_but_still_scores(caplog):
+    """Targets enriched by one engine, graded by another: warn, don't zero."""
+    import logging
+
+    import matrl.rubrics.properties as props
+
+    props._warned_bulk_scale_mismatch = False
+    with caplog.at_level(logging.WARNING, logger="matrl.rubrics.properties"):
+        r = await bulk_modulus_target_reward(
+            _bulk_state(k_scale="chgnet"),
+            bulk_modulus_evaluator=_Elastic(100.0, mlip="equflashv2"),
+        )
+    assert r == 1.0
+    assert any("different potentials" in m for m in caplog.messages)
+
+
 # ---------------------------------------------------------------------------
 # Builder wiring
 # ---------------------------------------------------------------------------
@@ -181,3 +307,14 @@ def test_builder_registers_reward_only_when_weighted():
         band_gap_evaluator=_Gap(1.0),  # pre-wired: no remote client built
     )
     assert "band_gap_target_reward" in _names(on)
+
+    bulk_on = build_phase1_rubric(
+        chgnet=object(),
+        mace=None,
+        ref_db=object(),
+        parser=parser,
+        weight_overrides={"bulk_modulus_target": 1.0},
+        bulk_modulus_evaluator=_Elastic(100.0),
+    )
+    assert "bulk_modulus_target_reward" in _names(bulk_on)
+    assert "bulk_modulus_target_reward" not in _names(off)
