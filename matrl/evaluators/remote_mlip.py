@@ -727,6 +727,52 @@ class RemoteMLIPEvaluator:
             logger.warning("hull scoring failed: %s", e)
             return _nan_result()
 
+    async def total_energies(
+        self, structures: list["Structure"]
+    ) -> list[float | None]:
+        """Raw MLIP total energies (eV), index-aligned with ``structures``.
+
+        Same batched ``/score`` transport as :meth:`score`, minus the hull
+        lookup: callers that need the potential's own energy surface (the
+        elastic/bulk-modulus workflow) must not pay for formation energies.
+        ``None`` marks a structure the backend could not or would not score —
+        pre-transport guards included — so a caller can refuse a partial fit
+        instead of silently averaging over holes.
+        """
+        loop = asyncio.get_running_loop()
+        out: list[float | None] = [None] * len(structures)
+        pending: list[tuple[int, asyncio.Future]] = []
+        for i, structure in enumerate(structures):
+            if pathological_cell(structure):
+                continue
+            if self._structure_capability_error(structure):
+                continue
+            try:
+                cif = structure.to(fmt="cif")
+            except Exception as e:  # noqa: BLE001
+                logger.warning("CIF serialization failed: %s", e)
+                continue
+            fut: asyncio.Future = loop.create_future()
+            self._score_pending.append((cif, fut))
+            pending.append((i, fut))
+        if not pending:
+            return out
+        self._ensure_score_flusher()
+        for i, fut in pending:
+            e_tot, error, _failure_kind, _error_code = await fut
+            if e_tot is None:
+                if error:
+                    logger.warning("remote MLIP energy failed: %s", error)
+                continue
+            try:
+                value = float(e_tot)
+            except (TypeError, ValueError):
+                continue
+            if value != value:  # NaN from server
+                continue
+            out[i] = value
+        return out
+
     # -- relax ---------------------------------------------------------------
 
     @staticmethod

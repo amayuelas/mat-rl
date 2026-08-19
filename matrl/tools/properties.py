@@ -15,12 +15,29 @@ def _candidate_structure(candidate_id: str, state: dict[str, Any]):
     relaxed = candidate.get("relaxed_structure")
     structure = relaxed if relaxed is not None else candidate["structure"]
     source = "relaxed" if relaxed is not None else "proposed"
+    # Same overlap guard `evaluate_structure` applies before MLIP scoring:
+    # `propose_structure` only checks parsing and charge balance, so a
+    # parseable cell with atoms on top of each other reaches here otherwise.
+    # Both predictors happily extrapolate on one (measured: -66 eV band gap,
+    # -2e5 GPa bulk modulus), and that number becomes agent feedback.
+    # Read-only: unlike `evaluate_structure` this does not flip the
+    # candidate's validity — a property readout should not decide it.
+    from matrl.rubrics.validity import geometry_ok
+
+    if not geometry_ok(structure):
+        return (
+            None,
+            f"candidate {candidate_id} is invalid: atoms_overlap "
+            f"({source} structure)",
+            candidate,
+        )
     return structure, None, (candidate, source)
 
 
 async def _predict(
     *, candidate_id: str, state: dict[str, Any], evaluator: Any,
     property_name: str, budget_name: str, default_budget: int,
+    unrelaxed_warning: str | None = None,
 ) -> dict[str, Any]:
     used_key = f"{budget_name}_used"
     limit_key = f"{budget_name}_budget"
@@ -46,12 +63,15 @@ async def _predict(
     record.update(result)
     record[f"{property_name}_structure"] = source
     candidate.setdefault("properties", {}).update(result)
-    return {
+    out = {
         "candidate_id": candidate_id,
         **result,
         "structure": source,
         "calls_remaining": limit - used - 1,
     }
+    if unrelaxed_warning and source == "proposed":
+        out["warning"] = unrelaxed_warning
+    return out
 
 
 def make_band_gap_tool(*, evaluator: Any, budget: int = 8) -> Callable:
@@ -74,16 +94,26 @@ def make_bulk_modulus_tool(*, evaluator: Any, budget: int = 2) -> Callable:
     async def calculate_bulk_modulus(
         candidate_id: str, state: dict[str, Any]
     ) -> dict:
-        """Calculate a candidate's Hill bulk modulus in GPa using MatterSim.
+        """Calculate a candidate's Hill bulk modulus in GPa.
 
-        This runs an expensive multi-strain elastic workflow. Uses the relaxed
-        structure when available. Each successful call consumes one bulk-
-        modulus budget unit.
+        This runs an expensive multi-strain elastic workflow with the same
+        potential that scores stability. Uses the relaxed structure when
+        available. Each successful call consumes one bulk-modulus budget unit.
         """
         return await _predict(
             candidate_id=candidate_id, state=state, evaluator=evaluator,
             property_name="bulk_modulus", budget_name="bulk_modulus",
             default_budget=budget,
+            # An elastic matrix is the curvature of the energy surface at a
+            # minimum. On a candidate that was never evaluated there is no
+            # relaxed cell, so the fit is taken around an arbitrary geometry
+            # and the modulus can come out negative. Say so rather than
+            # letting the agent read it as a material property.
+            unrelaxed_warning=(
+                "this candidate has not been relaxed — the elastic fit is "
+                "around a non-equilibrium geometry; call evaluate_structure "
+                "first for a meaningful modulus"
+            ),
         )
 
     return calculate_bulk_modulus

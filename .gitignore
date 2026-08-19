@@ -245,3 +245,4 @@ report-results/mlip_bench/
 # macOS
 .DS_Store
 results/r4-rl-campaign-logs-*.zip
+.scratch-*/

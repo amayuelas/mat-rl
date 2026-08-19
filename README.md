@@ -61,12 +61,27 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_PROPERTY_DEVICE` | Device for the in-process MatterSim property tools (default: `cuda` when available). |
 
 The optional in-process property tools are enabled with
-`load_environment(property_tools=True)`. They require `mattersim>=1.2.3` and
-`atomistics>=0.3.8` in the executing environment. MatterSim currently requires
-`e3nn>=0.5`, while this project's legacy MACE dependency pins `e3nn==0.4.4`, so
-the two dependency sets cannot be resolved together. Production honest-reward
-runs already disable MACE at runtime, but their deployment environment must
-also omit the legacy MACE package before installing MatterSim.
+`load_environment(property_tools=True)`.
+
+`calculate_bulk_modulus` runs its elastic workflow on **the same MLIP that
+computes the reward** (`build_reward_engine()` — the remote MLIP in production,
+local CHGNet otherwise), not on a second potential: the strained cells are
+scored through that engine's own batched `/score`, on the structure that engine
+relaxed. An elastic constant is the curvature of an energy surface at a
+minimum, so fitting it with a different potential than the one that found the
+minimum describes a different material than the one the reward pays on. It
+needs only `atomistics>=0.3.8` (`uv pip install atomistics` — it resolves
+against the existing environment without touching torch/e3nn) and reports the
+backend it used in the tool result (`"mlip": "equflashv2"`).
+
+`predict_band_gap` has no MLIP counterpart — no reward engine predicts band
+gaps — so it stays a fine-tuned MatterSim backbone and requires
+`mattersim>=1.2.3`. Its consistency with training is in the geometry: the tool
+feeds it the reward engine's relaxed structure. MatterSim requires `e3nn>=0.5`
+while this project's legacy MACE dependency pins `e3nn==0.4.4`, so the two
+dependency sets cannot be resolved together. Production honest-reward runs
+already disable MACE at runtime, but their deployment environment must also
+omit the legacy MACE package before installing MatterSim.
 
 ## Datasets
 

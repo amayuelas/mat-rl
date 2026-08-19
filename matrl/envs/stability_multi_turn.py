@@ -139,8 +139,8 @@ def _format_multiturn_system_prompt(
         additions = (
             "- predict_band_gap(candidate_id): Predict band gap in eV with "
             f"MatterSim. Budget: {band_gap_budget} successful calls.\n"
-            "- calculate_bulk_modulus(candidate_id): Run the expensive MatterSim "
-            f"elastic workflow and return Hill bulk modulus in GPa. Budget: "
+            "- calculate_bulk_modulus(candidate_id): Run the expensive elastic "
+            f"workflow and return Hill bulk modulus in GPa. Budget: "
             f"{bulk_modulus_budget} successful calls.\n"
         )
         prompt = prompt.replace(
@@ -202,7 +202,12 @@ def load_environment(
     if property_tools:
         from matrl.evaluators.mattersim_properties import build_property_evaluators
 
-        band_gap_evaluator, bulk_modulus_evaluator = build_property_evaluators()
+        # Pass the reward engine: the bulk modulus is fitted from the SAME
+        # potential the reward is paid on, on the structure that engine
+        # relaxed. See matrl/evaluators/elastic.py.
+        band_gap_evaluator, bulk_modulus_evaluator = build_property_evaluators(
+            reward_engine=chgnet
+        )
 
     def _build_train_dataset():
         return build_mp20_dataset(

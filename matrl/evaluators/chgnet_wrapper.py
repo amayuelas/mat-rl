@@ -77,6 +77,8 @@ class CHGNetEvaluator:
     only concurrency changes. Default (no env) = 1 worker = old behavior.
     """
 
+    backend = "chgnet"
+
     def __init__(self, hull_cache: MPConvexHullCache | None = None) -> None:
         devices_env = os.environ.get("CHGNET_DEVICES", "").strip()
         if devices_env:
@@ -107,6 +109,34 @@ class CHGNetEvaluator:
             "e_above_hull": float(e_hull),
             "valid": ok,
         }
+
+    async def total_energies(
+        self, structures: list["Structure"]
+    ) -> list[float | None]:
+        """Raw CHGNet total energies (eV), index-aligned with ``structures``.
+
+        Mirrors ``RemoteMLIPEvaluator.total_energies`` so the elastic
+        (bulk-modulus) workflow can strain a cell with whichever engine
+        ``build_reward_engine()`` selected. One worker handles the whole list:
+        the strained cells of a single call belong together, and this keeps the
+        rest of the pool free for reward traffic.
+        """
+        worker = await self._workers.get()
+        try:
+
+            def _run() -> list[float | None]:
+                out: list[float | None] = []
+                for structure in structures:
+                    if pathological_cell(structure):
+                        out.append(None)
+                        continue
+                    e_tot, ok = _chgnet_total_energy(worker.model, structure)
+                    out.append(float(e_tot) if ok else None)
+                return out
+
+            return await asyncio.to_thread(_run)
+        finally:
+            self._workers.put_nowait(worker)
 
     async def relax_score(
         self, structure: "Structure", steps: int = 20, fmax: float = 0.1

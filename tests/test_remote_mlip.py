@@ -1053,3 +1053,54 @@ async def test_dead_flushers_are_replaced_per_replica(monkeypatch):
     for task in ev._relax_flush_tasks:  # noqa: SLF001
         task.cancel()
     await asyncio.gather(*ev._relax_flush_tasks, return_exceptions=True)  # noqa: SLF001
+
+
+@pytest.mark.asyncio
+async def test_total_energies_returns_raw_energies_in_order(monkeypatch):
+    """The elastic (bulk-modulus) workflow needs the potential's own energies.
+
+    Same batched /score transport as `score`, no hull lookup, index-aligned.
+    """
+    ev = _evaluator()
+    structures = [_na_cl(), _k_br(), _na_cl()]
+
+    async def _post(url: str, payload: dict) -> dict:
+        assert url == "http://fake/score"
+        # One batch for the whole strain set, not one request per cell.
+        assert len(payload["cifs"]) == 3
+        return {"energies_ev": [-40.0, -41.5, -42.0], "errors": {}}
+
+    monkeypatch.setattr(ev, "_post", _post)
+    assert await ev.total_energies(structures) == [-40.0, -41.5, -42.0]
+
+
+@pytest.mark.asyncio
+async def test_total_energies_marks_failures_as_none(monkeypatch):
+    """A hole must stay visible: a partial strain set would bias the fit."""
+    ev = _evaluator()
+
+    async def _post(url: str, payload: dict) -> dict:
+        return {
+            "energies_ev": [-40.0, None],
+            "errors": {"1": "structure rejected by backend"},
+        }
+
+    monkeypatch.setattr(ev, "_post", _post)
+    out = await ev.total_energies([_na_cl(), _k_br()])
+    assert out[0] == -40.0 and out[1] is None
+
+
+@pytest.mark.asyncio
+async def test_total_energies_skips_pathological_cells_without_a_request(monkeypatch):
+    ev = _evaluator()
+    tiny = Structure(Lattice.cubic(0.5), ["Na", "Cl"], [[0, 0, 0], [0.5, 0, 0]])
+    calls = []
+
+    async def _post(url: str, payload: dict) -> dict:
+        calls.append(payload)
+        return {"energies_ev": [-40.0], "errors": {}}
+
+    monkeypatch.setattr(ev, "_post", _post)
+    out = await ev.total_energies([tiny, _na_cl()])
+    assert out[0] is None and out[1] == -40.0
+    assert len(calls) == 1 and len(calls[0]["cifs"]) == 1
