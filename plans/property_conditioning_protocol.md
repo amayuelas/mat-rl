@@ -45,6 +45,13 @@ equal 10% share.** The 10% floor is also the GRPO signal floor: at 512
 rollouts/step it yields ~51 mode-rollouts/step, of which an expected 15–30
 clear the validity+stability gate mid-training.
 
+Alternatives considered and rejected before the first run (2026-08-19):
+uniform scale-down of the documented 60/20/20 plan plus a 20% property
+carve-out (48/16/16/10/10 — rejected to keep formula at its validated 20%);
+conservative 60/20/10/5/5 (rejected: 5% sits below the GRPO signal floor);
+property-forward 40/20/10/15/15 (rejected: cuts the stability workhorse
+further than comparability with prior runs warrants).
+
 Training `band_gap_min_ev = 0.0` (prompting for metals is legitimate
 conditioning); eval tracks use 0.5 (below, with rationale).
 
