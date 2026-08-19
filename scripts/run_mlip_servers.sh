@@ -17,6 +17,12 @@
 #   bash scripts/run_mlip_servers.sh --backends equflashv2 --gpus 7
 #   bash scripts/run_mlip_servers.sh --judges-only      # the 3 test judges
 #   bash scripts/run_mlip_servers.sh --backends bandgap --gpus 6   # band-gap tool
+#   bash scripts/run_mlip_servers.sh --backends bandgap equflashv2 --gpus 7,7
+#     ^ property-run standard: co-locate the band-gap head (<1 GB, 1M-param
+#       backbone) with the reward engine on ONE GPU. List bandgap FIRST: it
+#       loads in ~8 s, so it is resident by the time equflashv2's startup
+#       capacity probe runs ~2 min later — the probe then measures the GPU
+#       WITH the head loaded and sizes equflashv2's batcher around it.
 #   bash scripts/run_mlip_servers.sh --stop             # stop the fleet
 #   bash scripts/run_mlip_servers.sh --status           # health + /stats
 #
@@ -139,6 +145,24 @@ fi
 
 read -r -a GPU_ARR <<< "$GPUS"
 read -r -a BACKEND_ARR <<< "$BACKENDS"
+
+# Co-location guard: a pre-measured MATRL_EQUFLASHV2_MAX_MEMORY_SCALER was
+# almost certainly measured on an EMPTY GPU. If equflashv2 shares its GPU
+# with bandgap, that value overcommits by the head's ~1 GB — unset it so the
+# startup probe re-measures with the head resident (bandgap loads first).
+eq_gpu="" bg_gpu=""
+for i in "${!BACKEND_ARR[@]}"; do
+  case "${BACKEND_ARR[$i]}" in
+    equflashv2) eq_gpu="${GPU_ARR[$i]:-}" ;;
+    bandgap)    bg_gpu="${GPU_ARR[$i]:-}" ;;
+  esac
+done
+if [ -n "$eq_gpu" ] && [ "$eq_gpu" = "$bg_gpu" ] && [ -n "${MATRL_EQUFLASHV2_MAX_MEMORY_SCALER:-}" ]; then
+  echo "WARNING: co-locating bandgap with equflashv2 on GPU $eq_gpu:" >&2
+  echo "         ignoring preset MATRL_EQUFLASHV2_MAX_MEMORY_SCALER so the" >&2
+  echo "         startup probe re-measures with the band-gap head resident" >&2
+  unset MATRL_EQUFLASHV2_MAX_MEMORY_SCALER
+fi
 [ "${#GPU_ARR[@]}" -ge "${#BACKEND_ARR[@]}" ] || {
   echo "got ${#GPU_ARR[@]} GPUs for ${#BACKEND_ARR[@]} backends" >&2; exit 1
 }

@@ -86,7 +86,9 @@ MatterSim requires `e3nn>=0.5` while this project's MACE dependency pins
 same split the MLIP fleet already uses, which leaves the training env needing
 no MatterSim, no e3nn upgrade and no matching torch:
 
-    bash scripts/run_mlip_servers.sh --backends bandgap --gpus 6
+    # co-located with the reward engine on ONE GPU (the head is <1 GB;
+    # bandgap listed first so equflashv2's capacity probe sees it resident):
+    bash scripts/run_mlip_servers.sh --backends bandgap equflashv2 --gpus 7,7
     export MATRL_BAND_GAP_URL=http://127.0.0.1:8306/band_gap
 
 The server is `scripts/band_gap_server.py` on port 8306, running out of
