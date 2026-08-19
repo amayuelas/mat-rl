@@ -105,6 +105,27 @@ N=500; train pool N=5000), enriched against the production reward engine
 2. **S.U.N.-hit@tol** — hits that are also stable+unique+novel (the headline
    number: a hit on a junk structure is not a materials win).
 3. **median |error|** — scale-free controllability, reported alongside.
+4. **lift over base rate** — hit@tol divided by the prompt-matched base rate
+   (`matrl/metrics/property_baseline.py`): the fraction of the property's
+   empirical MP-20 distribution that already falls inside each prompt's own
+   window. Raw hit@tol is confounded — measured on the enriched pool
+   (n=5005), an unconditioned proposal lands inside the window 10.9% of the
+   time for a 100 GPa target and 0.3% for a 1 GPa one, so a policy that only
+   ever emits mid-range materials scores double digits with no
+   controllability. Every reported hit@tol is accompanied by its lift.
+
+### Why bulk modulus takes no target floor (band gap does)
+
+Measured 2026-08-19 on the equflashv2-enriched MP-20 train pool: soft targets
+are rare (p1 = 15 GPa; 0.2% of targets below 5 GPa) AND the hardest (base rate
+0.3–0.7% below 10 GPa, versus 10.9–13.7% at 100–150 GPa). A floor would
+therefore discard the hardest ~2% of prompts and leave the real
+non-uniformity — free mid-range targets — untouched; the lift metric above
+addresses that instead. Band gap is the opposite case: its trivial region
+(metals at ~0 eV, ~55% of MP-20) is the DENSE part of the distribution, so
+`band_gap_min_ev = 0.5` on eval tracks removes free wins rather than hard
+prompts. The asymmetry is a property of the two distributions, not a tuning
+choice.
 
 Baseline for every property claim: the pre-property checkpoint (same lineage)
 evaluated on the same tracks — zero-shot controllability vs trained.
