@@ -84,6 +84,7 @@ async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-n", type=int, default=150, help="structures per lineage")
     ap.add_argument("--url", default="http://127.0.0.1:8300")
+    ap.add_argument("--lineages", default="st,mt")
     args = ap.parse_args()
 
     from matrl.evaluators.remote_mlip import RemoteMLIPEvaluator
@@ -91,32 +92,49 @@ async def main():
         score_url=f"{args.url}/score", relax_url=f"{args.url}/relax"
     )
 
-    report = {}
-    for lineage, run in (("st", "runs/eval-rl-st-full-800/st_id"),
-                         ("mt", "runs/eval-rl-mt-full-800/mt_id")):
+    # (label, steps, fmax). 500/0.02 is PLaID-exact — the gold standard; it
+    # also tests whether the 200/0.02 judge protocol is itself converged.
+    PROTOCOLS = [("20/0.1", 20, 0.1), ("200/0.02", 200, 0.02), ("500/0.02", 500, 0.02)]
+    TH = 0.1
+    report: dict = {}
+    values: dict = {}
+    LINEAGES = {"st": "runs/eval-rl-st-full-800/st_id",
+                "mt": "runs/eval-rl-mt-full-800/mt_id"}
+    # --lineages mt: the 500/0.02 pass on the ST population is effectively
+    # unmeasurable — its hack structures poison equflashv2 every ~15min at
+    # that depth, and each restart discards the in-flight batch (~3h without
+    # completing 150 structures on 2026-08-11). MT is also the population
+    # round 5 trains on.
+    for lineage, run in ((l, LINEAGES[l]) for l in args.lineages.split(",")):
         structs = sample_structures(run, lineage, args.n)
         print(f"[{lineage}] {len(structs)} structures reconstructed", flush=True)
-        short = await relax_all(structs, ev, 20, 0.1)
-        print(f"[{lineage}] short protocol done", flush=True)
-        deep = await relax_all(structs, ev, 200, 0.02)
-        print(f"[{lineage}] deep protocol done", flush=True)
+        e: dict[str, list[float]] = {}
+        for label, steps, fmax in PROTOCOLS:
+            e[label] = await relax_all(structs, ev, steps, fmax)
+            print(f"[{lineage}] {label} done", flush=True)
+        values[lineage] = e
+        rep = {}
+        for i in range(len(PROTOCOLS)):
+            for j in range(i + 1, len(PROTOCOLS)):
+                la, lb = PROTOCOLS[i][0], PROTOCOLS[j][0]
+                a, b = e[la], e[lb]
+                rho, _ = spearman(a, b)
+                pairs = [(x, y) for x, y in zip(a, b) if x == x and y == y]
+                n = len(pairs)
+                ss = sum(1 for x, y in pairs if x <= TH and y <= TH)
+                uu = sum(1 for x, y in pairs if x > TH and y > TH)
+                ao = sum(1 for x, y in pairs if x <= TH and y > TH)
+                bo = sum(1 for x, y in pairs if x > TH and y <= TH)
+                rep[f"{la} vs {lb}"] = {
+                    "n": n, "rho": round(rho, 4),
+                    "agree": round((ss + uu) / n, 4) if n else None,
+                    f"stable_only_{la}": ao, f"stable_only_{lb}": bo,
+                }
+                print(f"[{lineage}] {la} vs {lb}: rho={rho:.3f} "
+                      f"agree={(ss+uu)/n*100:.1f}% only-{la}={ao} only-{lb}={bo}", flush=True)
+        report[lineage] = rep
 
-        rho, n_ok = spearman(short, deep)
-        TH = 0.1
-        both = sum(1 for a, b in zip(short, deep) if a == a and b == b)
-        ss = sum(1 for a, b in zip(short, deep) if a == a and b == b and a <= TH and b <= TH)
-        uu = sum(1 for a, b in zip(short, deep) if a == a and b == b and a > TH and b > TH)
-        s_only = sum(1 for a, b in zip(short, deep) if a == a and b == b and a <= TH and b > TH)
-        d_only = sum(1 for a, b in zip(short, deep) if a == a and b == b and a > TH and b <= TH)
-        report[lineage] = {
-            "n_scored": both, "spearman_rho": round(rho, 4),
-            "stable_both": ss, "unstable_both": uu,
-            "stable_short_only": s_only, "stable_deep_only": d_only,
-            "flag_agreement": round((ss + uu) / both, 4) if both else None,
-        }
-        print(f"[{lineage}] rho={rho:.3f} agreement={(ss+uu)/both*100:.1f}% "
-              f"short-only-stable={s_only} deep-only-stable={d_only}", flush=True)
-
+    Path("runs/calibrate_relax_values.json").write_text(json.dumps(values))
     print("\n=== CALIBRATION ===")
     print(json.dumps(report, indent=2))
 

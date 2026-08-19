@@ -10,13 +10,22 @@
 # the prompts we benchmark it against. Every produced rollout records
 # info.split_source, and convert step below asserts it is mp20_train.
 #
-# Sizing: measured yield on the Jul-29 r3 collection was 193 usable SFT rows
-# from 451 rollouts (43%) — dropped on stability (139), validity (79),
-# submit (21), novelty (19). Property-conditioned prompts additionally pass a
-# hit gate at convert time (target reward == 1.0), so their yield will be
-# lower; the collection mix DOUBLES the property shares vs the pre-registered
-# RL mix (plans/property_conditioning_protocol.md: 50/20/10/10/10) to
-# compensate: 30/20/10/20/20. N=2000 targets ~500-600 surviving rows.
+# Sizing (r5 pilot, 2026-08-19, 250 rollouts): measured SFT yields are
+# element_set 77%, formula 77%, unconditional 88%, band_gap 41%, bulk 19%.
+# Collection shares therefore go as target_share / yield, normalized, so the
+# SURVIVING corpus approximates the pre-registered RL mix 50/20/10/10/10
+# (plans/property_conditioning_protocol.md) rather than the collected one.
+# Bulk needs the largest share purely because its hit gate is the strictest.
+#
+# The same pilot found two band-gap problems, both now filtered at build time:
+#   band_gap_min_ev 0.5        — 67% of band-gap prompts were near-metallic,
+#                                and the teacher hit 82% of those by proposing
+#                                any metal (real gaps: 1/17).
+#   band_gap_agreement_max_ev  — the grader reproduces MP's DFT gap within
+#     0.2                        +-0.2 eV for only ~71% of rows, so ~29% of
+#                                prompts were unhittable even with the exact
+#                                source structure. Needs the agreement table:
+#                                scripts/enrich_band_gap_agreement.py
 #
 # Protocol must match what the student will face at RL time:
 #   max_turns 10 / max_evaluations 8   (r3 env shape)
@@ -48,6 +57,17 @@ REPLICA_ENV="${REPLICA_ENV:-$REPO/runs/reward_replicas.env}"
 REWARD_PORT="${REWARD_PORT:-8340}"
 BAND_GAP_PORT="${BAND_GAP_PORT:-8306}"
 CONC="${CONC:-64}"
+# Collection mix (see sizing note above). PILOT=1 flips to a property-heavy
+# mix so a 250-rollout run yields enough property rollouts to re-measure the
+# hit rates; the default is the yield-calibrated production mix.
+if [ "${PILOT:-0}" = "1" ]; then
+  FF=0.15 UF=0.05 BGF=0.25 BMF=0.30
+else
+  FF=0.15 UF=0.06 BGF=0.14 BMF=0.29
+fi
+# Prompt rows are drawn before mode filters, and the band-gap filters reject
+# most rows, so the row budget must exceed N.
+MAX_ROWS="${MAX_ROWS:-$((N * 4))}"
 say(){ echo "[collect-mt] $(date '+%F %T') $*" | tee -a "$LOG"; }
 
 if [ "${1:-}" = "--stop" ]; then
@@ -112,7 +132,7 @@ setsid .venv/bin/vf-eval matrl-multiturn \
   -n "$N" -r 1 --max-tokens 16384 -c "$CONC" \
   --save-results --disable-tui \
   --output-dir "$OUT" \
-  -a "{\"eval_split\": \"train\", \"max_eval_rows\": $N, \"formula_frac\": 0.2, \"unconditional_frac\": 0.1, \"band_gap_frac\": 0.2, \"bulk_modulus_frac\": 0.2, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
+  -a "{\"eval_split\": \"train\", \"max_eval_rows\": $MAX_ROWS, \"formula_frac\": $FF, \"unconditional_frac\": $UF, \"band_gap_frac\": $BGF, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, \"bulk_modulus_frac\": $BMF, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
   >> "$LOG" 2>&1 &
 echo $! > "$PGID"
 say "collection pgid $(cat $PGID)"
