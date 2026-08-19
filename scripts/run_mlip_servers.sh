@@ -16,6 +16,7 @@
 #   bash scripts/run_mlip_servers.sh --gpus 0,1,2,3
 #   bash scripts/run_mlip_servers.sh --backends equflashv2 --gpus 7
 #   bash scripts/run_mlip_servers.sh --judges-only      # the 3 test judges
+#   bash scripts/run_mlip_servers.sh --backends bandgap --gpus 6   # band-gap tool
 #   bash scripts/run_mlip_servers.sh --stop             # stop the fleet
 #   bash scripts/run_mlip_servers.sh --status           # health + /stats
 #
@@ -41,6 +42,15 @@ declare -A PORTS=(
   [esen]=8303
   [orb]=8304
   [eqv2]=8305
+  # Not an MLIP: the band-gap predictor (scripts/band_gap_server.py). Same
+  # deal though — a model whose deps cannot live in the training env, served
+  # over HTTP instead. Opt in with `--backends bandgap`.
+  [bandgap]=8306
+)
+
+# Backends whose venv directory is not named after the backend.
+declare -A ENV_DIRS=(
+  [bandgap]=mattersim
 )
 
 BACKENDS="equflashv2 orb-mpa eqv3 esen"
@@ -175,16 +185,22 @@ for i in "${!BACKEND_ARR[@]}"; do
     echo "  $b already serving on :$port — leaving it alone"
     continue
   fi
-  py="$ENV_ROOT/$b/bin/python"
+  py="$ENV_ROOT/${ENV_DIRS[$b]:-$b}/bin/python"
   [ -x "$py" ] || {
     echo "missing venv for $b: $py" >&2
     echo "build it first: bash scripts/setup_local_mlip_env.sh $b" >&2
     exit 1
   }
   log="$RUN_DIR/$b.log"
-  CUDA_VISIBLE_DEVICES="$gpu" nohup "$py" "$REPO_ROOT/scripts/local_mlip_server.py" \
-    --backend "$b" --port "$port" --host "$HOST" --device cuda \
-    >"$log" 2>&1 &
+  if [ "$b" = "bandgap" ]; then
+    CUDA_VISIBLE_DEVICES="$gpu" nohup "$py" "$REPO_ROOT/scripts/band_gap_server.py" \
+      --port "$port" --host "$HOST" --device cuda \
+      >"$log" 2>&1 &
+  else
+    CUDA_VISIBLE_DEVICES="$gpu" nohup "$py" "$REPO_ROOT/scripts/local_mlip_server.py" \
+      --backend "$b" --port "$port" --host "$HOST" --device cuda \
+      >"$log" 2>&1 &
+  fi
   echo $! > "$RUN_DIR/$b.pid"
   echo "  $b -> GPU $gpu, port $port, pid $!, log $log"
 done
@@ -221,6 +237,10 @@ cat <<EOF
 ==> Testing (held-out judges, scored in parallel):
 
   .venv/bin/python scripts/sun_from_eval.py --judges mt:runs/<run> st:runs/<run>
+
+==> Band-gap tool (only if launched with --backends bandgap):
+
+  export MATRL_BAND_GAP_URL=http://$HOST:${PORTS[bandgap]}/band_gap
 
 ==> Timing all backends in parallel:
 

@@ -113,6 +113,12 @@ class BandGapEvaluator:
             pooled = pooled / counts.unsqueeze(-1)
             return float(self._head(pooled).squeeze(-1)[0].item())
 
+    def predict(self, structure: "Structure") -> float:
+        """Blocking single prediction. Callers that own their own serialization
+        (scripts/band_gap_server.py holds a process-wide lock) use this;
+        in-process callers should use ``score``."""
+        return self._calculate(structure)
+
     async def score(self, structure: "Structure") -> dict[str, float]:
         async with self._lock:
             value = await asyncio.to_thread(self._calculate, structure)
@@ -165,13 +171,15 @@ def build_property_evaluators(reward_engine: Any = None) -> tuple[Any, Any]:
     reward pays on. MatterSim stays the fallback for callers without an engine
     (offline tooling, notebooks) and is reported as such.
     """
-    bundled = Path(__file__).resolve().parents[2] / "weights" / "band_gap.pt"
-    checkpoint = os.environ.get("MATRL_BAND_GAP_MODEL_PATH", "").strip() or bundled
     device = _device()
     # The band-gap head has no MLIP counterpart — no reward engine predicts
     # band gaps — so it stays MatterSim. Consistency for it is about geometry,
     # which it already gets: the tool feeds it the engine-relaxed structure.
-    band_gap = BandGapEvaluator(checkpoint, device, asyncio.Lock())
+    # In-process or over HTTP depending on MATRL_BAND_GAP_URL; the served form
+    # is what a mace-torch training env can actually run (e3nn pin).
+    from matrl.evaluators.remote_band_gap import build_band_gap_evaluator
+
+    band_gap = build_band_gap_evaluator(device)
 
     from matrl.evaluators.elastic import (
         MLIPBulkModulusEvaluator,

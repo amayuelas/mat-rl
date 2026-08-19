@@ -57,8 +57,10 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY` | Maximum structures waiting behind the one GPU worker (default `512`). Excess requests receive retryable backpressure instead of growing memory/latency without bound. |
 | `MATRL_EQUFLASHV2_MAX_MEMORY_SCALER` | Optional pre-measured TorchSim memory scaler for EquFlashV2 on the deployed GPU. If unset, server startup probes before `/health` becomes available and prints the measured value plus the exact `export` command for later runs. The value is also available from `GET /stats`. |
 | `MATRL_EQUFLASHV2_PROBE_ON_STARTUP` | Set to `0` only to defer an unpinned EquFlashV2 memory probe to the first relaxation (default `1`). Production should leave startup probing enabled so reward workers never pay the probe latency. |
-| `MATRL_BAND_GAP_MODEL_PATH` | Optional override for the fine-tuned MatterSim band-gap checkpoint. Defaults to `weights/band_gap.pt`. |
-| `MATRL_PROPERTY_DEVICE` | Device for the in-process MatterSim property tools (default: `cuda` when available). |
+| `MATRL_BAND_GAP_MODEL_PATH` | Optional override for the fine-tuned MatterSim band-gap checkpoint. Defaults to `weights/band_gap.pt`. Read by whichever process holds the model — the band-gap server when one is used. |
+| `MATRL_BAND_GAP_URL` | Band-gap server endpoint, e.g. `http://127.0.0.1:8306/band_gap`. Set it whenever the executing env cannot hold MatterSim (any env with mace-torch); unset means load the model in-process. `/health` is derived from it and probed at build time, so a missing server fails the launch rather than the first rollout. |
+| `MATRL_BAND_GAP_MAX_BATCH` | Concurrent band-gap tool calls coalesced into one request (default `32`). |
+| `MATRL_PROPERTY_DEVICE` | Device for in-process MatterSim property models (default: `cuda` when available). |
 
 The optional in-process property tools are enabled with
 `load_environment(property_tools=True)`.
@@ -75,13 +77,24 @@ against the existing environment without touching torch/e3nn) and reports the
 backend it used in the tool result (`"mlip": "equflashv2"`).
 
 `predict_band_gap` has no MLIP counterpart — no reward engine predicts band
-gaps — so it stays a fine-tuned MatterSim backbone and requires
-`mattersim>=1.2.3`. Its consistency with training is in the geometry: the tool
-feeds it the reward engine's relaxed structure. MatterSim requires `e3nn>=0.5`
-while this project's legacy MACE dependency pins `e3nn==0.4.4`, so the two
-dependency sets cannot be resolved together. Production honest-reward runs
-already disable MACE at runtime, but their deployment environment must also
-omit the legacy MACE package before installing MatterSim.
+gaps — so it stays a fine-tuned MatterSim backbone. Its consistency with
+training is in the geometry: the tool feeds it the reward engine's relaxed
+structure.
+
+MatterSim requires `e3nn>=0.5` while this project's MACE dependency pins
+`e3nn==0.4.4`, so they cannot share an interpreter. **Serve it instead** — the
+same split the MLIP fleet already uses, which leaves the training env needing
+no MatterSim, no e3nn upgrade and no matching torch:
+
+    bash scripts/run_mlip_servers.sh --backends bandgap --gpus 6
+    export MATRL_BAND_GAP_URL=http://127.0.0.1:8306/band_gap
+
+The server is `scripts/band_gap_server.py` on port 8306, running out of
+`.mlip-envs/mattersim` (`uv pip install "mattersim>=1.2.3" fastapi uvicorn`).
+Concurrent tool calls are coalesced into one request per round trip, and
+`--status` reports it alongside the MLIP fleet. Without `MATRL_BAND_GAP_URL`
+the model is loaded in-process, which only works in an environment that has
+MatterSim and therefore no mace-torch.
 
 ## Datasets
 
