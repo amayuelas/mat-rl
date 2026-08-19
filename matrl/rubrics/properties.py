@@ -31,6 +31,10 @@ async def bulk_modulus_reward(state, mace, **kwargs) -> float:
     if struct is None:
         return 0.0
 
+    # Historically an MP-sourced modulus on the evaluation record. That key is
+    # gone — evaluate_structure never filled it. When phase 2 turns this weight
+    # on, the value to read is state["properties"][cid]["bulk_modulus_gpa"]:
+    # the reward MLIP's own elastic fit, written by calculate_bulk_modulus.
     mp_k = None
     chgnet = state.get("chgnet") or {}
     if isinstance(chgnet, dict):

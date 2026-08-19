@@ -173,24 +173,3 @@ def bulk_modulus_from_mp_entry(entry: dict[str, Any]) -> float | None:
             except (TypeError, ValueError):
                 continue
     return None
-
-
-async def structure_properties(
-    structure: "Structure",
-    *,
-    mace: Any | None = None,
-    mp_bulk_modulus: float | None = None,
-) -> dict[str, Any]:
-    """Compute informational properties for tool responses / metrics."""
-    hhi = hhi_from_structure(structure)
-    bulk = await bulk_modulus_from_structure(
-        structure, mace=mace, mp_bulk_modulus=mp_bulk_modulus
-    )
-
-    def _sync() -> dict[str, Any]:
-        return {
-            "hhi": round(hhi, 4),
-            "bulk_modulus_gpa": round(bulk, 2) if bulk is not None else None,
-        }
-
-    return await asyncio.to_thread(_sync)

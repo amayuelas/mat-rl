@@ -23,7 +23,7 @@ You have access to these tools:
 - propose_structure(wyckoff_text): Register a candidate structure. Cheap — validity check only (parse + charge balance). Returns candidate_id. Does NOT score stability.
 - substitute_element(candidate_id, site_index, new_element): Replace one atom site on an existing candidate. Cheap — re-validates charge balance.
 - check_novelty(candidate_id): Check similarity to known Materials Project entries. Cheap, unlimited. A candidate that matches a known structure (novel=false) earns almost no stability reward — screen BEFORE spending evaluations.
-- evaluate_structure(candidate_id): Score with CHGNet (e_above_hull, formation energy) plus hhi and bulk_modulus_gpa readouts. EXPENSIVE — budget is {max_evaluations} calls per episode.
+- evaluate_structure(candidate_id): Score with CHGNet (e_above_hull, formation energy) plus an hhi readout. EXPENSIVE — budget is {max_evaluations} calls per episode.
 - submit(candidate_id): Submit your final answer. Ends the episode.
 
 Wyckoff text format:

@@ -184,11 +184,11 @@ def load_environment(
     # local CHGNet) — see build_reward_engine: matched-pair ST/MT runs must
     # never diverge here, and EXPECT_BACKEND without a URL fails the launch.
     chgnet = build_reward_engine()
-    # Honest remote-MLIP RL has no MACE reward component.  Its only remaining
-    # call would be the legacy evaluate_structure bulk-modulus readout, but
-    # MACEEvaluator.score does not produce bulk_modulus_gpa.  Avoid loading and
-    # calling MACE only for this production mode; all historical/local and
-    # ensemble modes retain their existing behavior.
+    # Honest remote-MLIP RL has no MACE reward component, so skip loading it
+    # in that production mode; all historical/local and ensemble modes retain
+    # their existing behavior. MACE now feeds only the rubric's consistency
+    # term: evaluate_structure stopped asking it for a bulk modulus it never
+    # produced (see matrl/tools/evaluate.py).
     if honest_stability and isinstance(chgnet, RemoteMLIPEvaluator):
         mace = None
         print(
@@ -295,7 +295,7 @@ def load_environment(
     substitute_tool = make_substitute_tool()
     check_novelty_tool = make_check_novelty_tool(ref_db=ref_db)
     evaluate_tool = make_evaluate_tool(
-        chgnet=chgnet, ref_db=ref_db, budget=max_evaluations, mace=mace
+        chgnet=chgnet, ref_db=ref_db, budget=max_evaluations
     )
     submit_tool = make_submit_tool()
     property_tool_fns = []
