@@ -12,22 +12,30 @@
 #
 # Sizing: measured yield on the Jul-29 r3 collection was 193 usable SFT rows
 # from 451 rollouts (43%) — dropped on stability (139), validity (79),
-# submit (21), novelty (19). 1500 rollouts therefore targets ~640 rows, against
-# the 477 used by the previous MT cold-start config.
+# submit (21), novelty (19). Property-conditioned prompts additionally pass a
+# hit gate at convert time (target reward == 1.0), so their yield will be
+# lower; the collection mix DOUBLES the property shares vs the pre-registered
+# RL mix (plans/property_conditioning_protocol.md: 50/20/10/10/10) to
+# compensate: 30/20/10/20/20. N=2000 targets ~500-600 surviving rows.
 #
 # Protocol must match what the student will face at RL time:
 #   max_turns 10 / max_evaluations 8   (r3 env shape)
 #   reward relax 20 steps / fmax 0.1   (matrl.rubrics.stability defaults)
+#   property_tools=true                (r5: predict_band_gap +
+#                                       calculate_bulk_modulus in the loop)
 # The embedded tool results become training data, so a protocol mismatch here
-# teaches the student to expect feedback it will never see.
+# teaches the student to expect feedback it will never see. Convert with
+#   scripts/convert_rollouts_to_sft.py --property-tools
+# so the canonical system-prompt rewrite keeps the property-tool lines.
 set -uo pipefail
 REPO=/share/edc/home/aamayuelasfernandez/mat-rl
 cd "$REPO"
 LOG=$REPO/runs/collect_mt_sft.log
 PGID=$REPO/runs/.collect_mt_pgid
-OUT=runs/distill-mt-gemini31-r4
-N="${N:-1500}"
+OUT=runs/distill-mt-gemini31-r5
+N="${N:-2000}"
 REWARD_PORT="${REWARD_PORT:-8332}"
+BAND_GAP_PORT="${BAND_GAP_PORT:-8306}"
 say(){ echo "[collect-mt] $(date '+%F %T') $*" | tee -a "$LOG"; }
 
 if [ "${1:-}" = "--stop" ]; then
@@ -40,6 +48,25 @@ set -a; . ./.env; set +a
 export MATRL_MLIP_SCORE_URL=http://127.0.0.1:$REWARD_PORT/score
 export MATRL_MLIP_RELAX_URL=http://127.0.0.1:$REWARD_PORT/relax
 export MATRL_MLIP_EXPECT_BACKEND=equflashv2
+# property_tools=true needs the served band-gap head (predict_band_gap tool
+# AND the band_gap_target_reward metric the convert-time hit gate reads).
+export MATRL_BAND_GAP_URL=http://127.0.0.1:$BAND_GAP_PORT/band_gap
+
+curl -sf --max-time 10 "http://127.0.0.1:$BAND_GAP_PORT/health" >/dev/null || {
+  echo "FATAL band-gap server not serving on :$BAND_GAP_PORT — start it:" >&2
+  echo "  bash scripts/run_mlip_servers.sh --backends bandgap --gpus <g>" >&2
+  exit 1
+}
+say "band-gap server :$BAND_GAP_PORT healthy"
+
+# bulk_modulus prompts need the TRAIN-split enrichment table (reward-MLIP
+# elastic-fit targets; ~1 h one-time against a warm equflashv2 server).
+BULK_TABLE=data/property_targets/mp20_train_bulk.parquet
+[ -f "$BULK_TABLE" ] || {
+  echo "FATAL $BULK_TABLE missing — build it first:" >&2
+  echo "  .venv/bin/python scripts/enrich_bulk_modulus_targets.py --split train --n 5000" >&2
+  exit 1
+}
 
 # preflight: reward server must return a FINITE energy, not just HTTP 200
 .venv/bin/python - "$REWARD_PORT" <<'PY' || { echo "FATAL reward server unhealthy"; exit 1; }
@@ -65,7 +92,7 @@ setsid .venv/bin/vf-eval matrl-multiturn \
   -n "$N" -r 1 --max-tokens 16384 -c 32 \
   --save-results --disable-tui \
   --output-dir "$OUT" \
-  -a "{\"eval_split\": \"train\", \"max_eval_rows\": $N, \"formula_frac\": 0.2, \"unconditional_frac\": 0.2, \"max_turns\": 10, \"max_evaluations\": 8}" \
+  -a "{\"eval_split\": \"train\", \"max_eval_rows\": $N, \"formula_frac\": 0.2, \"unconditional_frac\": 0.1, \"band_gap_frac\": 0.2, \"bulk_modulus_frac\": 0.2, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
   >> "$LOG" 2>&1 &
 echo $! > "$PGID"
 say "collection pgid $(cat $PGID)"
