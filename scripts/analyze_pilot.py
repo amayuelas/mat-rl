@@ -125,11 +125,25 @@ def main() -> int:
         hr = hits[mode] / n
         print(f"{mode:<15} {hits[mode]}/{n} quality traces hit = {100*hr:.0f}%"
               f"   (mean partial credit {reward_sum[mode]/n:.2f})")
-        if hr > 0:
-            need = TARGET_SHARES[mode] / (hr * (quality_ok[mode] / max(1, collected[mode])))
-            print(f"{'':<15} -> to land {100*TARGET_SHARES[mode]:.0f}% of the "
-                  f"corpus, collect ~{100*min(need,1.0):.0f}% "
-                  f"(currently collecting {100*collected[mode]/len(rows):.0f}%)")
+    # Collection shares go as target_share / yield, NORMALIZED across modes —
+    # an un-normalized "collect X%" reads as impossible (four modes each
+    # needing 60%) when the achievable answer is simply their ratio.
+    print("\n--- collection mix implied by these yields ---")
+    weights = {}
+    for mode, tgt in TARGET_SHARES.items():
+        y = kept[mode] / collected[mode] if collected.get(mode) else 0.0
+        if y > 0:
+            weights[mode] = tgt / y
+    tot_w = sum(weights.values())
+    if tot_w:
+        for mode in TARGET_SHARES:
+            w = weights.get(mode)
+            if w is None:
+                print(f"  {mode:<15} no yield measured")
+                continue
+            print(f"  {mode:<15} collect {100*w/tot_w:5.1f}%  "
+                  f"(now {100*collected[mode]/len(rows):4.1f}%)  "
+                  f"-> ~{100*TARGET_SHARES[mode]:.0f}% of the corpus")
 
     print("\n--- did the teacher USE the new tools? ---")
     for tool in ("predict_band_gap", "calculate_bulk_modulus", "evaluate_structure"):

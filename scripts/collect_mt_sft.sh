@@ -60,10 +60,14 @@ CONC="${CONC:-64}"
 # Collection mix (see sizing note above). PILOT=1 flips to a property-heavy
 # mix so a 250-rollout run yields enough property rollouts to re-measure the
 # hit rates; the default is the yield-calibrated production mix.
+# Production shares = target_share / measured_yield, normalized (pilot 2,
+# 2026-08-19: element 75%, formula 63%, uncond 33%*, band_gap 16%, bulk 18%).
+# *uncond n=9 in pilot 2; pilot 1 measured 88% on n=24, so its share is set
+# from the pooled 73% rather than the noisy single run.
 if [ "${PILOT:-0}" = "1" ]; then
   FF=0.15 UF=0.05 BGF=0.25 BMF=0.30
 else
-  FF=0.15 UF=0.06 BGF=0.14 BMF=0.29
+  FF=0.13 UF=0.09 BGF=0.26 BMF=0.23
 fi
 # Prompt rows are drawn before mode filters, and the band-gap filters reject
 # most rows, so the row budget must exceed N.
