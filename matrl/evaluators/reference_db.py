@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import logging
 import math
 import os
@@ -32,7 +33,28 @@ class ReferenceDB:
         # canonical (sorted) element-tuple key so repeated `lookup_similar`
         # calls from the agent stay cheap.
         self._by_chemsys: dict[tuple[str, ...], list[_RefEntry]] = defaultdict(list)
-        self._async_lock = asyncio.Lock()
+        # Single-flight, per cache KEY. A process-wide lock used to wrap every
+        # fetch, which serialized all reference lookups across every concurrent
+        # rollout: measured on the r5 pilot (250 rollouts, 64-way concurrency)
+        # retrieve_materials averaged 17.4 s/call and check_novelty 13.8 s/call
+        # — 197 s of a 341 s rollout — while effective concurrency sat at 26 of
+        # the 64 requested. Those are queue waits, not MP API latency.
+        #
+        # Per-key locks keep the property that actually matters (one fetch per
+        # distinct key, not N duplicate MP round trips) while letting different
+        # keys proceed in parallel. Guarded by a short synchronous lock so two
+        # coroutines cannot create two locks for the same key — CPython would
+        # not preempt inside these lines today, but relying on that is how such
+        # bugs get written.
+        self._key_locks: dict[Any, asyncio.Lock] = {}
+        self._key_locks_guard = threading.Lock()
+
+    def _lock_for(self, key: Any) -> asyncio.Lock:
+        with self._key_locks_guard:
+            lock = self._key_locks.get(key)
+            if lock is None:
+                lock = self._key_locks[key] = asyncio.Lock()
+            return lock
 
     @staticmethod
     def _entry_metadata(e: Any) -> tuple[str | None, float | None, int | None, float | None, float | None]:
@@ -131,10 +153,10 @@ class ReferenceDB:
 
     async def max_similarity(self, structure: "Structure") -> tuple[float, str | None]:
         """Return (similarity in [0,1], mp_id of nearest match or None)."""
-        async with self._async_lock:
+        formula = structure.composition.reduced_formula
+        async with self._lock_for(("formula", formula)):
 
             def _run() -> tuple[float, str | None]:
-                formula = structure.composition.reduced_formula
                 refs = self._fetch_mp_ids(formula)
                 best_sim = 0.0
                 nearest: str | None = None
@@ -179,10 +201,10 @@ class ReferenceDB:
         shape: ``{mp_id, formula, e_above_hull, spacegroup_number, bulk_modulus_gpa,
         band_gap, structure}``.
         """
-        async with self._async_lock:
+        kind, parsed = self._parse_lookup_query(query)
+        async with self._lock_for((kind, parsed)):
 
             def _run() -> list[dict[str, Any]]:
-                kind, parsed = self._parse_lookup_query(query)
                 if kind == "chemsys":
                     refs = self._fetch_chemsys(parsed)  # type: ignore[arg-type]
                 else:
