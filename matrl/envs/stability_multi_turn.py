@@ -25,6 +25,8 @@ from matrl.evaluators.remote_mlip import RemoteMLIPEvaluator, build_reward_engin
 from matrl.evaluators.reference_db import build_ref_db
 from matrl.rubrics.builder import build_phase1_rubric
 from matrl.tools import (
+    make_band_gap_tool,
+    make_bulk_modulus_tool,
     make_check_novelty_tool,
     make_evaluate_tool,
     make_propose_tool,
@@ -67,6 +69,7 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
         state.setdefault("submission", None)
         state.setdefault("submission_structure", None)
         state.setdefault("best_evaluated", None)
+        state.setdefault("properties", {})
         return state
 
     def update_tool_args(
@@ -121,11 +124,28 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
 
 
 def _format_multiturn_system_prompt(
-    max_turns: int, max_evaluations: int, suffix: str | None = None
+    max_turns: int,
+    max_evaluations: int,
+    suffix: str | None = None,
+    *,
+    property_tools: bool = False,
+    band_gap_budget: int = 8,
+    bulk_modulus_budget: int = 2,
 ) -> str:
     prompt = SYSTEM_PROMPT_MULTITURN.format(
         max_evaluations=max_evaluations, max_turns=max_turns
     )
+    if property_tools:
+        additions = (
+            "- predict_band_gap(candidate_id): Predict band gap in eV with "
+            f"MatterSim. Budget: {band_gap_budget} successful calls.\n"
+            "- calculate_bulk_modulus(candidate_id): Run the expensive MatterSim "
+            f"elastic workflow and return Hill bulk modulus in GPa. Budget: "
+            f"{bulk_modulus_budget} successful calls.\n"
+        )
+        prompt = prompt.replace(
+            "- submit(candidate_id):", additions + "- submit(candidate_id):"
+        )
     if suffix:
         prompt = f"{prompt.rstrip()}\n\n{suffix.strip()}\n"
     return prompt
@@ -153,6 +173,9 @@ def load_environment(
     sun_gated_stability: bool = False,
     relaxed_ensemble_stability: bool = False,
     honest_stability: bool = False,
+    property_tools: bool = False,
+    band_gap_budget: int = 8,
+    bulk_modulus_budget: int = 2,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
@@ -175,6 +198,11 @@ def load_environment(
     else:
         mace = build_mace()
     ref_db = build_ref_db()
+    band_gap_evaluator = bulk_modulus_evaluator = None
+    if property_tools:
+        from matrl.evaluators.mattersim_properties import build_property_evaluators
+
+        band_gap_evaluator, bulk_modulus_evaluator = build_property_evaluators()
 
     def _build_train_dataset():
         return build_mp20_dataset(
@@ -265,6 +293,14 @@ def load_environment(
         chgnet=chgnet, ref_db=ref_db, budget=max_evaluations, mace=mace
     )
     submit_tool = make_submit_tool()
+    property_tool_fns = []
+    if property_tools:
+        property_tool_fns = [
+            make_band_gap_tool(evaluator=band_gap_evaluator, budget=band_gap_budget),
+            make_bulk_modulus_tool(
+                evaluator=bulk_modulus_evaluator, budget=bulk_modulus_budget
+            ),
+        ]
 
     env = StabilityMultiTurnEnv(
         max_evaluations=max_evaluations,
@@ -274,7 +310,12 @@ def load_environment(
         rubric=rubric,
         parser=parser,
         system_prompt=_format_multiturn_system_prompt(
-            max_turns, max_evaluations, suffix=system_prompt_suffix
+            max_turns,
+            max_evaluations,
+            suffix=system_prompt_suffix,
+            property_tools=property_tools,
+            band_gap_budget=band_gap_budget,
+            bulk_modulus_budget=bulk_modulus_budget,
         ),
         tools=[],
         max_turns=max_turns,
@@ -283,17 +324,16 @@ def load_environment(
     # Per-tool wall time -> `<tool>_s` columns alongside `<tool>_calls`.
     # verifiers times each turn (env spans) but not each tool, so without this
     # a slow turn can't be attributed to the MLIP vs the MP API.
-    tools = [
-        timed_tool(tool)
-        for tool in (
-            retrieve_tool,
-            propose_tool,
-            substitute_tool,
-            check_novelty_tool,
-            evaluate_tool,
-            submit_tool,
-        )
+    tool_fns = [
+        retrieve_tool,
+        propose_tool,
+        substitute_tool,
+        check_novelty_tool,
+        evaluate_tool,
+        *property_tool_fns,
+        submit_tool,
     ]
+    tools = [timed_tool(tool) for tool in tool_fns]
     for tool in tools:
         env.add_tool(tool, args_to_skip=["state"])
     # Registered on ToolEnv's own monitor rubric, which is where the sibling

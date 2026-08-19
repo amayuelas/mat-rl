@@ -57,6 +57,16 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY` | Maximum structures waiting behind the one GPU worker (default `512`). Excess requests receive retryable backpressure instead of growing memory/latency without bound. |
 | `MATRL_EQUFLASHV2_MAX_MEMORY_SCALER` | Optional pre-measured TorchSim memory scaler for EquFlashV2 on the deployed GPU. If unset, server startup probes before `/health` becomes available and prints the measured value plus the exact `export` command for later runs. The value is also available from `GET /stats`. |
 | `MATRL_EQUFLASHV2_PROBE_ON_STARTUP` | Set to `0` only to defer an unpinned EquFlashV2 memory probe to the first relaxation (default `1`). Production should leave startup probing enabled so reward workers never pay the probe latency. |
+| `MATRL_BAND_GAP_MODEL_PATH` | Optional override for the fine-tuned MatterSim band-gap checkpoint. Defaults to `weights/band_gap.pt`. |
+| `MATRL_PROPERTY_DEVICE` | Device for the in-process MatterSim property tools (default: `cuda` when available). |
+
+The optional in-process property tools are enabled with
+`load_environment(property_tools=True)`. They require `mattersim>=1.2.3` and
+`atomistics>=0.3.8` in the executing environment. MatterSim currently requires
+`e3nn>=0.5`, while this project's legacy MACE dependency pins `e3nn==0.4.4`, so
+the two dependency sets cannot be resolved together. Production honest-reward
+runs already disable MACE at runtime, but their deployment environment must
+also omit the legacy MACE package before installing MatterSim.
 
 ## Datasets
 

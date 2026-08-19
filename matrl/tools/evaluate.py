@@ -85,6 +85,9 @@ def make_evaluate_tool(
                 res = await chgnet.relax_score(
                     struct, steps=RELAX_STEPS, fmax=RELAX_FMAX
                 )
+                relaxed_structure = res.get("relaxed_structure")
+                if relaxed_structure is not None:
+                    cand["relaxed_structure"] = relaxed_structure
                 # Keep the record structure-free: it is propagated into
                 # state["chgnet"] by submission_reward and serialized with
                 # rollout state.
