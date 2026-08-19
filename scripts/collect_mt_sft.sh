@@ -34,8 +34,18 @@ LOG=$REPO/runs/collect_mt_sft.log
 PGID=$REPO/runs/.collect_mt_pgid
 OUT=runs/distill-mt-gemini31-r5
 N="${N:-2000}"
-REWARD_PORT="${REWARD_PORT:-8332}"
+# Reward serving. r4 measurement (1500 rollouts, ONE server, -c 32): 134 of
+# 186 concurrent-hours were spent waiting in evaluate_structure — 76% of the
+# run's capacity queueing behind one GPU, at ~146 s mean wait for a ~2 s
+# relax. So: replicas, and a concurrency raised to match. Bring them up with
+#   bash scripts/run_reward_replicas.sh --replicas 6 --gpus 0,1,2,3,4,5 --with-bandgap 6
+#   set -a; . runs/reward_replicas.env; set +a
+# which exports MATRL_MLIP_RELAX_URL as the comma-separated replica list
+# (RemoteMLIPEvaluator drains one shared queue through all of them).
+REPLICA_ENV="${REPLICA_ENV:-$REPO/runs/reward_replicas.env}"
+REWARD_PORT="${REWARD_PORT:-8340}"
 BAND_GAP_PORT="${BAND_GAP_PORT:-8306}"
+CONC="${CONC:-64}"
 say(){ echo "[collect-mt] $(date '+%F %T') $*" | tee -a "$LOG"; }
 
 if [ "${1:-}" = "--stop" ]; then
@@ -45,8 +55,16 @@ fi
 
 export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
 set -a; . ./.env; set +a
-export MATRL_MLIP_SCORE_URL=http://127.0.0.1:$REWARD_PORT/score
-export MATRL_MLIP_RELAX_URL=http://127.0.0.1:$REWARD_PORT/relax
+if [ -f "$REPLICA_ENV" ]; then
+  set -a; . "$REPLICA_ENV"; set +a
+  REWARD_PORT="$(echo "$MATRL_MLIP_SCORE_URL" | sed 's|.*:\([0-9]*\)/.*|\1|')"
+  say "using $(echo "$MATRL_MLIP_RELAX_URL" | tr ',' '\n' | wc -l) relax replica(s) from $REPLICA_ENV"
+else
+  say "WARNING: $REPLICA_ENV missing — falling back to ONE reward server on :$REWARD_PORT"
+  say "         (r4 showed a single server is the collection bottleneck; see header)"
+  export MATRL_MLIP_SCORE_URL=http://127.0.0.1:$REWARD_PORT/score
+  export MATRL_MLIP_RELAX_URL=http://127.0.0.1:$REWARD_PORT/relax
+fi
 export MATRL_MLIP_EXPECT_BACKEND=equflashv2
 # property_tools=true needs the served band-gap head (predict_band_gap tool
 # AND the band_gap_target_reward metric the convert-time hit gate reads).
@@ -89,7 +107,7 @@ setsid .venv/bin/vf-eval matrl-multiturn \
   -m gemini-3.1-pro-preview \
   -b https://generativelanguage.googleapis.com/v1beta/openai \
   -k GEMINI_API_KEY \
-  -n "$N" -r 1 --max-tokens 16384 -c 32 \
+  -n "$N" -r 1 --max-tokens 16384 -c "$CONC" \
   --save-results --disable-tui \
   --output-dir "$OUT" \
   -a "{\"eval_split\": \"train\", \"max_eval_rows\": $N, \"formula_frac\": 0.2, \"unconditional_frac\": 0.1, \"band_gap_frac\": 0.2, \"bulk_modulus_frac\": 0.2, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
