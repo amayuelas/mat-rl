@@ -137,14 +137,42 @@ def _format_multiturn_system_prompt(
     )
     if property_tools:
         additions = (
-            "- predict_band_gap(candidate_id): Predict band gap in eV with "
-            f"MatterSim. Budget: {band_gap_budget} successful calls.\n"
+            "- predict_band_gap(candidate_id): Predict band gap in eV. "
+            f"Budget: {band_gap_budget} successful calls.\n"
             "- calculate_bulk_modulus(candidate_id): Run the expensive elastic "
             f"workflow and return Hill bulk modulus in GPa. Budget: "
             f"{bulk_modulus_budget} successful calls.\n"
         )
         prompt = prompt.replace(
             "- submit(candidate_id):", additions + "- submit(candidate_id):"
+        )
+        # Listing the tools is not enough. Measured on the r5 pilot (2026-08-19,
+        # 51 band-gap prompts): 67% of rollouts never called predict_band_gap,
+        # and when they did it was call ~#25 of ~30 — immediately before submit,
+        # with no refinement after reading the value. The agent was following
+        # the Strategy line it was given, which listed only the stability loop,
+        # while the property target appeared solely in the user turn. So the
+        # strategy itself has to carry the property loop.
+        prompt = prompt.replace(
+            "Strategy: retrieve_materials → propose or substitute → "
+            "check_novelty → evaluate promising novel candidates → submit "
+            "your best within budget.",
+            "Strategy: retrieve_materials → propose or substitute → "
+            "check_novelty → evaluate promising novel candidates → measure "
+            "the requested property → refine until it lands in the requested "
+            "window → submit your best within budget.",
+        )
+        prompt = prompt.replace(
+            "Novelty is required, not optional:",
+            "When the task names a target property value, hitting that target "
+            "is part of your objective, not a detail: measure the candidate "
+            "with the matching tool (predict_band_gap for a band gap, "
+            "calculate_bulk_modulus for a bulk modulus) BEFORE submitting. If "
+            "the measured value falls outside the requested window, do not "
+            "submit it — substitute elements or propose a different candidate "
+            "and measure again. Chemical intuition alone is not accurate "
+            "enough here; the measured number is what counts.\n\n"
+            "Novelty is required, not optional:",
         )
     if suffix:
         prompt = f"{prompt.rstrip()}\n\n{suffix.strip()}\n"
