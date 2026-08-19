@@ -53,6 +53,15 @@ async def main() -> int:
     ap.add_argument("--concurrency", type=int, default=8,
                     help="concurrent elastic fits (each is one batched "
                          "/score round trip on the reward server)")
+    ap.add_argument("--shard", default=None, metavar="I/K",
+                    help="process only dataset rows with index %% K == I "
+                         "(e.g. 3/8). Use one shard per server/GPU with a "
+                         "distinct --out, then merge the shard parquets.")
+    ap.add_argument("--skip-parquet", type=Path, action="append", default=[],
+                    help="treat material_ids in these parquets as already "
+                         "done (without copying them into --out) — lets "
+                         "shards skip work a previous single-process run "
+                         "finished.")
     ap.add_argument("--flush-every", type=int, default=100,
                     help="write the parquet every N enriched rows")
     args = ap.parse_args()
@@ -72,6 +81,12 @@ async def main() -> int:
     evaluator = MLIPBulkModulusEvaluator(engine)
     print(f"[enrich] reward engine: {evaluator.backend}", flush=True)
 
+    shard_i, shard_k = None, None
+    if args.shard:
+        shard_i, shard_k = (int(x) for x in args.shard.split("/"))
+        if not (0 <= shard_i < shard_k):
+            raise SystemExit(f"bad --shard {args.shard!r}")
+
     done: dict[str, dict] = {}
     if out.is_file():
         prev = pd.read_parquet(out)
@@ -86,6 +101,12 @@ async def main() -> int:
             )
         done = {str(r["material_id"]): dict(r) for _, r in prev.iterrows()}
         print(f"[enrich] resuming: {len(done)} rows already enriched", flush=True)
+    skip_ids: set[str] = set()
+    for skip_path in args.skip_parquet:
+        if skip_path.is_file():
+            skip_ids |= set(pd.read_parquet(skip_path)["material_id"].astype(str))
+    if skip_ids:
+        print(f"[enrich] skipping {len(skip_ids)} ids from --skip-parquet", flush=True)
 
     ds = load_dataset(DEFAULT_MP20_DATASET, split=args.split)
     sem = asyncio.Semaphore(args.concurrency)
@@ -124,9 +145,11 @@ async def main() -> int:
                 return None
 
     pending: list[asyncio.Task] = []
-    for item in ds:
+    for row_index, item in enumerate(ds):
+        if shard_k is not None and row_index % shard_k != shard_i:
+            continue
         mid = str(item.get("material_id") or "")
-        if not mid or mid in done:
+        if not mid or mid in done or mid in skip_ids:
             continue
         if args.n is not None and n_new + len(pending) >= args.n:
             break
