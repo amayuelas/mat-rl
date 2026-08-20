@@ -19,12 +19,22 @@
 # traces — and truncation lands on the LONGEST traces, which are exactly the
 # property ones that iterate most.
 #
+# CORPUS IS CURATED, NOT COMPLETE (scripts/build_sft_subset.py). SFT here is
+# a cold start whose job is format + tool loop; loss fell 0.31 -> 0.13 within
+# 40 steps of the full-corpus run (~320 examples), so extra volume buys
+# refinement that RL is meant to provide — and over-fitting before GRPO
+# collapses the policy entropy its group-relative advantage depends on.
+# The subset keeps ALL scarce property traces and caps the abundant
+# composition modes, sampling round-robin across (turns, distinct tools)
+# buckets so the cap does not collapse onto one episode shape. Property
+# share rises 7.7% -> 24.2%.
+#
 # Launch:
 #   setsid bash scripts/run_sft_r5.sh &
 # max_steps = ceil(rows/batch_size)*3 — the 3-epoch v3 recipe. UPDATE IT to
 # match the final corpus size before launching; run_sft_r5.sh asserts it.
 
-max_steps = 1533
+max_steps = 447
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r5"
 
@@ -62,7 +72,7 @@ pin_memory = false
 max_inflight_activations = 2
 
 [ckpt]
-interval = 511   # ~one checkpoint per epoch
+interval = 149   # ~one checkpoint per epoch
 
 [data]
 # Local dataset dir (HF load_dataset auto-detects the jsonl builder from a
