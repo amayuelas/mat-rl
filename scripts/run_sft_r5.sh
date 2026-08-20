@@ -55,25 +55,40 @@ if [ "${1:-}" = "--prepare" ]; then
   # prime-rl calls load_dataset(name, ...), which accepts a local directory
   # and infers the jsonl builder — so the corpus trains straight from disk.
   mkdir -p "$REPO/datasets/matrl_sft_mt_r5"
-  cp "$CORPUS" "$REPO/datasets/matrl_sft_mt_r5/train.jsonl"
-  say "local dataset dir ready: datasets/matrl_sft_mt_r5 ($rows rows)"
+  # Drop traces longer than seq_len rather than letting the trainer truncate
+  # them: truncation cuts the END of a multi-turn episode, removing the submit
+  # turn, so the model would train on episodes that never conclude.
+  SEQ=$(grep -m1 '^seq_len' "$CFG" | tr -dc 0-9)
+  HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+    .venv/bin/python scripts/filter_corpus_by_length.py "$CORPUS" \
+      --output "$REPO/datasets/matrl_sft_mt_r5/train.jsonl" --seq-len "${SEQ:-12288}" | tee -a "$LOG"
+  rows=$(wc -l < "$REPO/datasets/matrl_sft_mt_r5/train.jsonl")
+  steps=$(( ( (rows + 7) / 8 ) * 3 ))
+  sed -i "s/^max_steps = .*/max_steps = $steps/" "$CFG"
+  sed -i "s/^interval = .*/interval = $(( steps / 3 ))   # ~one checkpoint per epoch/" "$CFG"
+  say "local dataset dir ready: datasets/matrl_sft_mt_r5 ($rows rows, max_steps $steps)"
   say "next: bash scripts/run_reward_replicas.sh --stop && setsid bash scripts/run_sft_r5.sh &"
   exit 0
 fi
 
 # --- training ---
-[ -s "$CORPUS" ] || { say "FATAL missing $CORPUS — run --prepare first"; exit 1; }
+# The trainer loads the filtered dataset dir, not $CORPUS — validate that one,
+# or a length filter that drops rows leaves max_steps describing a corpus the
+# trainer never sees.
+TRAIN_FILE="$REPO/datasets/matrl_sft_mt_r5/train.jsonl"
+[ -s "$TRAIN_FILE" ] || { say "FATAL missing $TRAIN_FILE — run --prepare first"; exit 1; }
 [ -d "runs/sft/qwen35_mt_r5" ] && { say "FATAL runs/sft/qwen35_mt_r5 exists — move it first"; exit 1; }
-rows=$(wc -l < "$CORPUS")
+rows=$(wc -l < "$TRAIN_FILE")
 want=$(( ( (rows + 7) / 8 ) * 3 ))
 have=$(grep -m1 '^max_steps' "$CFG" | tr -dc 0-9)
 [ "$want" = "$have" ] || { say "FATAL max_steps=$have but corpus of $rows rows needs $want — rerun --prepare"; exit 1; }
 free=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | awk -F', ' '$2 < 2000 {print $1}' | wc -l)
-[ "$free" -ge 4 ] || { say "FATAL only $free GPUs free (need 4) — stop the MLIP servers first:"; say "  bash scripts/run_reward_replicas.sh --stop"; exit 1; }
+[ "$free" -ge 8 ] || { say "FATAL only $free GPUs free (need 8) — stop the MLIP servers first:"; say "  bash scripts/run_reward_replicas.sh --stop"; exit 1; }
 say "preflight OK: $rows rows, $have steps, $free GPUs free"
 
-setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=0,1,2,3 \
+setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
   HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+  PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   $UV run --no-sync sft @ $CFG > $REPO/runs/sft_r5_mt.log 2>&1" &
 echo $! > "$PGID"
 say "training launched (pgid $(cat $PGID))"
