@@ -184,6 +184,7 @@ def load_environment(
     eval_split: str = "val",
     formula_frac: float = 0.2,
     unconditional_frac: float = 0.0,
+    dataset_seed: int = 0,
     band_gap_frac: float = 0.0,
     band_gap_min_ev: float = 0.0,
     band_gap_agreement_max_ev: float | None = None,
@@ -247,6 +248,7 @@ def load_environment(
         return build_mp20_dataset(
             split=split,
             formula_frac=formula_frac,
+            seed=dataset_seed,
             unconditional_frac=unconditional_frac,
             band_gap_frac=band_gap_frac,
             band_gap_min_ev=band_gap_min_ev,
@@ -311,6 +313,7 @@ def load_environment(
         eval_dataset = build_mp20_dataset(
             split=eval_split,
             formula_frac=formula_frac,
+            seed=dataset_seed,
             unconditional_frac=unconditional_frac,
             band_gap_frac=band_gap_frac,
             band_gap_min_ev=band_gap_min_ev,

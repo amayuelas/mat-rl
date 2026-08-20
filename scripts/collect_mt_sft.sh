@@ -72,6 +72,10 @@ fi
 # Prompt rows are drawn before mode filters, and the band-gap filters reject
 # most rows, so the row budget must exceed N.
 MAX_ROWS="${MAX_ROWS:-$((N * 4))}"
+# Prompt-pool seed. A second batch MUST use a different one: the pool is
+# shuffled with this seed and vf-eval takes the first N, so re-running with
+# the same seed re-collects the same prompts.
+SEED="${SEED:-0}"
 say(){ echo "[collect-mt] $(date '+%F %T') $*" | tee -a "$LOG"; }
 
 if [ "${1:-}" = "--stop" ]; then
@@ -136,7 +140,7 @@ setsid .venv/bin/vf-eval matrl-multiturn \
   -n "$N" -r 1 --max-tokens 16384 -c "$CONC" \
   --save-results --disable-tui \
   --output-dir "$OUT" \
-  -a "{\"eval_split\": \"train\", \"max_eval_rows\": $MAX_ROWS, \"formula_frac\": $FF, \"unconditional_frac\": $UF, \"band_gap_frac\": $BGF, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, \"bulk_modulus_frac\": $BMF, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
+  -a "{\"eval_split\": \"train\", \"dataset_seed\": $SEED, \"max_eval_rows\": $MAX_ROWS, \"formula_frac\": $FF, \"unconditional_frac\": $UF, \"band_gap_frac\": $BGF, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, \"bulk_modulus_frac\": $BMF, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
   >> "$LOG" 2>&1 &
 echo $! > "$PGID"
 say "collection pgid $(cat $PGID)"
