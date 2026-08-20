@@ -102,9 +102,16 @@ say "final weights: ${W:-NONE}"
 # is a VL-capable class and vLLM demands an image processor config even for
 # text-only serving). See memory: matrl-vlm-checkpoint-quirks.
 SNAP=$(ls -d /share/edc/home/aamayuelasfernandez/HUGGINGFACE/hub/models--Qwen--Qwen3.5-4B/snapshots/*/ 2>/dev/null | head -1)
-if [ -n "$SNAP" ] && [ -n "$W" ]; then
-  cp "$SNAP"preprocessor_config.json "$SNAP"video_preprocessor_config.json "$W/" 2>/dev/null \
-    && say "copied vLLM processor configs into $W" \
-    || say "WARNING could not copy processor configs — vLLM serving may fail"
+# EVERY checkpoint, not just the final one. Intermediate checkpoints exist to
+# be served — comparing epochs for entropy collapse before RL is exactly that
+# use — and without these configs vLLM fails to load them with an error that
+# points at the model class, not at a missing file.
+if [ -n "$SNAP" ]; then
+  for CKPT in "$REPO"/runs/sft/qwen35_mt_r5/weights/step_*; do
+    [ -d "$CKPT" ] || continue
+    cp "$SNAP"preprocessor_config.json "$SNAP"video_preprocessor_config.json "$CKPT/" 2>/dev/null \
+      && say "copied vLLM processor configs into $CKPT" \
+      || say "WARNING could not copy processor configs into $CKPT — vLLM serving may fail"
+  done
 fi
 say "SFT_R5_DONE"
