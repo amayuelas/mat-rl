@@ -52,7 +52,13 @@ freq = 1
 # correctness. max_inflight_activations trades that overlap back for GPU
 # memory; 2 is conservative (default 5).
 [model.ac_offloading]
-pin_memory = true
+# pin_memory = false, deliberately. With it true the first attempt was killed
+# by the HOST OOM killer (SIGKILL, 90 kernel oom events): pinned memory is
+# non-swappable and eagerly allocated, and 8 ranks each pinning activations on
+# top of fsdp_cpu_offload (which already keeps params/optimizer in CPU RAM)
+# exhausted 376 GiB. Pageable offload is slower per copy but cannot pin the
+# host into an OOM.
+pin_memory = false
 max_inflight_activations = 2
 
 [ckpt]
