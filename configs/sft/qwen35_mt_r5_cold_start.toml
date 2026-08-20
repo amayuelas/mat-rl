@@ -24,7 +24,7 @@
 # max_steps = ceil(rows/batch_size)*3 — the 3-epoch v3 recipe. UPDATE IT to
 # match the final corpus size before launching; run_sft_r5.sh asserts it.
 
-max_steps = 1098
+max_steps = 1551
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r5"
 
@@ -46,10 +46,13 @@ fsdp_cpu_offload = true
 freq = 1
 
 [ckpt]
-interval = 122   # ~one checkpoint per epoch; final weights used for eval
+interval = 517   # ~one checkpoint per epoch; final weights used for eval
 
 [data]
-name = "amayuelas/matrl-sft-mt-r5"
+# Local dataset dir (HF load_dataset auto-detects the jsonl builder from a
+# path). Kept local rather than pushed to the Hub: the corpus is derived data
+# we regenerate from runs/, and nothing here needs publishing to train.
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/datasets/matrl_sft_mt_r5"
 seq_len = 16384
 batch_size = 8
 

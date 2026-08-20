@@ -52,8 +52,12 @@ if [ "${1:-}" = "--prepare" ]; then
   say "corpus $rows rows -> max_steps $steps (3 epochs at batch 8)"
   sed -i "s/^max_steps = .*/max_steps = $steps/" "$CFG"
   sed -i "s/^interval = .*/interval = $(( steps / 3 ))   # ~one checkpoint per epoch; final weights used for eval/" "$CFG"
-  say "config updated; upload the corpus, then launch training:"
-  say "  huggingface-cli upload amayuelas/matrl-sft-mt-r5 $CORPUS --repo-type dataset"
+  # prime-rl calls load_dataset(name, ...), which accepts a local directory
+  # and infers the jsonl builder — so the corpus trains straight from disk.
+  mkdir -p "$REPO/datasets/matrl_sft_mt_r5"
+  cp "$CORPUS" "$REPO/datasets/matrl_sft_mt_r5/train.jsonl"
+  say "local dataset dir ready: datasets/matrl_sft_mt_r5 ($rows rows)"
+  say "next: bash scripts/run_reward_replicas.sh --stop && setsid bash scripts/run_sft_r5.sh &"
   exit 0
 fi
 
