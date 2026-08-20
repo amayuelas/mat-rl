@@ -45,6 +45,16 @@ fsdp_cpu_offload = true
 [model.ac]
 freq = 1
 
+# Activation offloading to CPU. At seq_len 12288 the backward needed 11.37 GiB
+# with 10.64 GiB free — short by 0.73 GiB. Offloading stored activations frees
+# more than that, which keeps seq_len at 12288 instead of dropping to ~10240
+# and losing another ~50 property traces. Costs PCIe bandwidth per step, not
+# correctness. max_inflight_activations trades that overlap back for GPU
+# memory; 2 is conservative (default 5).
+[model.ac_offloading]
+pin_memory = true
+max_inflight_activations = 2
+
 [ckpt]
 interval = 511   # ~one checkpoint per epoch
 
