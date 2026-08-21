@@ -685,6 +685,18 @@ def build_mp20_dataset(
                     mode = "band_gap"
                 elif r2 < bg_p + bm_p:
                     mode = "bulk_modulus"
+        # Pure property track (frac >= 1.0): a row that did not land in the
+        # property mode is not wanted at all. The eligibility rescale routes
+        # ineligible rows straight to element_set, which never reaches the
+        # drop rule below, so a "pure" track silently came out mixed —
+        # measured: mt_prop built 300 rows as {element_set, band_gap}, which
+        # would dilute the very hit-rate the track exists to report.
+        if band_gap_frac >= 1.0 and mode != "band_gap":
+            n_bg_missing += 1
+            continue
+        if bulk_modulus_frac >= 1.0 and mode != "bulk_modulus":
+            n_bm_missing += 1
+            continue
         gap = _row_band_gap(item) if mode == "band_gap" else None
         if mode == "band_gap" and gap is not None and gap < band_gap_min_ev:
             gap = None

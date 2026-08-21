@@ -150,13 +150,13 @@ for T in $TRACKS; do
     # scoring against them caps hit@tol at ~0.73 for reasons unrelated to the
     # model — and makes eval prompts a different population from training,
     # which applies the same filter. Needs mp20_test_bandgap.parquet.
-    st_prop)   ENV_ID=matrl;           EXTRA="{\"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, $HONEST}" ;;
-    mt_prop)   ENV_ID=matrl-multiturn; EXTRA="{\"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
+    st_prop)   ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, $HONEST}" ;;
+    mt_prop)   ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
     # Bulk-modulus-target tracks. Need the enrichment table for the test
     # split, built against the SAME reward engine this grid points at:
     #   .venv/bin/python scripts/enrich_bulk_modulus_targets.py --split test
-    st_bulk)   ENV_ID=matrl;           EXTRA="{\"bulk_modulus_frac\": 1.0, $HONEST}" ;;
-    mt_bulk)   ENV_ID=matrl-multiturn; EXTRA="{\"bulk_modulus_frac\": 1.0, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
+    st_bulk)   ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"bulk_modulus_frac\": 1.0, $HONEST}" ;;
+    mt_bulk)   ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"bulk_modulus_frac\": 1.0, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
     *) echo "unknown track: $T"; exit 1 ;;
   esac
   EXTRA="$(add_honest "$EXTRA")"
