@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Round-6 property-conditioned RL launcher.
+#
+#   setsid bash scripts/run_rl_prop_r6.sh &     # log: runs/rl_prop_r6.log
+#   bash scripts/run_rl_prop_r6.sh --stop
+#
+# GPU split: 0-2 trainer, 3-6 inference, 7 reward + band-gap head co-located
+# (the head is ~1 GB; it loads FIRST so equflashv2's capacity probe sizes its
+# batcher around it).
+set -uo pipefail
+REPO=/share/edc/home/aamayuelasfernandez/mat-rl
+PRIME=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+UV=/share/edc/home/aamayuelasfernandez/.uv-latest/uv
+CFG=$REPO/configs/rl/qwen35_mt_prop_r6.toml
+LOG=$REPO/runs/rl_prop_r6.log
+PGID=$REPO/runs/.rl_prop_r6_pgid
+cd "$REPO"
+say(){ echo "[rl-prop-r6] $(date '+%F %T') $*" | tee -a "$LOG"; }
+fail(){ say "FATAL $*"; exit 1; }
+
+if [ "${1:-}" = "--stop" ]; then
+  [ -f "$PGID" ] && { kill -- "-$(cat $PGID)" 2>/dev/null; sleep 5; kill -9 -- "-$(cat $PGID)" 2>/dev/null; rm -f "$PGID"; }
+  bash scripts/run_reward_replicas.sh --stop >/dev/null 2>&1 || true
+  say "stopped"; exit 0
+fi
+
+export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
+set -a; . ./.env; set +a
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+# --- preflight -------------------------------------------------------------
+[ -f "$CFG" ] || fail "missing $CFG"
+INIT=$(grep -m1 '^name = "/share' "$CFG" | sed 's/.*= *"//; s/"$//')
+[ -d "$INIT" ] || fail "init checkpoint missing: $INIT"
+[ -f "$INIT/preprocessor_config.json" ] || fail "init checkpoint lacks vLLM processor configs: $INIT"
+for t in mp20_train_bandgap mp20_train_bulk; do
+  [ -f "data/property_targets/$t.parquet" ] || fail "missing data/property_targets/$t.parquet — property prompts need it"
+done
+proto=$(.venv/bin/python -c 'from matrl.rubrics.stability import RELAX_STEPS,RELAX_FMAX; print(f"{RELAX_STEPS}/{RELAX_FMAX}")')
+[ "$proto" = "20/0.1" ] || fail "reward protocol is $proto, expected 20/0.1 (the SFT traces embed 20/0.1 tool results)"
+say "preflight: init $(basename "$INIT"), reward $proto, target tables present"
+
+# --- servers on GPU 7 ------------------------------------------------------
+BASE_PORT=8300 bash scripts/run_reward_replicas.sh --replicas 1 --gpus 7 --with-bandgap 7 \
+  || fail "reward/band-gap servers failed to start"
+export MATRL_MLIP_PORT=8300
+export MATRL_MLIP_SCORE_URL=http://127.0.0.1:8300/score
+export MATRL_MLIP_RELAX_URL=http://127.0.0.1:8300/relax
+export MATRL_MLIP_EXPECT_BACKEND=equflashv2
+export MATRL_BAND_GAP_URL=http://127.0.0.1:8306/band_gap
+curl -sf --max-time 10 http://127.0.0.1:8306/health >/dev/null || fail "band-gap server unhealthy"
+say "servers up: reward :8300, band-gap :8306 (both GPU 7)"
+
+# canary: a FINITE relaxed energy, not merely HTTP 200
+.venv/bin/python - <<'PY' || fail "reward server returned no finite energy"
+import json, urllib.request
+from pymatgen.core import Lattice, Structure
+cif = Structure(Lattice.cubic(4.2), ["Na","Cl"], [[0,0,0],[0.5,0.5,0.5]]).to(fmt="cif")
+b = json.dumps({"cifs":[cif],"steps":20,"fmax":0.1}).encode()
+r = json.load(urllib.request.urlopen(urllib.request.Request(
+    "http://127.0.0.1:8300/relax", data=b, headers={"Content-Type":"application/json"}), timeout=300))
+e = (r.get("energies_ev") or [None])[0]
+raise SystemExit(0 if (e is not None and e == e) else 1)
+PY
+say "reward canary OK"
+
+[ -d "runs/rl/qwen35_mt_prop_r6" ] && fail "runs/rl/qwen35_mt_prop_r6 exists — move it first"
+say "launching: $(grep -m1 '^max_steps' "$CFG"), batch $(grep -m1 'batch_size' "$CFG" | tr -dc 0-9)"
+
+setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 \
+  HF_HOME=$HF_HOME PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+  MATRL_MLIP_SCORE_URL=$MATRL_MLIP_SCORE_URL \
+  MATRL_MLIP_RELAX_URL=$MATRL_MLIP_RELAX_URL \
+  MATRL_MLIP_EXPECT_BACKEND=equflashv2 \
+  MATRL_BAND_GAP_URL=$MATRL_BAND_GAP_URL \
+  MP_API_KEY=$MP_API_KEY \
+  $UV run --no-sync rl @ $CFG > $REPO/runs/rl_prop_r6_train.log 2>&1" &
+echo $! > "$PGID"
+say "RL launched (pgid $(cat $PGID)) -> runs/rl_prop_r6_train.log"
