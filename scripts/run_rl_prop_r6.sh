@@ -33,8 +33,12 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 INIT=$(grep -m1 '^name = "/share' "$CFG" | sed 's/.*= *"//; s/"$//')
 [ -d "$INIT" ] || fail "init checkpoint missing: $INIT"
 [ -f "$INIT/preprocessor_config.json" ] || fail "init checkpoint lacks vLLM processor configs: $INIT"
-for t in mp20_train_bandgap mp20_train_bulk; do
-  [ -f "data/property_targets/$t.parquet" ] || fail "missing data/property_targets/$t.parquet — property prompts need it"
+# BOTH splits: the env builds a train dataset AND an eval dataset (eval_split
+# defaults to "val"), and property modes apply to both. Checking only the
+# train tables let the first launch get all the way through server startup
+# before dying on mp20_val_bulk.parquet.
+for t in mp20_train_bandgap mp20_train_bulk mp20_val_bandgap mp20_val_bulk; do
+  [ -f "data/property_targets/$t.parquet" ] || fail "missing data/property_targets/$t.parquet — property prompts need it (build with scripts/enrich_*.py --split ${t#mp20_} )"
 done
 proto=$(.venv/bin/python -c 'from matrl.rubrics.stability import RELAX_STEPS,RELAX_FMAX; print(f"{RELAX_STEPS}/{RELAX_FMAX}")')
 [ "$proto" = "20/0.1" ] || fail "reward protocol is $proto, expected 20/0.1 (the SFT traces embed 20/0.1 tool results)"
@@ -65,7 +69,7 @@ PY
 say "reward canary OK"
 
 [ -d "runs/rl/qwen35_mt_prop_r6" ] && fail "runs/rl/qwen35_mt_prop_r6 exists — move it first"
-say "launching: $(grep -m1 '^max_steps' "$CFG"), batch $(grep -m1 'batch_size' "$CFG" | tr -dc 0-9)"
+say "launching: $(grep -m1 '^max_steps' "$CFG" | tr -dc 0-9) steps, batch $(grep -m1 '^batch_size' "$CFG" | tr -dc 0-9)"
 
 setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 \
   HF_HOME=$HF_HOME PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
