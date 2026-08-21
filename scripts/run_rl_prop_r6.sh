@@ -81,3 +81,18 @@ setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 \
   $UV run --no-sync rl @ $CFG > $REPO/runs/rl_prop_r6_train.log 2>&1" &
 echo $! > "$PGID"
 say "RL launched (pgid $(cat $PGID)) -> runs/rl_prop_r6_train.log"
+
+# prime-rl's RL trainer, like its SFT trainer, does not write the processor
+# configs vLLM demands for Qwen3.5 — so every RL checkpoint is unservable
+# until they are copied in, and the failure surfaces as a vLLM loader error
+# about the model class rather than a missing file. Do it in the background as
+# checkpoints appear, so the eval never has to.
+setsid bash -c '
+  SNAP=$(ls -d /share/edc/home/aamayuelasfernandez/HUGGINGFACE/hub/models--Qwen--Qwen3.5-4B/snapshots/*/ 2>/dev/null | head -1)
+  [ -n "$SNAP" ] || exit 0
+  while kill -0 '"$(cat $PGID)"' 2>/dev/null; do
+    for W in '"$REPO"'/runs/rl/qwen35_mt_prop_r6/weights/step_*; do
+      [ -d "$W" ] && [ ! -f "$W/preprocessor_config.json" ] &&         cp "$SNAP"preprocessor_config.json "$SNAP"video_preprocessor_config.json "$W/" 2>/dev/null
+    done
+    sleep 300
+  done' >/dev/null 2>&1 &
