@@ -208,6 +208,32 @@ def test_constraint_gate_hard_zero():
     assert _constraint_factor(st) == 0.0
 
 
+def test_constraint_gate_zeros_both_sun_bonuses():
+    """A zero constraint factor must not be replaced by the default scale."""
+    import asyncio
+
+    from matrl.rubrics.stability import (
+        sun_conjunction_bonus,
+        sun_group_marginal_bonus,
+    )
+
+    state = {
+        "valid": True,
+        "structure": _rocksalt(["Na", "Cl"], 5.64),
+        "info": {
+            "target_type": "element_set",
+            "elements": ["K", "Cl"],
+        },
+        "chgnet": {"e_above_hull": 0.0},
+        "novelty": {"max_sim": 0.0, "nearest": None},
+        "composition_known_factor": 1.0,
+        "repetition_hit": False,
+    }
+
+    assert asyncio.run(sun_conjunction_bonus([state])) == [0.0]
+    assert asyncio.run(sun_group_marginal_bonus([state])) == [0.0]
+
+
 def test_repetition_memory_wired_into_honest_reward():
     """Integration: same structure scored in two separate rubric calls gets
     the duplicate gate + loses SUN bonus on the second call."""
