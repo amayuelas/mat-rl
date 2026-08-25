@@ -503,7 +503,12 @@ async def sun_conjunction_bonus(states, **kwargs) -> list[float]:
         cf = state.get("constraint_factor")
         if cf is None and state.get("structure") is not None:
             cf = _constraint_factor(state)
-        out.append(bonus * state.get("composition_known_factor", 1.0) * (cf or 1.0))
+        constraint_scale = 1.0 if cf is None else cf
+        out.append(
+            bonus
+            * state.get("composition_known_factor", 1.0)
+            * constraint_scale
+        )
     return out
 
 
@@ -584,10 +589,11 @@ async def sun_group_marginal_bonus(states, **kwargs) -> list[float]:
         cf = state.get("constraint_factor")
         if cf is None:
             cf = _constraint_factor(state)
+        constraint_scale = 1.0 if cf is None else cf
         out.append(
             (1.0 / k)
             * state.get("composition_known_factor", 1.0)
-            * (cf or 1.0)
+            * constraint_scale
         )
     return out
 
