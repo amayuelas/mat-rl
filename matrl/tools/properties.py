@@ -38,6 +38,7 @@ async def _predict(
     *, candidate_id: str, state: dict[str, Any], evaluator: Any,
     property_name: str, budget_name: str, default_budget: int,
     unrelaxed_warning: str | None = None,
+    result_warning: Callable[[dict[str, Any]], str | None] | None = None,
 ) -> dict[str, Any]:
     used_key = f"{budget_name}_used"
     limit_key = f"{budget_name}_budget"
@@ -69,8 +70,11 @@ async def _predict(
         "structure": source,
         "calls_remaining": limit - used - 1,
     }
-    if unrelaxed_warning and source == "proposed":
-        out["warning"] = unrelaxed_warning
+    warning = unrelaxed_warning if (unrelaxed_warning and source == "proposed") else None
+    if warning is None and result_warning is not None:
+        warning = result_warning(result)
+    if warning:
+        out["warning"] = warning
     return out
 
 
@@ -113,6 +117,17 @@ def make_bulk_modulus_tool(*, evaluator: Any, budget: int = 2) -> Callable:
                 "this candidate has not been relaxed — the elastic fit is "
                 "around a non-equilibrium geometry; call evaluate_structure "
                 "first for a meaningful modulus"
+            ),
+            # The same failure the reward gates on, told to the agent in the
+            # episode where it can still act: a relaxed-but-not-converged cell
+            # produces an inflated modulus that scores zero at grading time.
+            result_warning=lambda r: (
+                "this cell is not at an energy minimum for the potential "
+                "(straining it LOWERS the energy), so this number is not a "
+                "bulk modulus and will not be credited — relax further or "
+                "propose a different candidate"
+                if r.get("off_equilibrium")
+                else None
             ),
         )
 

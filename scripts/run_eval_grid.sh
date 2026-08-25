@@ -137,26 +137,33 @@ for T in $TRACKS; do
     mt_uncond) ENV_ID=matrl-multiturn; EXTRA="${UNC%\}}, $MT_R3, $HONEST}" ;;
     st_app)    ENV_ID=matrl;           EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $HONEST}" ;;
     mt_app)    ENV_ID=matrl-multiturn; EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $MT_R3, $HONEST}" ;;
-    # Property-conditioned (band-gap target) tracks: MP-20 test rows where the
-    # prompt fixes a target gap (the source row's own MP PBE value — always
-    # achievable) and leaves composition free. Opt-in like the app tracks.
-    # For mt_prop with the in-rollout predict_band_gap tool, add
-    # "property_tools": true and export MATRL_BAND_GAP_URL (band-gap server).
-    # band_gap_min_ev 0.5: ~half of MP-20 is metallic, and "gap near 0.00"
-    # is a trivial target (any metal hits). The floor keeps the track a
-    # controllability measurement.
-    # band_gap_agreement_max_ev 0.2: ~27% of MP-20 band-gap targets are values
-    # the grading head does not return even for the exact source structure, so
-    # scoring against them caps hit@tol at ~0.73 for reasons unrelated to the
-    # model — and makes eval prompts a different population from training,
-    # which applies the same filter. Needs mp20_test_bandgap.parquet.
-    st_prop)   ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, $HONEST}" ;;
-    mt_prop)   ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
-    # Bulk-modulus-target tracks. Need the enrichment table for the test
-    # split, built against the SAME reward engine this grid points at:
-    #   .venv/bin/python scripts/enrich_bulk_modulus_targets.py --split test
+    # Property-conditioned tracks, PLaID++ task definitions (2026-08-25):
+    # band gap is graded against a BIN (>=3 eV / 1-3 eV / 0.1-1 eV) and bulk
+    # modulus against a THRESHOLD, replacing the +/-tol windows of r5-r6.
+    # Prompts leave composition free, and the conditions are drawn from a
+    # fixed ladder rather than the source row, so these tracks need no
+    # enrichment table and no achievability filter (band_gap_min_ev and
+    # band_gap_agreement_max_ev are gone — build_mp20_dataset warns if a
+    # stale config still passes them).
+    # For the mt_ tracks, "property_tools": true also needs MATRL_BAND_GAP_URL
+    # exported (band-gap server).
+    st_prop)   ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, $HONEST}" ;;
+    mt_prop)   ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
+    # Bulk-modulus tracks. Training draws thresholds from {150, 200, 300} GPa;
+    # PLaID++ reports at >=325 GPa, so the paper-comparable number comes from
+    # the st_bulk325 / mt_bulk325 tracks below rather than from these.
     st_bulk)   ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"bulk_modulus_frac\": 1.0, $HONEST}" ;;
     mt_bulk)   ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"bulk_modulus_frac\": 1.0, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
+    # PLaID++-comparable tracks: every prompt pinned to ONE condition, so the
+    # track reports a single number against a single base rate. PLaID++ counts
+    # S.U.N. crystals per 1,000 samples at >=325 GPa and at band gap >1/2/3 eV;
+    # the closest we get is bulk325 plus the wide (>=3 eV) bin. Bulk 325 is an
+    # EVAL-only bar — training tops out at 300 because only 0.8% of MP-20
+    # clears 325 and a GRPO group would see no hit at all.
+    st_bulk325) ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"bulk_modulus_frac\": 1.0, \"bulk_modulus_threshold_gpa\": 325.0, $HONEST}" ;;
+    mt_bulk325) ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"bulk_modulus_frac\": 1.0, \"bulk_modulus_threshold_gpa\": 325.0, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
+    st_gapwide) ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"band_gap_bin_name\": \"wide\", $HONEST}" ;;
+    mt_gapwide) ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"band_gap_bin_name\": \"wide\", \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
     *) echo "unknown track: $T"; exit 1 ;;
   esac
   EXTRA="$(add_honest "$EXTRA")"
