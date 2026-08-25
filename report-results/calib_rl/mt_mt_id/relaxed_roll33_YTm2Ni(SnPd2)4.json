@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll33_YTm2Ni(SnPd2)4",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 33,
+  "formula": "YTm2Ni(SnPd2)4",
+  "elements": [
+    "Ni",
+    "Pd",
+    "Sn",
+    "Tm",
+    "Y"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.03582669002766181,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": true
+}

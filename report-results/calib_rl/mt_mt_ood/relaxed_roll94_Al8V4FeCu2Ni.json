@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll94_Al8V4FeCu2Ni",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 94,
+  "formula": "Al8V4FeCu2Ni",
+  "elements": [
+    "Al",
+    "Cu",
+    "Fe",
+    "Ni",
+    "V"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.08860572387695331,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": true
+}

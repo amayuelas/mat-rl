@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll53_GeTe2As",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 53,
+  "formula": "GeTe2As",
+  "elements": [
+    "As",
+    "Ge",
+    "Te"
+  ],
+  "n_sites": 4,
+  "chgnet_e_above_hull_relaxed": 0.09117080442423653,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

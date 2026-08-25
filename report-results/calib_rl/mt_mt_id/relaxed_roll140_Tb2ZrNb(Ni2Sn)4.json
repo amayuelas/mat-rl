@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll140_Tb2ZrNb(Ni2Sn)4",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 140,
+  "formula": "Tb2ZrNb(Ni2Sn)4",
+  "elements": [
+    "Nb",
+    "Ni",
+    "Sn",
+    "Tb",
+    "Zr"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.03862291060790746,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": true
+}

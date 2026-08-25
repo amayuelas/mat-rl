@@ -1,0 +1,16 @@
+{
+  "tag": "relaxed_roll163_PuZr(ZnP8)2",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 163,
+  "formula": "PuZr(ZnP8)2",
+  "elements": [
+    "P",
+    "Pu",
+    "Zn",
+    "Zr"
+  ],
+  "n_sites": 20,
+  "chgnet_e_above_hull_relaxed": 0.08021876105664116,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

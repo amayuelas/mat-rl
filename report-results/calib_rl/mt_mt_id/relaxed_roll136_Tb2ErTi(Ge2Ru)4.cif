@@ -1,0 +1,42 @@
+# generated using pymatgen
+data_Tb2ErTi(Ge2Ru)4
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   6.39105871
+_cell_length_b   6.60966790
+_cell_length_c   6.52331202
+_cell_angle_alpha   89.96060400
+_cell_angle_beta   90.07832422
+_cell_angle_gamma   94.09224081
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Tb2ErTi(Ge2Ru)4
+_chemical_formula_sum   'Tb2 Er1 Ti1 Ge8 Ru4'
+_cell_volume   274.85994163
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Er  Er0  1  0.01246968  -0.03787127  0.00327225  1
+  Ti  Ti1  1  0.62926461  0.53513482  -0.00176028  1
+  Tb  Tb2  1  0.37127858  0.00054019  0.49877362  1
+  Tb  Tb3  1  -0.00502450  0.52036549  0.49854284  1
+  Ru  Ru4  1  0.50735916  0.49430635  0.50302214  1
+  Ru  Ru5  1  -0.07453856  0.03612105  0.50214092  1
+  Ru  Ru6  1  0.00597763  0.44896711  0.00027684  1
+  Ru  Ru7  1  0.50773864  -0.00822211  -0.00061357  1
+  Ge  Ge8  1  0.73041024  0.23392491  0.75375823  1
+  Ge  Ge9  1  0.72890635  0.23409556  0.24370237  1
+  Ge  Ge10  1  0.70316746  0.79201812  0.29084340  1
+  Ge  Ge11  1  0.29400123  0.68872669  0.20074811  1
+  Ge  Ge12  1  0.29980750  0.29165708  0.20358349  1
+  Ge  Ge13  1  0.70193311  0.79394848  0.71120699  1
+  Ge  Ge14  1  0.29187111  0.68769684  0.79576366  1
+  Ge  Ge15  1  0.29537782  0.28859062  0.79673907  1

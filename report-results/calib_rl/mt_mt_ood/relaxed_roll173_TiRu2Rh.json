@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll173_TiRu2Rh",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 173,
+  "formula": "TiRu2Rh",
+  "elements": [
+    "Rh",
+    "Ru",
+    "Ti"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.06904487047070162,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll82_HfTi2Ge4IrRh8",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 82,
+  "formula": "HfTi2Ge4IrRh8",
+  "elements": [
+    "Ge",
+    "Hf",
+    "Ir",
+    "Rh",
+    "Ti"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.06107817090168943,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

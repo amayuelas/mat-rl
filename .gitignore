@@ -246,3 +246,10 @@ report-results/mlip_bench/
 .DS_Store
 results/r4-rl-campaign-logs-*.zip
 .scratch-*/
+
+# Built SFT training sets (reproducible: scripts/build_sft_subset.py + filter_corpus_by_length.py)
+/datasets/
+
+# Shared log bundles (built on demand from runs/)
+results/*/rl_r6_logs.zip
+results/*/*_logs.zip

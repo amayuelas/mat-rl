@@ -1,0 +1,42 @@
+# generated using pymatgen
+data_Ho(Mg2Ag)5
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   6.89235824
+_cell_length_b   6.89235823
+_cell_length_c   6.89281296
+_cell_angle_alpha   90.00000020
+_cell_angle_beta   89.99999963
+_cell_angle_gamma   89.99999914
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Ho(Mg2Ag)5
+_chemical_formula_sum   'Ho1 Mg10 Ag5'
+_cell_volume   327.44033630
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Mg  Mg0  1  -0.00000000  0.00000000  0.00000001  1
+  Mg  Mg1  1  0.49999999  0.50000001  0.00000000  1
+  Ag  Ag2  1  0.49999999  0.00000004  0.50000000  1
+  Ho  Ho3  1  -0.00000005  0.50000005  0.50000002  1
+  Ag  Ag4  1  0.49999999  0.49999999  0.50000000  1
+  Ag  Ag5  1  0.00000000  -0.00000000  0.50000001  1
+  Ag  Ag6  1  0.00000001  0.50000000  -0.00000001  1
+  Ag  Ag7  1  0.49999999  0.00000010  -0.00000009  1
+  Mg  Mg8  1  0.73709351  0.23709349  0.74783774  1
+  Mg  Mg9  1  0.73709357  0.23709352  0.25216234  1
+  Mg  Mg10  1  0.73709355  0.76290648  0.25216226  1
+  Mg  Mg11  1  0.26290646  0.76290643  0.25216235  1
+  Mg  Mg12  1  0.26290650  0.23709350  0.25216229  1
+  Mg  Mg13  1  0.73709354  0.76290647  0.74783767  1
+  Mg  Mg14  1  0.26290646  0.76290644  0.74783773  1
+  Mg  Mg15  1  0.26290649  0.23709347  0.74783766  1

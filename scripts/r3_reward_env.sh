@@ -19,7 +19,10 @@
 # Used when several equflashv2 replicas are up (one per GPU, one port each) to
 # fan an eval grid out across them; leave unset for the canonical single
 # training reward server on 8300.
-export MATRL_MLIP_SCORE_URL=http://127.0.0.1:${MATRL_MLIP_PORT:-8300}/score
-export MATRL_MLIP_RELAX_URL=http://127.0.0.1:${MATRL_MLIP_PORT:-8300}/relax
+# Honor pre-set URLs so a caller can point at MULTIPLE relax replicas
+# (RemoteMLIPEvaluator takes a comma-separated list and drains one shared queue
+# through all of them). Defaults are unchanged when nothing is exported.
+export MATRL_MLIP_SCORE_URL=${MATRL_MLIP_SCORE_URL:-http://127.0.0.1:${MATRL_MLIP_PORT:-8300}/score}
+export MATRL_MLIP_RELAX_URL=${MATRL_MLIP_RELAX_URL:-http://127.0.0.1:${MATRL_MLIP_PORT:-8300}/relax}
 export MATRL_MLIP_EXPECT_BACKEND=equflashv2
 export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
