@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 from typing import Any
 
@@ -36,6 +37,11 @@ TARGET_HHI = 0.45
 # the nearest bin edge. One bin width, so a miss into the neighbouring bin
 # still carries gradient and a wildly wrong gap carries none.
 BAND_GAP_SHOULDER_EV = 1.0
+
+# Convex reward below a bulk-modulus threshold. k=1 keeps a usable gradient
+# across the range while making genuinely high-modulus candidates much more
+# valuable than weak candidates (at 25% / 75% of the bar: ~0.17 / ~0.65).
+BULK_MODULUS_REWARD_CURVATURE = 1.0
 
 # Novelty, as the in-rollout signal defines it (NOVELTY_GATE_TAU). The offline
 # S.U.N. judge uses StructureMatcher against the training set, far too
@@ -237,8 +243,9 @@ async def bulk_modulus_target_reward(
     note: each grade is ~14 single-point scores on the reward server, batched
     into one round trip.
 
-    Shape: 1.0 at or above the threshold, ramping linearly down to 0 at zero
-    modulus. The ramp is not cosmetic. PLaID++ optimizes this task with DPO,
+    Shape: 1.0 at or above the threshold, with a normalized exponential curve
+    down to 0 at zero modulus. The shaped reward is not cosmetic. PLaID++
+    optimizes this task with DPO,
     which ranks a (high-modulus, low-modulus) pair whether or not either side
     clears the bar; GRPO has no such luxury — on a 300 GPa prompt only ~1% of
     real materials qualify, so an all-or-nothing reward would hand almost every
@@ -338,4 +345,8 @@ async def bulk_modulus_target_reward(
     )
     if hit:
         return 1.0
-    return max(0.0, pred / threshold) if threshold > 0 else 0.0
+    if threshold <= 0:
+        return 0.0
+    ratio = max(0.0, min(1.0, pred / threshold))
+    k = BULK_MODULUS_REWARD_CURVATURE
+    return math.expm1(k * ratio) / math.expm1(k)
