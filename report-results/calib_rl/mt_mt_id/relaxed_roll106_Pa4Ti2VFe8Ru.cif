@@ -1,0 +1,42 @@
+# generated using pymatgen
+data_Pa4Ti2VFe8Ru
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   6.20659312
+_cell_length_b   6.20521022
+_cell_length_c   6.20659268
+_cell_angle_alpha   90.00000029
+_cell_angle_beta   89.99999964
+_cell_angle_gamma   89.99999937
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Pa4Ti2VFe8Ru
+_chemical_formula_sum   'Pa4 Ti2 V1 Fe8 Ru1'
+_cell_volume   239.03583868
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Ti  Ti0  1  0.00000003  0.00000010  -0.00000012  1
+  Ru  Ru1  1  0.49999993  0.50000004  0.00000015  1
+  Ti  Ti2  1  0.50000021  -0.00000025  0.49999991  1
+  V  V3  1  0.00000002  0.49999995  0.49999997  1
+  Fe  Fe4  1  0.75544662  0.24787949  0.74455332  1
+  Fe  Fe5  1  0.75544664  0.24787953  0.25544669  1
+  Fe  Fe6  1  0.75544670  0.75212052  0.25544667  1
+  Fe  Fe7  1  0.24455327  0.75212066  0.25544668  1
+  Fe  Fe8  1  0.24455333  0.24787938  0.25544676  1
+  Fe  Fe9  1  0.75544671  0.75212055  0.74455342  1
+  Fe  Fe10  1  0.24455324  0.75212062  0.74455338  1
+  Fe  Fe11  1  0.24455337  0.24787941  0.74455324  1
+  Pa  Pa12  1  0.49999997  0.49999999  0.49999998  1
+  Pa  Pa13  1  -0.00000001  0.00000004  0.50000004  1
+  Pa  Pa14  1  -0.00000002  0.49999992  -0.00000010  1
+  Pa  Pa15  1  0.49999997  0.00000006  0.00000001  1

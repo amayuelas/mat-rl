@@ -23,7 +23,7 @@ You have access to these tools:
 - propose_structure(wyckoff_text): Register a candidate structure. Cheap — validity check only (parse + charge balance). Returns candidate_id. Does NOT score stability.
 - substitute_element(candidate_id, site_index, new_element): Replace one atom site on an existing candidate. Cheap — re-validates charge balance.
 - check_novelty(candidate_id): Check similarity to known Materials Project entries. Cheap, unlimited. A candidate that matches a known structure (novel=false) earns almost no stability reward — screen BEFORE spending evaluations.
-- evaluate_structure(candidate_id): Score with CHGNet (e_above_hull, formation energy) plus hhi and bulk_modulus_gpa readouts. EXPENSIVE — budget is {max_evaluations} calls per episode.
+- evaluate_structure(candidate_id): Score with CHGNet (e_above_hull, formation energy) plus an hhi readout. EXPENSIVE — budget is {max_evaluations} calls per episode.
 - submit(candidate_id): Submit your final answer. Ends the episode.
 
 Wyckoff text format:
@@ -97,6 +97,124 @@ UNCONDITIONAL_TEMPLATE = (
     "Propose a thermodynamically stable, novel inorganic crystal structure. "
     "Maximum 20 atoms per primitive cell."
 )
+
+# Property-conditioned mode (PLaID++-style: the condition is a plain sentence
+# in the prompt; theirs reads "The band gap is {x}."). Composition is left
+# free on purpose — the constraint IS the property, mirroring the application
+# track — and the target comes from the source row's own MP PBE band gap, so
+# every prompt has at least one real structure achieving it (PLaID enriches
+# training rows with matched DFT values for the same reason). The grading
+# head (weights/band_gap.pt) is fine-tuned on MP PBE gaps, so target and
+# grader share a scale by construction.
+BAND_GAP_TEMPLATE = (
+    "Propose a thermodynamically stable inorganic crystal structure with an "
+    "electronic band gap near {gap:.2f} eV (within +/-{tol:.2f} eV, PBE "
+    "scale). Maximum 20 atoms per primitive cell."
+)
+# Same tolerance as the application track (applications.DEFAULT_TOLERANCE_EV):
+# one definition of a "hit" everywhere a band-gap target is graded.
+DEFAULT_BAND_GAP_TOL_EV = 0.2
+
+# Bulk-modulus conditioning. Unlike band gap, MP-20 rows carry no modulus, so
+# targets come from an enrichment table: the REWARD MLIP's own elastic fit on
+# the source structure (scripts/enrich_bulk_modulus_targets.py). That keeps
+# prompt target, in-rollout tool (calculate_bulk_modulus) and grader on one
+# potential — backends disagree by tens of GPa (MgO: equflashv2 162 vs CHGNet
+# 111), so the table records which backend produced each target.
+BULK_MODULUS_TEMPLATE = (
+    "Propose a thermodynamically stable inorganic crystal structure with a "
+    "bulk modulus near {k:.0f} GPa (within +/-{tol:.0f} GPa). "
+    "Maximum 20 atoms per primitive cell."
+)
+# Moduli span ~10-450 GPa, so the hit window is relative (10%) with an
+# absolute floor: +/-2 GPa on a 20 GPa target would be tighter than the
+# MLIP fit itself resolves.
+BULK_MODULUS_TOL_FRAC = 0.1
+BULK_MODULUS_TOL_MIN_GPA = 5.0
+DEFAULT_PROPERTY_TARGETS_DIR = (
+    Path(__file__).resolve().parents[2] / "data" / "property_targets"
+)
+
+
+def bulk_modulus_tolerance_gpa(target_gpa: float) -> float:
+    return max(BULK_MODULUS_TOL_MIN_GPA, BULK_MODULUS_TOL_FRAC * float(target_gpa))
+
+
+def load_band_gap_agreement(
+    split: str, parquet_path: str | os.PathLike[str] | None = None
+) -> dict[str, float]:
+    """material_id -> |head prediction - MP gap| from the agreement table.
+
+    The band-gap target is MP's DFT value but the grader is the fine-tuned
+    head, and the two agree within +-0.2 eV only ~71% of the time (measured
+    2026-08-19, 150 non-metallic train rows; median disagreement on the rest
+    0.32 eV). Prompting on a disagreeing row asks for a value the grader will
+    not return even for the exact source structure. This table lets
+    ``build_mp20_dataset`` keep DFT-grounded targets and drop the unachievable
+    rows, rather than retargeting to the surrogate's own opinion. Built by
+    scripts/enrich_band_gap_agreement.py.
+    """
+    path = Path(
+        parquet_path
+        or os.environ.get("MATRL_BAND_GAP_AGREEMENT_PARQUET", "").strip()
+        or DEFAULT_PROPERTY_TARGETS_DIR / f"mp20_{split}_bandgap.parquet"
+    )
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"band-gap agreement table not found: {path}. Build it against "
+            "the SAME band-gap server the run will grade with: "
+            f".venv/bin/python scripts/enrich_band_gap_agreement.py "
+            f"--split {split}"
+        )
+    import pandas as pd
+
+    df = pd.read_parquet(path)
+    return {str(r["material_id"]): float(r["abs_err"]) for _, r in df.iterrows()}
+
+
+def load_bulk_targets(
+    split: str, parquet_path: str | os.PathLike[str] | None = None
+) -> dict[str, tuple[float, str]]:
+    """material_id -> (bulk_modulus_gpa, mlip backend) from the enrichment table.
+
+    Resolution order: explicit path, ``MATRL_BULK_TARGETS_PARQUET``, then the
+    default ``data/property_targets/mp20_<split>_bulk.parquet``. Raises with
+    build instructions when missing — the table is a one-time artifact of the
+    enrichment script, like the application track's reference table.
+    """
+    path = Path(
+        parquet_path
+        or os.environ.get("MATRL_BULK_TARGETS_PARQUET", "").strip()
+        or DEFAULT_PROPERTY_TARGETS_DIR / f"mp20_{split}_bulk.parquet"
+    )
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"bulk-modulus target table not found: {path}. Build it against "
+            "the SAME reward engine the run will use: "
+            f".venv/bin/python scripts/enrich_bulk_modulus_targets.py "
+            f"--split {split}"
+        )
+    import pandas as pd
+
+    df = pd.read_parquet(path)
+    return {
+        str(r["material_id"]): (float(r["bulk_modulus_gpa"]), str(r["mlip"]))
+        for _, r in df.iterrows()
+    }
+
+
+def _row_band_gap(item: dict[str, Any]) -> float | None:
+    """A usable band-gap target from a raw MP-20 row, else None."""
+    val = item.get("band_gap")
+    if val is None:
+        return None
+    try:
+        gap = float(val)
+    except (TypeError, ValueError):
+        return None
+    if gap != gap or gap < 0.0:
+        return None
+    return gap
 
 # Default HF dataset; override via MATRL_MP20_DATASET.
 # The canonical `Materials-Project/MP-20` is no longer published on the Hub;
@@ -210,8 +328,23 @@ def wbm_row_to_structure(row: dict[str, Any]) -> Structure | None:
     return None
 
 
-def make_row(structure: Structure, mode: str, split_source: str) -> dict[str, Any] | None:
-    """Build one dataset row. mode ∈ {'element_set', 'formula', 'unconditional'}."""
+def make_row(
+    structure: Structure,
+    mode: str,
+    split_source: str,
+    *,
+    band_gap: float | None = None,
+    band_gap_tol: float = DEFAULT_BAND_GAP_TOL_EV,
+    bulk_modulus: float | None = None,
+    bulk_modulus_scale: str | None = None,
+) -> dict[str, Any] | None:
+    """Build one dataset row.
+
+    mode ∈ {'element_set', 'formula', 'unconditional', 'band_gap',
+    'bulk_modulus'}; ``band_gap`` (eV, PBE scale) is required for the band_gap
+    mode, ``bulk_modulus`` (GPa) + ``bulk_modulus_scale`` (the MLIP backend
+    that produced it) for the bulk_modulus mode.
+    """
     if mode == "unconditional":
         # No constraint, no reference answer: the source structure only sizes
         # the corpus slice. Every unconditional prompt is identical — sample
@@ -241,16 +374,56 @@ def make_row(structure: Structure, mode: str, split_source: str) -> dict[str, An
         user = ELEMENT_SET_TEMPLATE.format(elements=", ".join(elements))
     elif mode == "formula":
         user = FORMULA_TEMPLATE.format(formula=formula)
+    elif mode == "band_gap":
+        if band_gap is None:
+            return None
+        user = BAND_GAP_TEMPLATE.format(gap=band_gap, tol=band_gap_tol)
+    elif mode == "bulk_modulus":
+        if bulk_modulus is None:
+            return None
+        user = BULK_MODULUS_TEMPLATE.format(
+            k=bulk_modulus, tol=bulk_modulus_tolerance_gpa(bulk_modulus)
+        )
     else:
         raise ValueError(f"Unknown mode {mode!r}")
 
-    info = {
-        "elements": elements,
-        "formula": formula,
-        "target_type": mode,
-        "split_source": split_source,
-        "max_atoms": 20,
-    }
+    if mode == "bulk_modulus":
+        # Same shape as band_gap below: no composition keys (the constraint IS
+        # the property), and the target's scale — the MLIP backend whose
+        # elastic fit produced it — travels with the row so the grader can
+        # detect a mismatched engine.
+        info: dict[str, Any] = {
+            "target_type": "bulk_modulus",
+            "target_bulk_modulus_gpa": float(bulk_modulus),
+            "bulk_modulus_tolerance_gpa": bulk_modulus_tolerance_gpa(bulk_modulus),
+            "k_scale": bulk_modulus_scale or "unknown",
+            "source_formula": formula,
+            "split_source": split_source,
+            "max_atoms": 20,
+        }
+    elif mode == "band_gap":
+        # No composition keys: composition is free, so the constraint gate
+        # (metrics.sun.constraint_satisfied) returns None and the stability
+        # reward's constraint factor stays 1.0 — the property target is graded
+        # by its own rubric component (band_gap_target_reward), not the gate.
+        # `source_formula` is provenance only, deliberately NOT `formula`.
+        info: dict[str, Any] = {
+            "target_type": "band_gap",
+            "target_band_gap": float(band_gap),
+            "band_gap_tolerance": float(band_gap_tol),
+            "gap_scale": "MP PBE",
+            "source_formula": formula,
+            "split_source": split_source,
+            "max_atoms": 20,
+        }
+    else:
+        info = {
+            "elements": elements,
+            "formula": formula,
+            "target_type": mode,
+            "split_source": split_source,
+            "max_atoms": 20,
+        }
     # User-only messages: SingleTurnEnv prepends `system_prompt` (avoids duplicate system).
     return {
         "prompt": [{"role": "user", "content": user}],
@@ -265,6 +438,10 @@ def _mp20_cache_path(
     seed: int,
     formula_frac: float,
     unconditional_frac: float = 0.0,
+    band_gap_frac: float = 0.0,
+    band_gap_min_ev: float = 0.0,
+    band_gap_agreement_max_ev: float | None = None,
+    bulk_modulus_frac: float = 0.0,
     multiturn: bool = False,
     max_evaluations: int = 4,
     max_turns: int = 8,
@@ -277,6 +454,16 @@ def _mp20_cache_path(
     # Suffix only when nonzero so pre-existing caches stay valid.
     if unconditional_frac > 0:
         key = f"{key}__uf{int(unconditional_frac * 100)}"
+    if band_gap_frac > 0:
+        key = f"{key}__bgf{int(band_gap_frac * 100)}"
+        if band_gap_min_ev > 0:
+            key = f"{key}min{int(band_gap_min_ev * 100)}"
+        if band_gap_agreement_max_ev is not None:
+            key = f"{key}ag{int(band_gap_agreement_max_ev * 100)}"
+    if bulk_modulus_frac > 0:
+        # NOTE: the key does not hash the target table; after re-running the
+        # enrichment script, rebuild with MATRL_REBUILD_CACHE=1.
+        key = f"{key}__bmf{int(bulk_modulus_frac * 100)}"
     # Keep single-turn cache hits stable; only append a multi-turn suffix when
     # multiturn=True, even though current row contents are identical (the system
     # prompt is set on the env, not in rows). Defensive — see Task 1 plan §2.1.
@@ -289,6 +476,12 @@ def build_mp20_dataset(
     split: str = "train",
     formula_frac: float = 0.2,
     unconditional_frac: float = 0.0,
+    band_gap_frac: float = 0.0,
+    band_gap_min_ev: float = 0.0,
+    band_gap_agreement_max_ev: float | None = None,
+    band_gap_agreement_parquet: str | None = None,
+    bulk_modulus_frac: float = 0.0,
+    bulk_targets_parquet: str | None = None,
     seed: int = 0,
     dataset_id: str | None = None,
     max_rows: int | None = None,
@@ -298,17 +491,39 @@ def build_mp20_dataset(
 ) -> Dataset:
     """Build prompts from MP-20 (canonical HF dataset; CDVAE-style splits if present).
 
-    Mode mix: ``formula_frac`` + ``unconditional_frac`` of rows become formula /
-    unconditional prompts; the remainder are element_set. The planned joint-run
-    mix is 60/20/20 element_set/formula/unconditional (formula_frac=0.2,
-    unconditional_frac=0.2); the default keeps the historical 80/20 conditional
-    corpus. See plans/matrl_eval_conditioning_plan.md §5.
+    Mode mix: ``formula_frac`` + ``unconditional_frac`` + ``band_gap_frac`` of
+    rows become formula / unconditional / band-gap-target prompts; the
+    remainder are element_set. The planned joint-run mix is 60/20/20
+    element_set/formula/unconditional (formula_frac=0.2,
+    unconditional_frac=0.2); the default keeps the historical 80/20
+    conditional corpus. See plans/matrl_eval_conditioning_plan.md §5.
+    Band-gap rows draw their target from the source row's own MP PBE gap; a
+    row without one falls back to element_set (counted and logged).
+    ``band_gap_min_ev`` additionally excludes small-gap sources from the
+    band_gap mode (fallback to element_set): ~half of MP-20 is metallic, so an
+    unfiltered mix makes "gap near 0.00" the majority target and any metal a
+    trivial hit. Eval tracks use 0.5 eV; training may keep 0.0 deliberately
+    (asking for metals is also conditioning).
     """
-    if formula_frac + unconditional_frac > 1.0:
+    prop_fracs = formula_frac + unconditional_frac + band_gap_frac + bulk_modulus_frac
+    if prop_fracs > 1.0:
         raise ValueError(
-            f"formula_frac + unconditional_frac must be <= 1.0 "
-            f"(got {formula_frac} + {unconditional_frac})"
+            "formula_frac + unconditional_frac + band_gap_frac + "
+            f"bulk_modulus_frac must be <= 1.0 (got {formula_frac} + "
+            f"{unconditional_frac} + {band_gap_frac} + {bulk_modulus_frac})"
         )
+    # Loaded up front so a missing enrichment table fails the launch, not the
+    # first bulk_modulus draw.
+    bulk_targets = (
+        load_bulk_targets(split, bulk_targets_parquet)
+        if bulk_modulus_frac > 0
+        else {}
+    )
+    bg_agreement = (
+        load_band_gap_agreement(split, band_gap_agreement_parquet)
+        if band_gap_frac > 0 and band_gap_agreement_max_ev is not None
+        else {}
+    )
     rng = random.Random(seed)
     ds_id = dataset_id or DEFAULT_MP20_DATASET
     env_ds = os.environ.get("MATRL_MP20_DATASET")
@@ -321,6 +536,10 @@ def build_mp20_dataset(
         seed,
         formula_frac,
         unconditional_frac=unconditional_frac,
+        band_gap_frac=band_gap_frac,
+        band_gap_min_ev=band_gap_min_ev,
+        band_gap_agreement_max_ev=band_gap_agreement_max_ev,
+        bulk_modulus_frac=bulk_modulus_frac,
         multiturn=multiturn,
         max_evaluations=max_evaluations,
         max_turns=max_turns,
@@ -348,9 +567,84 @@ def build_mp20_dataset(
             logger.warning("Split %r not found on %s; using %r", split, ds_id, keys[0])
             mp20 = full[keys[0]]  # type: ignore[index]
 
+    # Property modes can only use rows that HAVE a usable target, and the
+    # band-gap filters are aggressive (min_ev drops ~67% of rows, the
+    # agreement filter ~29% of what is left). Drawing uniformly and falling
+    # back on rejection would silently deliver a fraction of the requested
+    # share — measured: asking 25% would yield ~6%. So the draw is rescaled by
+    # each mode's eligible fraction, which makes `*_frac` mean "share of the
+    # BUILT dataset" for every mode. Eligibility is computed from columns
+    # only (no CIF parsing), so the pre-pass is cheap.
+    def _eligible_fraction(predicate) -> float:
+        try:
+            ids = mp20["material_id"]
+            gaps = mp20["band_gap"] if "band_gap" in mp20.column_names else [None] * len(ids)
+        except Exception:  # noqa: BLE001 — unknown schema: skip rescaling
+            return 1.0
+        # Only the rows this build will actually walk. Enrichment tables are
+        # written in dataset order, so coverage inside a small max_rows window
+        # is far higher than across the whole split — measuring globally would
+        # over-boost the rescale (observed: 30% requested -> 58% built).
+        if max_rows is not None:
+            ids, gaps = ids[:max_rows], gaps[:max_rows]
+        n = len(ids)
+        if not n:
+            return 1.0
+        hits = sum(predicate(str(i), g) for i, g in zip(ids, gaps))
+        return max(hits / n, 1e-6)
+
+    def _bg_eligible(mid: str, gap: Any) -> bool:
+        try:
+            g = float(gap)
+        except (TypeError, ValueError):
+            return False
+        if g != g or g < band_gap_min_ev:
+            return False
+        if band_gap_agreement_max_ev is None:
+            return True
+        err = bg_agreement.get(mid)
+        return err is not None and err <= band_gap_agreement_max_ev
+
+    bg_elig_frac = (
+        _eligible_fraction(_bg_eligible)
+        if band_gap_frac > 0 and (band_gap_min_ev > 0 or band_gap_agreement_max_ev is not None)
+        else 1.0
+    )
+    bm_elig_frac = (
+        _eligible_fraction(lambda mid, _g: mid in bulk_targets)
+        if bulk_modulus_frac > 0
+        else 1.0
+    )
+    if band_gap_frac > 0 or bulk_modulus_frac > 0:
+        logger.info(
+            "build_mp20_dataset: eligible fractions — band_gap %.2f, "
+            "bulk_modulus %.2f (draw rescaled so *_frac is the built share)",
+            bg_elig_frac, bm_elig_frac,
+        )
+        # A mode cannot exceed (its eligible fraction) x (the mass left after
+        # formula/unconditional). Asking for more is not an error — it just
+        # saturates — but it must not do so silently, or a run reports a mix
+        # it never had.
+        rest_mass = max(1.0 - formula_frac - unconditional_frac, 0.0)
+        for name, frac, elig in (
+            ("band_gap", band_gap_frac, bg_elig_frac),
+            ("bulk_modulus", bulk_modulus_frac, bm_elig_frac),
+        ):
+            ceiling = elig * rest_mass
+            if frac > ceiling + 1e-9:
+                logger.warning(
+                    "build_mp20_dataset: %s_frac=%.2f exceeds the achievable "
+                    "%.2f (eligible %.2f x remaining mass %.2f) — the built "
+                    "share will saturate there. Enrich more rows or lower the "
+                    "fraction.",
+                    name, frac, ceiling, elig, rest_mass,
+                )
+
     rows: list[dict[str, Any]] = []
     n_fail = 0
     n_ok = 0
+    n_bg_missing = 0
+    n_bm_missing = 0
     for i, item in enumerate(mp20):
         if max_rows is not None and i >= max_rows:
             break
@@ -362,16 +656,83 @@ def build_mp20_dataset(
             continue
         if len(struct) > 20:
             continue
-        # Single draw per row: identical to the legacy formula/element_set
-        # sequence for a given seed when unconditional_frac == 0.
+        # First draw is the legacy one: byte-identical formula/unconditional/
+        # element_set sequence for a given seed. The property draw is a SECOND
+        # random number taken only when a property mode is enabled, so legacy
+        # corpora keep their exact RNG stream.
         r = rng.random()
+        mid = str(item.get("material_id") or "")
         if r < formula_frac:
             mode = "formula"
         elif r < formula_frac + unconditional_frac:
             mode = "unconditional"
         else:
             mode = "element_set"
-        row = make_row(struct, mode=mode, split_source=f"mp20_{split}")
+            if band_gap_frac > 0 or bulk_modulus_frac > 0:
+                rest = max(1.0 - formula_frac - unconditional_frac, 1e-6)
+                bg_p = (
+                    min(band_gap_frac / bg_elig_frac, rest) / rest
+                    if _bg_eligible(mid, item.get("band_gap"))
+                    else 0.0
+                )
+                bm_p = (
+                    min(bulk_modulus_frac / bm_elig_frac, rest) / rest
+                    if mid in bulk_targets
+                    else 0.0
+                )
+                r2 = rng.random()
+                if r2 < bg_p:
+                    mode = "band_gap"
+                elif r2 < bg_p + bm_p:
+                    mode = "bulk_modulus"
+        # Pure property track (frac >= 1.0): a row that did not land in the
+        # property mode is not wanted at all. The eligibility rescale routes
+        # ineligible rows straight to element_set, which never reaches the
+        # drop rule below, so a "pure" track silently came out mixed —
+        # measured: mt_prop built 300 rows as {element_set, band_gap}, which
+        # would dilute the very hit-rate the track exists to report.
+        if band_gap_frac >= 1.0 and mode != "band_gap":
+            n_bg_missing += 1
+            continue
+        if bulk_modulus_frac >= 1.0 and mode != "bulk_modulus":
+            n_bm_missing += 1
+            continue
+        gap = _row_band_gap(item) if mode == "band_gap" else None
+        if mode == "band_gap" and gap is not None and gap < band_gap_min_ev:
+            gap = None
+        if mode == "band_gap" and gap is not None and band_gap_agreement_max_ev is not None:
+            # Unachievable target: the grader does not return this row's DFT
+            # value even for this row's own structure.
+            err = bg_agreement.get(mid)
+            if err is None or err > band_gap_agreement_max_ev:
+                gap = None
+        if mode == "band_gap" and gap is None:
+            n_bg_missing += 1
+            if band_gap_frac >= 1.0:
+                # frac 1.0 declares a pure property track (st_prop/mt_prop):
+                # a row without a usable target is dropped, so every prompt
+                # in the track carries one.
+                continue
+            # Mixed training corpus: keep the row useful as element_set
+            # rather than shrinking the dataset; count stays visible.
+            mode = "element_set"
+        k = k_scale = None
+        if mode == "bulk_modulus":
+            k, k_scale = bulk_targets.get(mid, (None, None))
+            if k is None:
+                # Same pure-track-vs-mixed rule as band_gap above.
+                n_bm_missing += 1
+                if bulk_modulus_frac >= 1.0:
+                    continue
+                mode = "element_set"
+        row = make_row(
+            struct,
+            mode=mode,
+            split_source=f"mp20_{split}",
+            band_gap=gap,
+            bulk_modulus=k,
+            bulk_modulus_scale=k_scale,
+        )
         if row is None:
             n_fail += 1
             continue
@@ -385,6 +746,25 @@ def build_mp20_dataset(
         n_fail,
         total,
     )
+    if band_gap_frac > 0 and n_bg_missing:
+        logger.warning(
+            "build_mp20_dataset: %d band_gap-mode draws had no usable target "
+            "(missing/NaN/below %.2f eV floor) — %s",
+            n_bg_missing,
+            band_gap_min_ev,
+            "rows dropped (pure property track)"
+            if band_gap_frac >= 1.0
+            else "fell back to element_set",
+        )
+    if bulk_modulus_frac > 0 and n_bm_missing:
+        logger.warning(
+            "build_mp20_dataset: %d bulk_modulus-mode draws had no enriched "
+            "target — %s",
+            n_bm_missing,
+            "rows dropped (pure property track)"
+            if bulk_modulus_frac >= 1.0
+            else "fell back to element_set",
+        )
     rng.shuffle(rows)
     ds = Dataset.from_list(rows)
 

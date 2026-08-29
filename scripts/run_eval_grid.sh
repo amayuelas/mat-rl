@@ -48,6 +48,10 @@ WBM='{"wbm_parquet": "data/wbm/wbm-initial-structures.parquet"}'
 UNC="{\"unconditional_eval_n\": $N}"
 # r3 multi-turn env shape (matches qwen35_mt_honest_r3.toml).
 MT_R3='"max_turns": 10, "max_evaluations": 8'
+# Property tracks need the target rewards registered, otherwise results carry
+# no band_gap_target_reward / bulk_modulus_target_reward and hit-rate cannot
+# be computed at all.
+PROP_W='"rubric_weight_overrides": {"band_gap_target": 0.5, "bulk_modulus_target": 0.5}'
 # Match the round-3 training rubric by default: relaxed EquFlashV2 stability,
 # novelty/composition/constraint/uniqueness gates, and no MACE reward gate.
 # Set HONEST_STABILITY=false only for an intentional legacy-protocol re-eval.
@@ -133,6 +137,26 @@ for T in $TRACKS; do
     mt_uncond) ENV_ID=matrl-multiturn; EXTRA="${UNC%\}}, $MT_R3, $HONEST}" ;;
     st_app)    ENV_ID=matrl;           EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $HONEST}" ;;
     mt_app)    ENV_ID=matrl-multiturn; EXTRA="{\"pb_free_perovskite_eval_n\": $APP_N, $MT_R3, $HONEST}" ;;
+    # Property-conditioned (band-gap target) tracks: MP-20 test rows where the
+    # prompt fixes a target gap (the source row's own MP PBE value — always
+    # achievable) and leaves composition free. Opt-in like the app tracks.
+    # For mt_prop with the in-rollout predict_band_gap tool, add
+    # "property_tools": true and export MATRL_BAND_GAP_URL (band-gap server).
+    # band_gap_min_ev 0.5: ~half of MP-20 is metallic, and "gap near 0.00"
+    # is a trivial target (any metal hits). The floor keeps the track a
+    # controllability measurement.
+    # band_gap_agreement_max_ev 0.2: ~27% of MP-20 band-gap targets are values
+    # the grading head does not return even for the exact source structure, so
+    # scoring against them caps hit@tol at ~0.73 for reasons unrelated to the
+    # model — and makes eval prompts a different population from training,
+    # which applies the same filter. Needs mp20_test_bandgap.parquet.
+    st_prop)   ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, $HONEST}" ;;
+    mt_prop)   ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"band_gap_frac\": 1.0, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
+    # Bulk-modulus-target tracks. Need the enrichment table for the test
+    # split, built against the SAME reward engine this grid points at:
+    #   .venv/bin/python scripts/enrich_bulk_modulus_targets.py --split test
+    st_bulk)   ENV_ID=matrl;           EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"bulk_modulus_frac\": 1.0, $HONEST}" ;;
+    mt_bulk)   ENV_ID=matrl-multiturn; EXTRA="{\"formula_frac\": 0.0, \"unconditional_frac\": 0.0, \"bulk_modulus_frac\": 1.0, \"property_tools\": true, $MT_R3, $PROP_W, $HONEST}" ;;
     *) echo "unknown track: $T"; exit 1 ;;
   esac
   EXTRA="$(add_honest "$EXTRA")"

@@ -2,6 +2,13 @@
 
 The optional MatterSim stack is imported only when these evaluators are built.
 Models are loaded once and guarded because rollout tool calls are concurrent.
+
+Each model owns its lock. They used to share one, which serialized every
+property call in the process: a band-gap call (~0.1 s) queued behind whatever
+elastic workflow (~1-5 s) any other rollout happened to be running, and with
+one env process serving many concurrent rollouts that cost compounds. The lock
+protects a model's own mutable state (the band-gap forward hook stashes the
+graph embedding on the instance), which is per-model, not global.
 """
 
 from __future__ import annotations
@@ -106,6 +113,12 @@ class BandGapEvaluator:
             pooled = pooled / counts.unsqueeze(-1)
             return float(self._head(pooled).squeeze(-1)[0].item())
 
+    def predict(self, structure: "Structure") -> float:
+        """Blocking single prediction. Callers that own their own serialization
+        (scripts/band_gap_server.py holds a process-wide lock) use this;
+        in-process callers should use ``score``."""
+        return self._calculate(structure)
+
     async def score(self, structure: "Structure") -> dict[str, float]:
         async with self._lock:
             value = await asyncio.to_thread(self._calculate, structure)
@@ -147,11 +160,45 @@ class BulkModulusEvaluator:
         return {"bulk_modulus_gpa": value}
 
 
-def build_property_evaluators() -> tuple[BandGapEvaluator, BulkModulusEvaluator]:
-    bundled = Path(__file__).resolve().parents[2] / "weights" / "band_gap.pt"
-    checkpoint = os.environ.get("MATRL_BAND_GAP_MODEL_PATH", "").strip() or bundled
+def build_property_evaluators(reward_engine: Any = None) -> tuple[Any, Any]:
+    """Build the (band gap, bulk modulus) evaluators backing the property tools.
+
+    ``reward_engine`` is what ``build_reward_engine()`` returned for this run.
+    When it can serve raw total energies (remote MLIP or local CHGNet), the
+    bulk modulus is fitted from ITS energy surface rather than MatterSim's:
+    the tool strains the structure that same engine relaxed, and a modulus fit
+    with a different potential describes a different material than the one the
+    reward pays on. MatterSim stays the fallback for callers without an engine
+    (offline tooling, notebooks) and is reported as such.
+    """
     device = _device()
-    lock = asyncio.Lock()
-    return BandGapEvaluator(checkpoint, device, lock), BulkModulusEvaluator(
-        device, lock
+    # The band-gap head has no MLIP counterpart — no reward engine predicts
+    # band gaps — so it stays MatterSim. Consistency for it is about geometry,
+    # which it already gets: the tool feeds it the engine-relaxed structure.
+    # In-process or over HTTP depending on MATRL_BAND_GAP_URL; the served form
+    # is what a mace-torch training env can actually run (e3nn pin).
+    from matrl.evaluators.remote_band_gap import build_band_gap_evaluator
+
+    band_gap = build_band_gap_evaluator(device)
+
+    from matrl.evaluators.elastic import (
+        MLIPBulkModulusEvaluator,
+        engine_supports_elastic,
     )
+
+    if engine_supports_elastic(reward_engine):
+        bulk_modulus = MLIPBulkModulusEvaluator(reward_engine)
+        print(
+            "[matrl env] bulk-modulus tool: elastic workflow on the reward "
+            f"engine ({bulk_modulus.backend})",
+            flush=True,
+        )
+    else:
+        bulk_modulus = BulkModulusEvaluator(device, asyncio.Lock())
+        print(
+            "[matrl env] bulk-modulus tool: MatterSim fallback — reward engine "
+            f"{type(reward_engine).__name__} has no total_energies(), so this "
+            "number comes from a different potential than the reward",
+            flush=True,
+        )
+    return band_gap, bulk_modulus

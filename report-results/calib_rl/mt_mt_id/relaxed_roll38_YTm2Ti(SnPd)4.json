@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll38_YTm2Ti(SnPd)4",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 38,
+  "formula": "YTm2Ti(SnPd)4",
+  "elements": [
+    "Pd",
+    "Sn",
+    "Ti",
+    "Tm",
+    "Y"
+  ],
+  "n_sites": 12,
+  "chgnet_e_above_hull_relaxed": 0.04867260389756911,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

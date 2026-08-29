@@ -1,0 +1,16 @@
+{
+  "tag": "relaxed_roll22_CaZrIrRu",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 22,
+  "formula": "CaZrIrRu",
+  "elements": [
+    "Ca",
+    "Ir",
+    "Ru",
+    "Zr"
+  ],
+  "n_sites": 4,
+  "chgnet_e_above_hull_relaxed": 0.008562346967502243,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

@@ -651,3 +651,28 @@ async def test_executed_submit_still_wins_over_trailing():
     assert r == 1.0
     assert state["submission"] == "c0"          # executed submit untouched
     assert state.get("trailing_submit") is None
+
+
+@pytest.mark.asyncio
+async def test_evaluate_does_not_report_a_bulk_modulus_it_never_computed():
+    """The old `bulk_modulus_gpa` key was always None.
+
+    Its only non-MP source was `MACEEvaluator.score`, which returns energies and
+    never a modulus, so the tool advertised a readout the agent could not get —
+    under the same name `calculate_bulk_modulus` now returns a real MLIP fit
+    under. `hhi`, which IS computed here, stays.
+    """
+    evaluate = make_evaluate_tool(chgnet=_DummyChg(), ref_db=_DummyRef(), budget=2)
+    state: dict[str, Any] = {
+        "candidates": {"c0": {"valid": True, "structure": _na_cl()}},
+        "evaluations": {},
+        "evaluations_used": 0,
+        "evaluation_budget": 2,
+        "best_evaluated": None,
+    }
+
+    out = await evaluate("c0", state=state)
+
+    assert "bulk_modulus_gpa" not in out
+    assert "bulk_modulus_gpa" not in state["evaluations"]["c0"]
+    assert isinstance(out["hhi"], float)

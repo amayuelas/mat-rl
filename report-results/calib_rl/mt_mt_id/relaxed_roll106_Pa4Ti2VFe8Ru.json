@@ -1,0 +1,17 @@
+{
+  "tag": "relaxed_roll106_Pa4Ti2VFe8Ru",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 106,
+  "formula": "Pa4Ti2VFe8Ru",
+  "elements": [
+    "Fe",
+    "Pa",
+    "Ru",
+    "Ti",
+    "V"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.035604296997069795,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": true
+}

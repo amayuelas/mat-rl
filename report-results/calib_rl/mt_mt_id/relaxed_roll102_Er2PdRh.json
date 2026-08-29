@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll102_Er2PdRh",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 102,
+  "formula": "Er2PdRh",
+  "elements": [
+    "Er",
+    "Pd",
+    "Rh"
+  ],
+  "n_sites": 4,
+  "chgnet_e_above_hull_relaxed": 0.02050287163085951,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

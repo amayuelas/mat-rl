@@ -1,4 +1,13 @@
-"""`evaluate_structure` tool: stability scoring + ref-DB similarity + properties.
+"""`evaluate_structure` tool: stability scoring + ref-DB similarity + HHI.
+
+The tool used to also report ``bulk_modulus_gpa``. Nothing ever filled it: the
+value came from ``bulk_modulus_from_structure``, whose only non-MP source is
+``MACEEvaluator.score`` — which returns formation energy and e_above_hull and
+never a modulus. So every call advertised the key as ``None`` while the system
+prompt promised a readout the agent could not get. The real number now comes
+from ``calculate_bulk_modulus`` (elastic workflow on the reward MLIP, opt-in
+via ``property_tools``) for a candidate, and from ``retrieve_materials`` for a
+known MP entry.
 
 Feedback–reward alignment (2026-07): the honest reward pays on the RELAXED
 e_above_hull (``relax_score``, 500 steps, fmax 0.02), but this tool used to
@@ -14,7 +23,7 @@ from __future__ import annotations
 import os
 from typing import Any, Callable
 
-from matrl.evaluators.properties import structure_properties
+from matrl.evaluators.properties import hhi_from_structure
 
 
 def make_evaluate_tool(
@@ -22,7 +31,6 @@ def make_evaluate_tool(
     chgnet: Any,
     ref_db: Any,
     budget: int,
-    mace: Any | None = None,
 ) -> Callable:
     """Build the ``evaluate_structure`` tool."""
 
@@ -114,9 +122,7 @@ def make_evaluate_tool(
             sim, nearest = 0.0, None
             chgnet_res = {**chgnet_res, "similarity_error": str(e)}
 
-        props = await structure_properties(struct, mace=mace)
-        hhi = props.get("hhi")
-        bulk = props.get("bulk_modulus_gpa")
+        hhi = round(hhi_from_structure(struct), 4)
 
         state["evaluations_used"] = used + 1
         evaluations: dict[str, Any] = state.setdefault("evaluations", {})
@@ -125,7 +131,6 @@ def make_evaluate_tool(
             "max_similarity_to_known": float(sim),
             "nearest_known": nearest,
             "hhi": hhi,
-            "bulk_modulus_gpa": bulk,
         }
         evaluations[candidate_id] = record
 
@@ -147,7 +152,6 @@ def make_evaluate_tool(
             "max_similarity_to_known": float(sim),
             "nearest_known": nearest,
             "hhi": hhi,
-            "bulk_modulus_gpa": bulk,
             "evaluations_remaining": total_budget - state["evaluations_used"],
         }
 

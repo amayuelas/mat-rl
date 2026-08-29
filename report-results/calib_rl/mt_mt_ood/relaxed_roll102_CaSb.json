@@ -1,0 +1,14 @@
+{
+  "tag": "relaxed_roll102_CaSb",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 102,
+  "formula": "CaSb",
+  "elements": [
+    "Ca",
+    "Sb"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.005551253991698424,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

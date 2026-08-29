@@ -1,0 +1,140 @@
+# ROUND 6: PROPERTY-CONDITIONED RL. First run where the policy is asked to hit
+# a named band gap or bulk modulus, not only to be stable and novel.
+# Protocol: plans/property_conditioning_protocol.md (pre-registered 2026-08-19).
+#
+# Init: the r5 MT SFT cold start (property corpus, 1187 curated traces,
+# step_447). Checkpoint chosen over step_298 on a 160-rollout mt_id comparison:
+# 8/8 distinct completions per group in BOTH (no entropy collapse), with
+# step_447 ahead on validity 0.906 vs 0.875 and submit 0.981 vs 0.972.
+#
+# STEPS AND BATCH — deliberately not r4's shape. Measured on the r4b run
+# (400 steps, 16h54m): mean reward 2.80 -> 3.02 -> 3.04 -> 3.15 -> 3.16 by
+# 100-step block. Two thirds of the gain landed in the first 100 steps and the
+# last 200 bought +4%. So more steps is not the lever. batch_size 8 -> 16 with
+# max_steps 400 -> 200 keeps the rollout budget identical while doubling how
+# many prompts each step sees: under the 50/20/10/10/10 mix, batch 8 gave ~0.8
+# prompts per step per property mode, so many steps contained NO band-gap
+# prompt at all. Batch 16 makes ~1.6, so the property gradient is present in
+# most steps rather than half of them.
+#
+# Success criterion is NOT total reward (r4 showed it is near its ceiling for
+# this setup): it is property hit-rate improving on st_prop/mt_prop WITHOUT a
+# stability regression on id/ood.
+#
+# DISCLOSED PROTOCOL DEVIATION: band_gap_min_ev = 0.5 in training, where the
+# protocol froze 0.0 ("asking for metals is legitimate conditioning"). The
+# pilots, run after the freeze, measured that at 0.0 two thirds of band-gap
+# prompts are near-metallic and the teacher hits 82% of them by proposing any
+# metal. For GRPO those prompts are worse than useless: every rollout in the
+# group scores the same, the advantage is identically zero, and the compute is
+# spent learning nothing. The eval tracks already use 0.5, so this also makes
+# train and test prompts the same population.
+#
+# REQUIRES, in the launch environment:
+#   MATRL_BAND_GAP_URL   served band-gap head (predict_band_gap + its grader)
+#   equflashv2 reward server (the elastic fit behind calculate_bulk_modulus
+#   and the bulk-modulus grader runs on it)
+# scripts/run_rl_prop_r6.sh brings both up on GPU 7 before launching.
+
+# ROUND 3 matched-pair config: exact constraint gate + repetition memory +
+# "composed only of" wording (all from shared code @ HEAD). Same recipe both
+# lineages — first controlled ST-vs-MT comparison. Launch pending DFT verdict.
+# HONEST reward (2026), motivated by the DFT calibration:
+#   - DROP the MACE ensemble gate + mace_consistency (DFT showed MACE is an
+#     unreliable judge — it over-rejects real halide/oxide discoveries).
+#   - relaxed CHGNet stability (score the relaxed geometry, the S.U.N. property).
+#   - composition-novelty: down-weight polymorphs of already-on-hull compositions
+#     (the one real reward-hack DFT caught, VPt). Ablate via MATRL_COMPOSITION_NOVELTY=0.
+#   - harsher cross-rollout uniqueness + a terminal S.U.N.-conjunction bonus.
+#   - DFT stays the backstop (periodic scripts/dft_calibrate.py), not a 2nd MLIP.
+# Fresh from sft270 to 120 steps; A/B partner of qwen35_mt_ab_control (single-point)
+# and qwen35_mt_ab_relaxed (relaxed + MACE gate). Compare all three at n>=200,
+# and DFT-certify the honest arm's claimed S.U.N. discoveries.
+# REWARD ENGINE: source scripts/r3_reward_env.sh in the launch shell FIRST
+# (both lineages must score on the same MLIP; EXPECT_BACKEND makes a wrong
+# or missing server fail the launch instead of silently using CHGNet).
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#   CHGNET_DEVICE=cuda:7 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_honest.toml
+
+# Full training run: generous ceiling, stop on reward plateau (prime-rl
+# resume is broken, so over-provision and kill rather than extend). The old
+# 120 was the A/B decision budget, not convergence.
+max_steps = 200
+seq_len = 16384
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_prop_r6"
+
+[deployment]
+num_train_gpus = 3
+num_infer_gpus = 4
+
+[model]
+# 2026-07 from-scratch restart: MT-lineage v3 cold start (Gemini traces).
+# Local checkpoint (this box). Portable equivalent, if you run RL elsewhere:
+#   amayuelas/Qwen3.5-4B-MatRL-MT-SFT-r4
+# Whichever you use, the reward MUST stay at 20 steps / fmax 0.1 — these
+# traces embed tool results computed that way.
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r5/weights/step_447"
+
+[inference]
+# 0.85: more KV cache -> more concurrent 8-turn episode generation (MT is
+# generation-bound). 0.65 dated from the ~16GB-squatter era.
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "qwen3.5"
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 512
+fsdp_cpu_offload = true
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 25
+
+[orchestrator]
+batch_size = 16
+rollouts_per_example = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+# Round-3 exploration capacity: max_evaluations 4 -> 8 (at 4 the policy
+# substituted blind: ~5.3 substitutions vs ~2.1 evals per rollout) and
+# max_turns 8 -> 10 to make the budget spendable — a candidate is only
+# evaluable the turn AFTER it is created, so with retrieve-first and
+# submit-last, 8 turns left ~6 eval slots. Token check (eval-rlmt-800):
+# ~427 tok/turn, 10-turn episodes p50 ~4.3k / max ~7.4k < seq_len 8192.
+# 2026-08-09 RERUN: that token check was measured on eval-rlmt-800 -- the
+# PREVIOUS RL-MT model -- not on the r4 MT SFT checkpoint this run starts
+# from. It does not hold. The r4 MT run (qwen35_mt_honest_r4) reached ~75%
+# truncation by step 250: mean sequence ~6.4k with three quarters pinned at
+# the 8192 cap, turns falling 9.9 -> 8.2 because episodes were being CUT OFF
+# rather than submitted, and reward rising with truncation (untrustworthy).
+# Root cause: max_evaluations was doubled 4 -> 8 and max_turns 8 -> 10 while
+# seq_len stayed at the value validated for the 8/4 budget. seq_len 16384
+# restores the ratio the 8/4 config had. Trainer peak was 11.0/40 GiB at
+# 8192, so the headroom is there. max_model_len 32768 still bounds it.
+# ROUND 5: the r4 result said duplication, not stability, gates S.U.N.
+# (r4b funnel: ~430/786 stable, ~89 unique). Two changes, both in a8ec19f:
+#   - sun_marginal replaces sun_bonus: group sum == distinct-S.U.N. count,
+#     so a group converged on one structure gets gradient toward deviating
+#     (the old all-or-nothing bonus gave uniform 0 -> zero GRPO advantage).
+#   - propose_structure warns the agent about duplicates in-episode
+#     (MATRL_DUP_FEEDBACK=1 by default).
+# Same init checkpoint as r4b so r5-vs-r4b isolates the reward change.
+# (Alternative considered: init from the RL-MT step_400 winner — rejected for
+# this run to keep the comparison controlled.)
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, formula_frac = 0.2, unconditional_frac = 0.1, band_gap_frac = 0.1, band_gap_min_ev = 0.5, band_gap_agreement_max_ev = 0.2, bulk_modulus_frac = 0.1, property_tools = true, rubric_weight_overrides = { group_diversity = 1.5, sun_marginal = 1.0, sun_bonus = 0.0, band_gap_target = 0.5, bulk_modulus_target = 0.5 }, honest_stability = true }

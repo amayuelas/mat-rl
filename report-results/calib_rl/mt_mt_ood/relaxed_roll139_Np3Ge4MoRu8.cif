@@ -1,0 +1,42 @@
+# generated using pymatgen
+data_Np3Ge4MoRu8
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   6.40495737
+_cell_length_b   6.40495733
+_cell_length_c   6.40495733
+_cell_angle_alpha   90.00000135
+_cell_angle_beta   89.99999994
+_cell_angle_gamma   90.00000028
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Np3Ge4MoRu8
+_chemical_formula_sum   'Np3 Ge4 Mo1 Ru8'
+_cell_volume   262.75363060
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Np  Np0  1  0.00000010  0.00000000  0.00000002  1
+  Mo  Mo1  1  0.49999866  0.49999991  0.00000053  1
+  Np  Np2  1  0.50000008  -0.00000003  0.49999991  1
+  Np  Np3  1  -0.00000001  0.49999989  0.50000000  1
+  Ru  Ru4  1  0.73641483  0.26358528  0.76358519  1
+  Ru  Ru5  1  0.73641515  0.26358532  0.23641478  1
+  Ru  Ru6  1  0.73641481  0.73641486  0.23641452  1
+  Ru  Ru7  1  0.26358514  0.73641493  0.23641494  1
+  Ru  Ru8  1  0.26358536  0.26358515  0.23641483  1
+  Ru  Ru9  1  0.73641514  0.73641479  0.76358508  1
+  Ru  Ru10  1  0.26358552  0.73641494  0.76358513  1
+  Ru  Ru11  1  0.26358522  0.26358519  0.76358498  1
+  Ge  Ge12  1  0.50000007  0.49999998  0.50000025  1
+  Ge  Ge13  1  -0.00000009  -0.00000004  0.50000003  1
+  Ge  Ge14  1  -0.00000019  0.50000001  -0.00000005  1
+  Ge  Ge15  1  0.50000020  -0.00000017  -0.00000013  1

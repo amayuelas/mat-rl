@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll93_Al2VCu",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 93,
+  "formula": "Al2VCu",
+  "elements": [
+    "Al",
+    "Cu",
+    "V"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.07738703417846615,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": true
+}

@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll178_Mn9Be5Al2",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 178,
+  "formula": "Mn9Be5Al2",
+  "elements": [
+    "Al",
+    "Be",
+    "Mn"
+  ],
+  "n_sites": 16,
+  "chgnet_e_above_hull_relaxed": 0.09598691080528532,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": true
+}

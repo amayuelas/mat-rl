@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll148_BaDyTe2",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 148,
+  "formula": "BaDyTe2",
+  "elements": [
+    "Ba",
+    "Dy",
+    "Te"
+  ],
+  "n_sites": 4,
+  "chgnet_e_above_hull_relaxed": 0.022345729377441614,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

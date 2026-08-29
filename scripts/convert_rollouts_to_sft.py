@@ -28,14 +28,53 @@ import json
 from pathlib import Path
 
 import matrl  # noqa: F401  (loads .env)
-from matrl.data.targets import SYSTEM_PROMPT_MULTITURN
-from matrl.envs.stability_multi_turn import DEFAULT_MAX_EVALUATIONS, DEFAULT_MAX_TURNS
+from matrl.envs.stability_multi_turn import (
+    DEFAULT_MAX_EVALUATIONS,
+    DEFAULT_MAX_TURNS,
+    _format_multiturn_system_prompt,
+)
 
 
-def _canonical_system(max_turns: int, max_evaluations: int) -> str:
-    return SYSTEM_PROMPT_MULTITURN.format(
-        max_evaluations=max_evaluations, max_turns=max_turns
+def _canonical_system(
+    max_turns: int,
+    max_evaluations: int,
+    *,
+    property_tools: bool = False,
+    band_gap_budget: int = 8,
+    bulk_modulus_budget: int = 2,
+) -> str:
+    # Built by the ENV's own formatter so the rewrite can never drift from
+    # what the student sees at RL time. --property-tools must match how the
+    # rollouts were collected: rewriting a property_tools=True trace with the
+    # 6-tool prompt would show the teacher calling tools the system message
+    # never declared.
+    return _format_multiturn_system_prompt(
+        max_turns,
+        max_evaluations,
+        property_tools=property_tools,
+        band_gap_budget=band_gap_budget,
+        bulk_modulus_budget=bulk_modulus_budget,
     )
+
+
+def _rollout_info(rec: dict) -> dict:
+    info = rec.get("info")
+    if isinstance(info, str):
+        try:
+            info = json.loads(info)
+        except (TypeError, ValueError):
+            return {}
+    return info if isinstance(info, dict) else {}
+
+
+# Per-mode property gate: metric produced by the corresponding rubric
+# component (the collection run must enable it via rubric_weight_overrides,
+# otherwise the metric is absent and every property trace is dropped —
+# loudly, via the `property` counter).
+_PROPERTY_METRIC = {
+    "band_gap": "band_gap_target_reward",
+    "bulk_modulus": "bulk_modulus_target_reward",
+}
 
 
 def _best_eval_cut(completion: list[dict]) -> tuple[int, str] | None:
@@ -186,11 +225,38 @@ def main() -> None:
     )
     ap.add_argument("--min-stability", type=float, default=1e-9)
     ap.add_argument("--min-novelty", type=float, default=0.5)
+    ap.add_argument(
+        "--property-tools",
+        action="store_true",
+        help="Rollouts were collected with property_tools=True: keep the "
+        "predict_band_gap / calculate_bulk_modulus lines in the canonical "
+        "system prompt.",
+    )
+    ap.add_argument("--band-gap-budget", type=int, default=8)
+    ap.add_argument("--bulk-modulus-budget", type=int, default=2)
+    ap.add_argument(
+        "--min-property",
+        type=float,
+        default=1.0,
+        help="Gate for property-conditioned traces: the row's "
+        "band_gap/bulk_modulus target reward must reach this (1.0 = the "
+        "submission actually HIT the target window). SFT should teach what "
+        "success looks like, not what trying looks like.",
+    )
     args = ap.parse_args()
 
-    system = _canonical_system(args.max_turns, args.max_evaluations)
+    system = _canonical_system(
+        args.max_turns,
+        args.max_evaluations,
+        property_tools=args.property_tools,
+        band_gap_budget=args.band_gap_budget,
+        bulk_modulus_budget=args.bulk_modulus_budget,
+    )
     kept, appended = 0, 0
-    dropped = {"submit": 0, "validity": 0, "stability": 0, "novelty": 0, "no_eval": 0}
+    dropped = {
+        "submit": 0, "validity": 0, "stability": 0, "novelty": 0,
+        "no_eval": 0, "property": 0,
+    }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w") as out:
         for path in args.results:
@@ -207,6 +273,12 @@ def main() -> None:
                     continue
                 if not (m.get("novelty_reward", 0.0) >= args.min_novelty):
                     dropped["novelty"] += 1
+                    continue
+                metric = _PROPERTY_METRIC.get(_rollout_info(rec).get("target_type"))
+                if metric is not None and not (
+                    m.get(metric, 0.0) >= args.min_property
+                ):
+                    dropped["property"] += 1
                     continue
                 submitted = m.get("submission_reward") == 1.0
                 if submitted:

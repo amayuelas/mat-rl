@@ -29,6 +29,13 @@ def load_environment(
     eval_split: str = "val",
     formula_frac: float = 0.2,
     unconditional_frac: float = 0.0,
+    dataset_seed: int = 0,
+    band_gap_frac: float = 0.0,
+    band_gap_min_ev: float = 0.0,
+    band_gap_agreement_max_ev: float | None = None,
+    band_gap_agreement_parquet: str | None = None,
+    bulk_modulus_frac: float = 0.0,
+    bulk_targets_parquet: str | None = None,
     unconditional_eval_n: int | None = None,
     pb_free_perovskite_eval_n: int | None = None,
     wbm_parquet: str | None = None,
@@ -66,7 +73,14 @@ def load_environment(
         return build_mp20_dataset(
             split=split,
             formula_frac=formula_frac,
+            seed=dataset_seed,
             unconditional_frac=unconditional_frac,
+            band_gap_frac=band_gap_frac,
+            band_gap_min_ev=band_gap_min_ev,
+            band_gap_agreement_max_ev=band_gap_agreement_max_ev,
+            band_gap_agreement_parquet=band_gap_agreement_parquet,
+            bulk_modulus_frac=bulk_modulus_frac,
+            bulk_targets_parquet=bulk_targets_parquet,
             max_rows=max_train_rows,
         )
 
@@ -118,7 +132,14 @@ def load_environment(
         eval_dataset = build_mp20_dataset(
             split=eval_split,
             formula_frac=formula_frac,
+            seed=dataset_seed,
             unconditional_frac=unconditional_frac,
+            band_gap_frac=band_gap_frac,
+            band_gap_min_ev=band_gap_min_ev,
+            band_gap_agreement_max_ev=band_gap_agreement_max_ev,
+            band_gap_agreement_parquet=band_gap_agreement_parquet,
+            bulk_modulus_frac=bulk_modulus_frac,
+            bulk_targets_parquet=bulk_targets_parquet,
             max_rows=max_eval_rows,
         )
 

@@ -1,0 +1,16 @@
+{
+  "tag": "relaxed_roll55_ZnGeTeP",
+  "source_run": "runs/eval-rlmt-800/mt_id",
+  "rollout_index": 55,
+  "formula": "ZnGeTeP",
+  "elements": [
+    "Ge",
+    "P",
+    "Te",
+    "Zn"
+  ],
+  "n_sites": 4,
+  "chgnet_e_above_hull_relaxed": 0.06383582140991217,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": false
+}

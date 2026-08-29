@@ -1,0 +1,42 @@
+# generated using pymatgen
+data_Ti5Ni(RuRh4)2
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   6.14827771
+_cell_length_b   6.14857852
+_cell_length_c   6.14857851
+_cell_angle_alpha   89.99999964
+_cell_angle_beta   90.00000005
+_cell_angle_gamma   90.00000007
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Ti5Ni(RuRh4)2
+_chemical_formula_sum   'Ti5 Ni1 Ru2 Rh8'
+_cell_volume   232.43574766
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Ni  Ni0  1  -0.00000004  -0.00000006  0.00000001  1
+  Ru  Ru1  1  0.50000012  0.49999997  0.00000004  1
+  Ru  Ru2  1  0.49999992  0.00000013  0.50000003  1
+  Ti  Ti3  1  0.00000001  0.50000005  0.50000004  1
+  Ti  Ti4  1  0.49999991  0.49999996  0.50000002  1
+  Ti  Ti5  1  0.00000011  0.00000003  0.50000007  1
+  Ti  Ti6  1  -0.00000004  0.50000013  -0.00000001  1
+  Ti  Ti7  1  0.49999997  0.00000002  0.00000000  1
+  Rh  Rh8  1  0.75700553  0.24939790  0.75060194  1
+  Rh  Rh9  1  0.75700551  0.24939801  0.24939804  1
+  Rh  Rh10  1  0.75700526  0.75060202  0.24939804  1
+  Rh  Rh11  1  0.24299453  0.75060189  0.24939789  1
+  Rh  Rh12  1  0.24299448  0.24939805  0.24939795  1
+  Rh  Rh13  1  0.75700544  0.75060190  0.75060195  1
+  Rh  Rh14  1  0.24299464  0.75060192  0.75060206  1
+  Rh  Rh15  1  0.24299464  0.24939806  0.75060193  1

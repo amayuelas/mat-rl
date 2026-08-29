@@ -1,0 +1,349 @@
+{
+  "n_candidates": 20,
+  "elements": [
+    "Ag",
+    "Al",
+    "As",
+    "Ba",
+    "Be",
+    "Ca",
+    "Cd",
+    "Cl",
+    "Cu",
+    "Dy",
+    "Fe",
+    "Ga",
+    "Ge",
+    "Hf",
+    "In",
+    "Ir",
+    "Mn",
+    "Mo",
+    "Ni",
+    "Np",
+    "Os",
+    "P",
+    "Pr",
+    "Pu",
+    "Rh",
+    "Ru",
+    "Sb",
+    "Se",
+    "Sr",
+    "Te",
+    "Ti",
+    "V",
+    "Zn",
+    "Zr"
+  ],
+  "candidates": [
+    {
+      "tag": "relaxed_roll4_Ca2GaNi",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 4,
+      "formula": "Ca2GaNi",
+      "elements": [
+        "Ca",
+        "Ga",
+        "Ni"
+      ],
+      "n_sites": 4,
+      "chgnet_e_above_hull_relaxed": 0.013770609990234384,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll12_Sr(AgTe)2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 12,
+      "formula": "Sr(AgTe)2",
+      "elements": [
+        "Ag",
+        "Sr",
+        "Te"
+      ],
+      "n_sites": 5,
+      "chgnet_e_above_hull_relaxed": 0.026479784573242515,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll20_Ti(InCl)2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 20,
+      "formula": "Ti(InCl)2",
+      "elements": [
+        "Cl",
+        "In",
+        "Ti"
+      ],
+      "n_sites": 5,
+      "chgnet_e_above_hull_relaxed": 0.09369839602278685,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll68_CdInNi2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 68,
+      "formula": "CdInNi2",
+      "elements": [
+        "Cd",
+        "In",
+        "Ni"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.06564997751790358,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll82_HfTi2Ge4IrRh8",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 82,
+      "formula": "HfTi2Ge4IrRh8",
+      "elements": [
+        "Ge",
+        "Hf",
+        "Ir",
+        "Rh",
+        "Ti"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.06107817090168943,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll91_Al2VCu",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 91,
+      "formula": "Al2VCu",
+      "elements": [
+        "Al",
+        "Cu",
+        "V"
+      ],
+      "n_sites": 4,
+      "chgnet_e_above_hull_relaxed": 0.06690758395263607,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll93_Al2VCu",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 93,
+      "formula": "Al2VCu",
+      "elements": [
+        "Al",
+        "Cu",
+        "V"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.07738703417846615,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll94_Al8V4FeCu2Ni",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 94,
+      "formula": "Al8V4FeCu2Ni",
+      "elements": [
+        "Al",
+        "Cu",
+        "Fe",
+        "Ni",
+        "V"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.08860572387695331,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll102_CaSb",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 102,
+      "formula": "CaSb",
+      "elements": [
+        "Ca",
+        "Sb"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.005551253991698424,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll120_Ca3(PrAs)2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 120,
+      "formula": "Ca3(PrAs)2",
+      "elements": [
+        "As",
+        "Ca",
+        "Pr"
+      ],
+      "n_sites": 7,
+      "chgnet_e_above_hull_relaxed": 0.0775635173144531,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll127_CaPrAs",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 127,
+      "formula": "CaPrAs",
+      "elements": [
+        "As",
+        "Ca",
+        "Pr"
+      ],
+      "n_sites": 6,
+      "chgnet_e_above_hull_relaxed": 0.004452832436523835,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll135_Ti(RhSe)2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 135,
+      "formula": "Ti(RhSe)2",
+      "elements": [
+        "Rh",
+        "Se",
+        "Ti"
+      ],
+      "n_sites": 5,
+      "chgnet_e_above_hull_relaxed": 0.007734911667668598,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll139_Np3Ge4MoRu8",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 139,
+      "formula": "Np3Ge4MoRu8",
+      "elements": [
+        "Ge",
+        "Mo",
+        "Np",
+        "Ru"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.03300807504068892,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll148_BaDyTe2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 148,
+      "formula": "BaDyTe2",
+      "elements": [
+        "Ba",
+        "Dy",
+        "Te"
+      ],
+      "n_sites": 4,
+      "chgnet_e_above_hull_relaxed": 0.022345729377441614,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll163_PuZr(ZnP8)2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 163,
+      "formula": "PuZr(ZnP8)2",
+      "elements": [
+        "P",
+        "Pu",
+        "Zn",
+        "Zr"
+      ],
+      "n_sites": 20,
+      "chgnet_e_above_hull_relaxed": 0.08021876105664116,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll168_Ti4OsRu3Rh8",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 168,
+      "formula": "Ti4OsRu3Rh8",
+      "elements": [
+        "Os",
+        "Rh",
+        "Ru",
+        "Ti"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.08835364350830055,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll173_TiRu2Rh",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 173,
+      "formula": "TiRu2Rh",
+      "elements": [
+        "Rh",
+        "Ru",
+        "Ti"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.06904487047070162,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": false
+    },
+    {
+      "tag": "relaxed_roll175_Ti5Ni(RuRh4)2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 175,
+      "formula": "Ti5Ni(RuRh4)2",
+      "elements": [
+        "Ni",
+        "Rh",
+        "Ru",
+        "Ti"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.06414305628173267,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll178_Mn9Be5Al2",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 178,
+      "formula": "Mn9Be5Al2",
+      "elements": [
+        "Al",
+        "Be",
+        "Mn"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.09598691080528532,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    },
+    {
+      "tag": "relaxed_roll183_TiMn3(Be2Al)4",
+      "source_run": "runs/eval-rlmt-800/mt_ood",
+      "rollout_index": 183,
+      "formula": "TiMn3(Be2Al)4",
+      "elements": [
+        "Al",
+        "Be",
+        "Mn",
+        "Ti"
+      ],
+      "n_sites": 16,
+      "chgnet_e_above_hull_relaxed": 0.09880799660990824,
+      "mace_e_above_hull_relaxed": NaN,
+      "correction_risk": true
+    }
+  ]
+}

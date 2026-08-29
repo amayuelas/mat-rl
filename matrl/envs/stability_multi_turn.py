@@ -137,14 +137,42 @@ def _format_multiturn_system_prompt(
     )
     if property_tools:
         additions = (
-            "- predict_band_gap(candidate_id): Predict band gap in eV with "
-            f"MatterSim. Budget: {band_gap_budget} successful calls.\n"
-            "- calculate_bulk_modulus(candidate_id): Run the expensive MatterSim "
-            f"elastic workflow and return Hill bulk modulus in GPa. Budget: "
+            "- predict_band_gap(candidate_id): Predict band gap in eV. "
+            f"Budget: {band_gap_budget} successful calls.\n"
+            "- calculate_bulk_modulus(candidate_id): Run the expensive elastic "
+            f"workflow and return Hill bulk modulus in GPa. Budget: "
             f"{bulk_modulus_budget} successful calls.\n"
         )
         prompt = prompt.replace(
             "- submit(candidate_id):", additions + "- submit(candidate_id):"
+        )
+        # Listing the tools is not enough. Measured on the r5 pilot (2026-08-19,
+        # 51 band-gap prompts): 67% of rollouts never called predict_band_gap,
+        # and when they did it was call ~#25 of ~30 — immediately before submit,
+        # with no refinement after reading the value. The agent was following
+        # the Strategy line it was given, which listed only the stability loop,
+        # while the property target appeared solely in the user turn. So the
+        # strategy itself has to carry the property loop.
+        prompt = prompt.replace(
+            "Strategy: retrieve_materials → propose or substitute → "
+            "check_novelty → evaluate promising novel candidates → submit "
+            "your best within budget.",
+            "Strategy: retrieve_materials → propose or substitute → "
+            "check_novelty → evaluate promising novel candidates → measure "
+            "the requested property → refine until it lands in the requested "
+            "window → submit your best within budget.",
+        )
+        prompt = prompt.replace(
+            "Novelty is required, not optional:",
+            "When the task names a target property value, hitting that target "
+            "is part of your objective, not a detail: measure the candidate "
+            "with the matching tool (predict_band_gap for a band gap, "
+            "calculate_bulk_modulus for a bulk modulus) BEFORE submitting. If "
+            "the measured value falls outside the requested window, do not "
+            "submit it — substitute elements or propose a different candidate "
+            "and measure again. Chemical intuition alone is not accurate "
+            "enough here; the measured number is what counts.\n\n"
+            "Novelty is required, not optional:",
         )
     if suffix:
         prompt = f"{prompt.rstrip()}\n\n{suffix.strip()}\n"
@@ -156,6 +184,13 @@ def load_environment(
     eval_split: str = "val",
     formula_frac: float = 0.2,
     unconditional_frac: float = 0.0,
+    dataset_seed: int = 0,
+    band_gap_frac: float = 0.0,
+    band_gap_min_ev: float = 0.0,
+    band_gap_agreement_max_ev: float | None = None,
+    band_gap_agreement_parquet: str | None = None,
+    bulk_modulus_frac: float = 0.0,
+    bulk_targets_parquet: str | None = None,
     unconditional_eval_n: int | None = None,
     pb_free_perovskite_eval_n: int | None = None,
     wbm_parquet: str | None = None,
@@ -184,11 +219,11 @@ def load_environment(
     # local CHGNet) — see build_reward_engine: matched-pair ST/MT runs must
     # never diverge here, and EXPECT_BACKEND without a URL fails the launch.
     chgnet = build_reward_engine()
-    # Honest remote-MLIP RL has no MACE reward component.  Its only remaining
-    # call would be the legacy evaluate_structure bulk-modulus readout, but
-    # MACEEvaluator.score does not produce bulk_modulus_gpa.  Avoid loading and
-    # calling MACE only for this production mode; all historical/local and
-    # ensemble modes retain their existing behavior.
+    # Honest remote-MLIP RL has no MACE reward component, so skip loading it
+    # in that production mode; all historical/local and ensemble modes retain
+    # their existing behavior. MACE now feeds only the rubric's consistency
+    # term: evaluate_structure stopped asking it for a bulk modulus it never
+    # produced (see matrl/tools/evaluate.py).
     if honest_stability and isinstance(chgnet, RemoteMLIPEvaluator):
         mace = None
         print(
@@ -202,13 +237,25 @@ def load_environment(
     if property_tools:
         from matrl.evaluators.mattersim_properties import build_property_evaluators
 
-        band_gap_evaluator, bulk_modulus_evaluator = build_property_evaluators()
+        # Pass the reward engine: the bulk modulus is fitted from the SAME
+        # potential the reward is paid on, on the structure that engine
+        # relaxed. See matrl/evaluators/elastic.py.
+        band_gap_evaluator, bulk_modulus_evaluator = build_property_evaluators(
+            reward_engine=chgnet
+        )
 
     def _build_train_dataset():
         return build_mp20_dataset(
             split=split,
             formula_frac=formula_frac,
+            seed=dataset_seed,
             unconditional_frac=unconditional_frac,
+            band_gap_frac=band_gap_frac,
+            band_gap_min_ev=band_gap_min_ev,
+            band_gap_agreement_max_ev=band_gap_agreement_max_ev,
+            band_gap_agreement_parquet=band_gap_agreement_parquet,
+            bulk_modulus_frac=bulk_modulus_frac,
+            bulk_targets_parquet=bulk_targets_parquet,
             max_rows=max_train_rows,
             multiturn=True,
             max_evaluations=max_evaluations,
@@ -266,7 +313,14 @@ def load_environment(
         eval_dataset = build_mp20_dataset(
             split=eval_split,
             formula_frac=formula_frac,
+            seed=dataset_seed,
             unconditional_frac=unconditional_frac,
+            band_gap_frac=band_gap_frac,
+            band_gap_min_ev=band_gap_min_ev,
+            band_gap_agreement_max_ev=band_gap_agreement_max_ev,
+            band_gap_agreement_parquet=band_gap_agreement_parquet,
+            bulk_modulus_frac=bulk_modulus_frac,
+            bulk_targets_parquet=bulk_targets_parquet,
             max_rows=max_eval_rows,
             multiturn=True,
             max_evaluations=max_evaluations,
@@ -283,6 +337,11 @@ def load_environment(
         sun_gated_stability=sun_gated_stability,
         relaxed_ensemble_stability=relaxed_ensemble_stability,
         honest_stability=honest_stability,
+        # With property_tools on, the rubric grades property targets with the
+        # SAME evaluators the agent queries mid-rollout (predict_band_gap /
+        # calculate_bulk_modulus).
+        band_gap_evaluator=band_gap_evaluator,
+        bulk_modulus_evaluator=bulk_modulus_evaluator,
     )
 
     retrieve_tool = make_retrieve_tool(ref_db=ref_db)
@@ -290,7 +349,7 @@ def load_environment(
     substitute_tool = make_substitute_tool()
     check_novelty_tool = make_check_novelty_tool(ref_db=ref_db)
     evaluate_tool = make_evaluate_tool(
-        chgnet=chgnet, ref_db=ref_db, budget=max_evaluations, mace=mace
+        chgnet=chgnet, ref_db=ref_db, budget=max_evaluations
     )
     submit_tool = make_submit_tool()
     property_tool_fns = []

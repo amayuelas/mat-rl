@@ -1,0 +1,15 @@
+{
+  "tag": "relaxed_roll4_Ca2GaNi",
+  "source_run": "runs/eval-rlmt-800/mt_ood",
+  "rollout_index": 4,
+  "formula": "Ca2GaNi",
+  "elements": [
+    "Ca",
+    "Ga",
+    "Ni"
+  ],
+  "n_sites": 4,
+  "chgnet_e_above_hull_relaxed": 0.013770609990234384,
+  "mace_e_above_hull_relaxed": NaN,
+  "correction_risk": true
+}

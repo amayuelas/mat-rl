@@ -57,16 +57,77 @@ $EDITOR .env  # paste your Materials Project API key
 | `MATRL_MLIP_SERVER_RELAX_QUEUE_CAPACITY` | Maximum structures waiting behind the one GPU worker (default `512`). Excess requests receive retryable backpressure instead of growing memory/latency without bound. |
 | `MATRL_EQUFLASHV2_MAX_MEMORY_SCALER` | Optional pre-measured TorchSim memory scaler for EquFlashV2 on the deployed GPU. If unset, server startup probes before `/health` becomes available and prints the measured value plus the exact `export` command for later runs. The value is also available from `GET /stats`. |
 | `MATRL_EQUFLASHV2_PROBE_ON_STARTUP` | Set to `0` only to defer an unpinned EquFlashV2 memory probe to the first relaxation (default `1`). Production should leave startup probing enabled so reward workers never pay the probe latency. |
-| `MATRL_BAND_GAP_MODEL_PATH` | Optional override for the fine-tuned MatterSim band-gap checkpoint. Defaults to `weights/band_gap.pt`. |
-| `MATRL_PROPERTY_DEVICE` | Device for the in-process MatterSim property tools (default: `cuda` when available). |
+| `MATRL_BAND_GAP_MODEL_PATH` | Optional override for the fine-tuned MatterSim band-gap checkpoint. Defaults to `weights/band_gap.pt`. Read by whichever process holds the model — the band-gap server when one is used. |
+| `MATRL_BAND_GAP_URL` | Band-gap server endpoint, e.g. `http://127.0.0.1:8306/band_gap`. Set it whenever the executing env cannot hold MatterSim (any env with mace-torch); unset means load the model in-process. `/health` is derived from it and probed at build time, so a missing server fails the launch rather than the first rollout. |
+| `MATRL_BAND_GAP_MAX_BATCH` | Concurrent band-gap tool calls coalesced into one request (default `32`). |
+| `MATRL_PROPERTY_DEVICE` | Device for in-process MatterSim property models (default: `cuda` when available). |
 
 The optional in-process property tools are enabled with
-`load_environment(property_tools=True)`. They require `mattersim>=1.2.3` and
-`atomistics>=0.3.8` in the executing environment. MatterSim currently requires
-`e3nn>=0.5`, while this project's legacy MACE dependency pins `e3nn==0.4.4`, so
-the two dependency sets cannot be resolved together. Production honest-reward
-runs already disable MACE at runtime, but their deployment environment must
-also omit the legacy MACE package before installing MatterSim.
+`load_environment(property_tools=True)`.
+
+`calculate_bulk_modulus` runs its elastic workflow on **the same MLIP that
+computes the reward** (`build_reward_engine()` — the remote MLIP in production,
+local CHGNet otherwise), not on a second potential: the strained cells are
+scored through that engine's own batched `/score`, on the structure that engine
+relaxed. An elastic constant is the curvature of an energy surface at a
+minimum, so fitting it with a different potential than the one that found the
+minimum describes a different material than the one the reward pays on. It
+needs only `atomistics>=0.3.8` (`uv pip install atomistics` — it resolves
+against the existing environment without touching torch/e3nn) and reports the
+backend it used in the tool result (`"mlip": "equflashv2"`).
+
+`predict_band_gap` has no MLIP counterpart — no reward engine predicts band
+gaps — so it stays a fine-tuned MatterSim backbone. Its consistency with
+training is in the geometry: the tool feeds it the reward engine's relaxed
+structure.
+
+MatterSim requires `e3nn>=0.5` while this project's MACE dependency pins
+`e3nn==0.4.4`, so they cannot share an interpreter. **Serve it instead** — the
+same split the MLIP fleet already uses, which leaves the training env needing
+no MatterSim, no e3nn upgrade and no matching torch:
+
+    # co-located with the reward engine on ONE GPU (the head is <1 GB;
+    # bandgap listed first so equflashv2's capacity probe sees it resident):
+    bash scripts/run_mlip_servers.sh --backends bandgap equflashv2 --gpus 7,7
+    export MATRL_BAND_GAP_URL=http://127.0.0.1:8306/band_gap
+
+The server is `scripts/band_gap_server.py` on port 8306, running out of
+`.mlip-envs/mattersim` (`uv pip install "mattersim>=1.2.3" fastapi uvicorn`).
+Concurrent tool calls are coalesced into one request per round trip, and
+`--status` reports it alongside the MLIP fleet. Without `MATRL_BAND_GAP_URL`
+the model is loaded in-process, which only works in an environment that has
+MatterSim and therefore no mace-torch.
+
+## Property-conditioned prompts (band-gap targets)
+
+PLaID++-style conditioning: the condition is a sentence in the prompt, and the
+target is the source MP-20 row's own PBE band gap — so every prompt has at
+least one real structure achieving it, and target, in-rollout tool
+(`predict_band_gap`) and grader are all the same served head.
+
+- **Data**: `load_environment(band_gap_frac=...)` makes that fraction of MP-20
+  rows band-gap-target prompts (composition left free;
+  `info.target_type == "band_gap"` with the same `target_band_gap` /
+  `band_gap_tolerance` keys as the application track). `band_gap_min_ev`
+  filters near-metallic sources (~half of MP-20; "gap near 0.00" is a trivial
+  target). `band_gap_frac=1.0` declares a pure property track: rows without a
+  usable target are dropped instead of falling back to element_set.
+- **Reward**: `band_gap_target_reward` — 1.0 inside +/-tol, linear to 0 at
+  3x tol, gated on validity and a finite relaxed e_above_hull, scored on the
+  relaxed structure by the served band-gap head. Weight 0 by default (skipped
+  entirely, like the other property rewards); enable with
+  `rubric_weight_overrides = { band_gap_target = ... }` on runs that carry
+  `band_gap_frac > 0`. Logs `band_gap_pred` / `band_gap_hit` /
+  `band_gap_target_abs_err` into rollout state.
+- **Eval tracks**: `st_prop` / `mt_prop` in `run_eval_grid.sh` (opt-in, like
+  the app tracks): MP-20 test rows, `band_gap_frac=1.0`,
+  `band_gap_min_ev=0.5`. Post-hoc hit-rate accounting can reuse the
+  application-track scorer — the info keys match by design.
+
+Bulk-modulus conditioning is the natural follow-up but needs target sourcing
+first: MP-20 rows carry no modulus, so targets must be enriched (MP `k_vrh`
+where available, or the reward-MLIP elastic fit — ~10 s/structure, fine for an
+eval-track-sized pool, days for the full train split).
 
 ## Datasets
 

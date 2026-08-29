@@ -16,6 +16,13 @@
 #   bash scripts/run_mlip_servers.sh --gpus 0,1,2,3
 #   bash scripts/run_mlip_servers.sh --backends equflashv2 --gpus 7
 #   bash scripts/run_mlip_servers.sh --judges-only      # the 3 test judges
+#   bash scripts/run_mlip_servers.sh --backends bandgap --gpus 6   # band-gap tool
+#   bash scripts/run_mlip_servers.sh --backends bandgap equflashv2 --gpus 7,7
+#     ^ property-run standard: co-locate the band-gap head (<1 GB, 1M-param
+#       backbone) with the reward engine on ONE GPU. List bandgap FIRST: it
+#       loads in ~8 s, so it is resident by the time equflashv2's startup
+#       capacity probe runs ~2 min later — the probe then measures the GPU
+#       WITH the head loaded and sizes equflashv2's batcher around it.
 #   bash scripts/run_mlip_servers.sh --stop             # stop the fleet
 #   bash scripts/run_mlip_servers.sh --status           # health + /stats
 #
@@ -41,6 +48,15 @@ declare -A PORTS=(
   [esen]=8303
   [orb]=8304
   [eqv2]=8305
+  # Not an MLIP: the band-gap predictor (scripts/band_gap_server.py). Same
+  # deal though — a model whose deps cannot live in the training env, served
+  # over HTTP instead. Opt in with `--backends bandgap`.
+  [bandgap]=8306
+)
+
+# Backends whose venv directory is not named after the backend.
+declare -A ENV_DIRS=(
+  [bandgap]=mattersim
 )
 
 BACKENDS="equflashv2 orb-mpa eqv3 esen"
@@ -129,6 +145,24 @@ fi
 
 read -r -a GPU_ARR <<< "$GPUS"
 read -r -a BACKEND_ARR <<< "$BACKENDS"
+
+# Co-location guard: a pre-measured MATRL_EQUFLASHV2_MAX_MEMORY_SCALER was
+# almost certainly measured on an EMPTY GPU. If equflashv2 shares its GPU
+# with bandgap, that value overcommits by the head's ~1 GB — unset it so the
+# startup probe re-measures with the head resident (bandgap loads first).
+eq_gpu="" bg_gpu=""
+for i in "${!BACKEND_ARR[@]}"; do
+  case "${BACKEND_ARR[$i]}" in
+    equflashv2) eq_gpu="${GPU_ARR[$i]:-}" ;;
+    bandgap)    bg_gpu="${GPU_ARR[$i]:-}" ;;
+  esac
+done
+if [ -n "$eq_gpu" ] && [ "$eq_gpu" = "$bg_gpu" ] && [ -n "${MATRL_EQUFLASHV2_MAX_MEMORY_SCALER:-}" ]; then
+  echo "WARNING: co-locating bandgap with equflashv2 on GPU $eq_gpu:" >&2
+  echo "         ignoring preset MATRL_EQUFLASHV2_MAX_MEMORY_SCALER so the" >&2
+  echo "         startup probe re-measures with the band-gap head resident" >&2
+  unset MATRL_EQUFLASHV2_MAX_MEMORY_SCALER
+fi
 [ "${#GPU_ARR[@]}" -ge "${#BACKEND_ARR[@]}" ] || {
   echo "got ${#GPU_ARR[@]} GPUs for ${#BACKEND_ARR[@]} backends" >&2; exit 1
 }
@@ -175,16 +209,22 @@ for i in "${!BACKEND_ARR[@]}"; do
     echo "  $b already serving on :$port — leaving it alone"
     continue
   fi
-  py="$ENV_ROOT/$b/bin/python"
+  py="$ENV_ROOT/${ENV_DIRS[$b]:-$b}/bin/python"
   [ -x "$py" ] || {
     echo "missing venv for $b: $py" >&2
     echo "build it first: bash scripts/setup_local_mlip_env.sh $b" >&2
     exit 1
   }
   log="$RUN_DIR/$b.log"
-  CUDA_VISIBLE_DEVICES="$gpu" nohup "$py" "$REPO_ROOT/scripts/local_mlip_server.py" \
-    --backend "$b" --port "$port" --host "$HOST" --device cuda \
-    >"$log" 2>&1 &
+  if [ "$b" = "bandgap" ]; then
+    CUDA_VISIBLE_DEVICES="$gpu" nohup "$py" "$REPO_ROOT/scripts/band_gap_server.py" \
+      --port "$port" --host "$HOST" --device cuda \
+      >"$log" 2>&1 &
+  else
+    CUDA_VISIBLE_DEVICES="$gpu" nohup "$py" "$REPO_ROOT/scripts/local_mlip_server.py" \
+      --backend "$b" --port "$port" --host "$HOST" --device cuda \
+      >"$log" 2>&1 &
+  fi
   echo $! > "$RUN_DIR/$b.pid"
   echo "  $b -> GPU $gpu, port $port, pid $!, log $log"
 done
@@ -221,6 +261,10 @@ cat <<EOF
 ==> Testing (held-out judges, scored in parallel):
 
   .venv/bin/python scripts/sun_from_eval.py --judges mt:runs/<run> st:runs/<run>
+
+==> Band-gap tool (only if launched with --backends bandgap):
+
+  export MATRL_BAND_GAP_URL=http://$HOST:${PORTS[bandgap]}/band_gap
 
 ==> Timing all backends in parallel:
 
