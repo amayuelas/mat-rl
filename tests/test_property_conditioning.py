@@ -372,7 +372,7 @@ def _bulk_state(
 
 
 @pytest.mark.asyncio
-async def test_threshold_pays_full_at_or_above_and_ramps_below():
+async def test_threshold_pays_full_at_or_above_and_curves_below():
     assert await bulk_modulus_target_reward(
         _bulk_state(), bulk_modulus_evaluator=_Elastic(260.0)
     ) == 1.0
@@ -380,11 +380,14 @@ async def test_threshold_pays_full_at_or_above_and_ramps_below():
     assert await bulk_modulus_target_reward(
         _bulk_state(), bulk_modulus_evaluator=_Elastic(200.0)
     ) == 1.0
-    # Below it, a linear ramp — the gradient GRPO needs on a bar that ~1% of
-    # real materials clear.
+    # Below it, a normalized exponential preserves the gradient GRPO needs
+    # while strongly preferring candidates genuinely close to the bar.
     assert await bulk_modulus_target_reward(
-        _bulk_state(), bulk_modulus_evaluator=_Elastic(100.0)
-    ) == pytest.approx(0.5)
+        _bulk_state(), bulk_modulus_evaluator=_Elastic(50.0)
+    ) == pytest.approx(0.1653, abs=1e-4)
+    assert await bulk_modulus_target_reward(
+        _bulk_state(), bulk_modulus_evaluator=_Elastic(150.0)
+    ) == pytest.approx(0.6501, abs=1e-4)
     assert await bulk_modulus_target_reward(
         _bulk_state(), bulk_modulus_evaluator=_Elastic(-10.0)
     ) == 0.0
