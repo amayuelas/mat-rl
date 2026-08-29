@@ -29,6 +29,14 @@ NUM_OF_POINT = 5
 EPS_RANGE = 0.005
 FIT_ORDER = 2
 
+# Equilibrium test tolerance, eV/atom. A cell sitting at a minimum of the
+# potential cannot be lowered in energy by straining it, so if any strained
+# copy comes out BELOW the unstrained one by more than this, the fit is being
+# taken around a point that is not a minimum and the modulus it returns is not
+# a modulus. The threshold is a numerical-noise allowance, not a physics knob:
+# +-0.5% strain on a converged cell moves the energy by ~1e-3 eV/atom upward.
+EQUILIBRIUM_TOL_EV_PER_ATOM = 1e-3
+
 
 def engine_supports_elastic(engine: Any) -> bool:
     """Whether a reward engine can serve raw total energies for strained cells."""
@@ -87,7 +95,10 @@ class MLIPBulkModulusEvaluator:
         labels = list(tasks)
         strained = [AseAtomsAdaptor.get_structure(tasks[label]) for label in labels]
 
-        energies = await self._engine.total_energies(strained)
+        # The unstrained cell rides along in the same batch (one extra single
+        # point on ~13) purely to make the equilibrium test below possible.
+        energies = await self._engine.total_energies([structure, *strained])
+        e_unstrained, energies = energies[0], energies[1:]
         missing = [label for label, e in zip(labels, energies) if e is None]
         if missing:
             # Partial energies would silently bias the fit, so refuse instead.
@@ -99,7 +110,34 @@ class MLIPBulkModulusEvaluator:
 
         output = {"energy": {label: float(e) for label, e in zip(labels, energies)}}
         elastic = await asyncio.to_thread(workflow.analyse_structures, output)
-        return {
+        result = {
             "bulk_modulus_gpa": float(elastic["bulkmodul_hill"]),
             "mlip": self.backend,
+        }
+        result.update(self._equilibrium_check(e_unstrained, energies, len(structure)))
+        return result
+
+    @staticmethod
+    def _equilibrium_check(
+        e_unstrained: Any, strained: list[Any], n_atoms: int
+    ) -> dict[str, Any]:
+        """How far below the unstrained cell the strained ones fall.
+
+        Reported, not raised: an off-equilibrium fit is a real number for a
+        cell that is not at a minimum, which is meaningful to log and
+        meaningless to pay for. The caller decides (the bulk-modulus reward
+        refuses to score it; the in-rollout tool warns the agent).
+        """
+        if e_unstrained is None or not n_atoms:
+            return {"off_equilibrium": None, "energy_drop_ev_per_atom": None}
+        try:
+            e0 = float(e_unstrained)
+            drop = (e0 - min(float(e) for e in strained)) / n_atoms
+        except (TypeError, ValueError):
+            return {"off_equilibrium": None, "energy_drop_ev_per_atom": None}
+        if drop != drop:  # NaN
+            return {"off_equilibrium": None, "energy_drop_ev_per_atom": None}
+        return {
+            "off_equilibrium": drop > EQUILIBRIUM_TOL_EV_PER_ATOM,
+            "energy_drop_ev_per_atom": max(0.0, drop),
         }

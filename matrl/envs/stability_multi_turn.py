@@ -159,19 +159,19 @@ def _format_multiturn_system_prompt(
             "your best within budget.",
             "Strategy: retrieve_materials → propose or substitute → "
             "check_novelty → evaluate promising novel candidates → measure "
-            "the requested property → refine until it lands in the requested "
-            "window → submit your best within budget.",
+            "the requested property → refine until it meets the requested "
+            "range or threshold → submit your best within budget.",
         )
         prompt = prompt.replace(
             "Novelty is required, not optional:",
-            "When the task names a target property value, hitting that target "
-            "is part of your objective, not a detail: measure the candidate "
-            "with the matching tool (predict_band_gap for a band gap, "
-            "calculate_bulk_modulus for a bulk modulus) BEFORE submitting. If "
-            "the measured value falls outside the requested window, do not "
-            "submit it — substitute elements or propose a different candidate "
-            "and measure again. Chemical intuition alone is not accurate "
-            "enough here; the measured number is what counts.\n\n"
+            "When the task asks for a property range or a minimum value, "
+            "meeting it is part of your objective, not a detail: measure the "
+            "candidate with the matching tool (predict_band_gap for a band "
+            "gap, calculate_bulk_modulus for a bulk modulus) BEFORE "
+            "submitting. If the measured value does not satisfy the request, "
+            "do not submit it — substitute elements or propose a different "
+            "candidate and measure again. Chemical intuition alone is not "
+            "accurate enough here; the measured number is what counts.\n\n"
             "Novelty is required, not optional:",
         )
     if suffix:
@@ -186,11 +186,9 @@ def load_environment(
     unconditional_frac: float = 0.0,
     dataset_seed: int = 0,
     band_gap_frac: float = 0.0,
-    band_gap_min_ev: float = 0.0,
-    band_gap_agreement_max_ev: float | None = None,
-    band_gap_agreement_parquet: str | None = None,
     bulk_modulus_frac: float = 0.0,
-    bulk_targets_parquet: str | None = None,
+    band_gap_bin_name: str | None = None,
+    bulk_modulus_threshold_gpa: float | None = None,
     unconditional_eval_n: int | None = None,
     pb_free_perovskite_eval_n: int | None = None,
     wbm_parquet: str | None = None,
@@ -251,11 +249,9 @@ def load_environment(
             seed=dataset_seed,
             unconditional_frac=unconditional_frac,
             band_gap_frac=band_gap_frac,
-            band_gap_min_ev=band_gap_min_ev,
-            band_gap_agreement_max_ev=band_gap_agreement_max_ev,
-            band_gap_agreement_parquet=band_gap_agreement_parquet,
             bulk_modulus_frac=bulk_modulus_frac,
-            bulk_targets_parquet=bulk_targets_parquet,
+            band_gap_bin_name=band_gap_bin_name,
+            bulk_modulus_threshold_gpa=bulk_modulus_threshold_gpa,
             max_rows=max_train_rows,
             multiturn=True,
             max_evaluations=max_evaluations,
@@ -316,11 +312,9 @@ def load_environment(
             seed=dataset_seed,
             unconditional_frac=unconditional_frac,
             band_gap_frac=band_gap_frac,
-            band_gap_min_ev=band_gap_min_ev,
-            band_gap_agreement_max_ev=band_gap_agreement_max_ev,
-            band_gap_agreement_parquet=band_gap_agreement_parquet,
             bulk_modulus_frac=bulk_modulus_frac,
-            bulk_targets_parquet=bulk_targets_parquet,
+            band_gap_bin_name=band_gap_bin_name,
+            bulk_modulus_threshold_gpa=bulk_modulus_threshold_gpa,
             max_rows=max_eval_rows,
             multiturn=True,
             max_evaluations=max_evaluations,

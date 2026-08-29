@@ -17,15 +17,14 @@
 # (plans/property_conditioning_protocol.md) rather than the collected one.
 # Bulk needs the largest share purely because its hit gate is the strictest.
 #
-# The same pilot found two band-gap problems, both now filtered at build time:
-#   band_gap_min_ev 0.5        — 67% of band-gap prompts were near-metallic,
-#                                and the teacher hit 82% of those by proposing
-#                                any metal (real gaps: 1/17).
-#   band_gap_agreement_max_ev  — the grader reproduces MP's DFT gap within
-#     0.2                        +-0.2 eV for only ~71% of rows, so ~29% of
-#                                prompts were unhittable even with the exact
-#                                source structure. Needs the agreement table:
-#                                scripts/enrich_band_gap_agreement.py
+# The same pilot found two band-gap problems (67% of prompts near-metallic and
+# hit by proposing any metal; ~29% unhittable because the grader disagreed with
+# MP's DFT value). Both were artifacts of asking for a value NEAR the source
+# row's own gap, and both are gone with that task: since 2026-08-25 the prompt
+# names a BIN (>=3 eV / 1-3 eV / 0.1-1 eV) and the low bin starts at 0.1 eV, so
+# there is no near-metallic target and nothing to filter for achievability.
+# The band_gap_min_ev / band_gap_agreement_max_ev arguments are ignored (with a
+# warning) if a stale invocation still passes them.
 #
 # Protocol must match what the student will face at RL time:
 #   max_turns 10 / max_evaluations 8   (r3 env shape)
@@ -140,7 +139,7 @@ setsid .venv/bin/vf-eval matrl-multiturn \
   -n "$N" -r 1 --max-tokens 16384 -c "$CONC" \
   --save-results --disable-tui \
   --output-dir "$OUT" \
-  -a "{\"eval_split\": \"train\", \"dataset_seed\": $SEED, \"max_eval_rows\": $MAX_ROWS, \"formula_frac\": $FF, \"unconditional_frac\": $UF, \"band_gap_frac\": $BGF, \"band_gap_min_ev\": 0.5, \"band_gap_agreement_max_ev\": 0.2, \"bulk_modulus_frac\": $BMF, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
+  -a "{\"eval_split\": \"train\", \"dataset_seed\": $SEED, \"max_eval_rows\": $MAX_ROWS, \"formula_frac\": $FF, \"unconditional_frac\": $UF, \"band_gap_frac\": $BGF, \"bulk_modulus_frac\": $BMF, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
   >> "$LOG" 2>&1 &
 echo $! > "$PGID"
 say "collection pgid $(cat $PGID)"

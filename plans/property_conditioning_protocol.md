@@ -1,9 +1,90 @@
 # Property-conditioned training/eval protocol (pre-registered)
 
-**Status: FROZEN 2026-08-19, before any property-conditioned RL run.**
-Changes after the first run starts are limited to bug fixes, each disclosed in
-the run log. Anything in "Frozen decisions" may not be retuned against test
-results.
+**Status: FROZEN 2026-08-19 for round 6. SUPERSEDED 2026-08-25 for round 7 —
+the task definition itself changed; see "Round 7 amendment" below. Everything
+under "Frozen decisions" describes the r6 protocol as run, and is kept
+unedited so the r6 results stay interpretable against the protocol they were
+produced under.**
+
+Changes after a run starts are limited to bug fixes, each disclosed in the run
+log. Anything in "Frozen decisions" may not be retuned against test results.
+
+## Round 7 amendment (2026-08-25): adopt the PLaID++ task definitions
+
+**What changed.** Rounds 5-6 graded a CONTINUOUS per-row target inside a tight
+window (band gap ±0.2 eV, bulk modulus ±10%). Round 7 grades the classes
+PLaID++ (arXiv 2509.07150) actually optimizes:
+
+| property | r6 task | r7 task |
+|---|---|---|
+| band gap | `near {x} eV, ±0.2` (target = source row's MP gap) | one of three bins: ≥3 eV / 1–3 eV / 0.1–1 eV |
+| bulk modulus | `near {k} GPa, ±10%` (target = enriched fit of source row) | threshold: `at least {k} GPa`, k ∈ {150, 200, 300} |
+
+**Why.** Two reasons, in order of weight.
+
+1. *r6 did not train.* Over 200 steps, band-gap lift went 4.31 (SFT) → 3.29
+   (RL) and bulk lift stayed flat at 2.09, while tool calls per rollout rose
+   59% / 22%. The window task gives a sparse, high-precision signal that GRPO
+   did not convert into controllability.
+2. *Comparability.* PLaID++'s published numbers are counts of S.U.N. crystals
+   satisfying a class condition per 1,000 samples. Measuring a strictly harder
+   task that nobody else reports means our results cannot be placed against
+   theirs in either direction.
+
+**What the change costs.** Targets no longer come from the source row, so
+prompts are no longer achievable-by-construction and the machinery enforcing
+that is retired: the band-gap agreement filter (`band_gap_min_ev`,
+`band_gap_agreement_max_ev`, `scripts/enrich_band_gap_agreement.py`) and the
+bulk enrichment table as a *prompt* dependency. The bins are populated enough
+in MP-20 for this to be moot (train pool: 30% ≥3 eV, 50% [1,3), 20% <1). The
+bulk table survives as the base-rate pool for `metrics/property_baseline.py`.
+
+**Deliberate deviations from PLaID++, both disclosed up front:**
+
+- *Bulk thresholds stop at 300 GPa in training; 325 is eval-only.* Only 0.8%
+  of the MP-20 pool clears 325. PLaID++ optimizes with DPO, which ranks a
+  (high-BM, low-BM) pair whether or not either clears the bar; a GRPO group of
+  8 would contain no hit and produce an advantage of exactly zero. The reward
+  additionally ramps linearly below each threshold for the same reason.
+- *The low band-gap bin starts at 0.1 eV, not 0.* A bin containing zero is
+  satisfied by nearly anything a stability-trained policy emits — a whole
+  group scores 1.0 and the advantage vanishes. It is also down-weighted in the
+  sampling mix (45/45/10 wide/moderate/low).
+
+**Three protocol additions the switch forces:**
+
+1. *The headline metric is novel-and-in-target, not raw hit rate.* Under a
+   threshold task the cheapest hit is `retrieve_materials` → submit a known
+   superhard material. `hit_rate_with_lift` reports `novel_hit_rate` and
+   `novel_hits_per_1000` (the PLaID++-comparable count) alongside the raw rate.
+2. *The bulk reward refuses off-equilibrium fits.* An elastic fit is only a
+   modulus at a minimum of the potential; off a minimum it inflates. Reward-time
+   relaxation stops at 20 steps / fmax 0.1, which does not guarantee one. A
+   symmetric window punished inflation automatically; a one-sided threshold
+   pays for it. `MLIPBulkModulusEvaluator` now scores the unstrained cell in
+   the same batch and flags `off_equilibrium` when any strained copy comes out
+   lower in energy; the reward scores 0 on those and the in-rollout tool warns.
+3. *The dataset cache key carries a template version (`tv3`).* The property
+   fractions are unchanged between r6 and r7 and `target_type` is the same
+   string, so without it a v2 cache built from the windowed task would be a
+   cache hit for a bin-task run and the reward would grade windowed rows
+   against bin keys they do not carry.
+
+**Not changed:** the mode mix (50/20/10/10/10), the reward weights (0.5 each),
+the consistency rule below (prompt condition = in-rollout tool = grader, one
+model per property), and the init checkpoint — so r7-vs-r6 isolates the task
+definition.
+
+**Watch items for the first run, not pre-tuned:** copying pressure (novelty
+0.5 + `sun_marginal` 1.0 are the only counterweights), mode collapse toward
+the narrow superhard chemistry (`group_diversity` held at r6's 1.5; PLaID++
+needed temperature scaling as an entropy regularizer here), and an
+out-of-distribution start (the checkpoint has only seen the "near X ±tol"
+wording).
+
+---
+
+## Round 6 protocol (as run, frozen 2026-08-19)
 
 ## Motivation
 
