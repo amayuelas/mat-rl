@@ -15,6 +15,8 @@ import verifiers as vf
 from matrl.data.targets import (
     DEFAULT_WBM_MAX_ATOMS,
     SYSTEM_PROMPT_MULTITURN,
+    XML_REASONING_INSTRUCTIONS,
+    xml_reasoning_enabled,
     build_mp20_dataset,
     build_unconditional_eval_set,
     build_wbm_test_set,
@@ -91,35 +93,58 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
         self, messages: vf.Messages, state: vf.State, **kwargs
     ) -> vf.Messages:
         tool_messages = await super().env_response(messages, state, **kwargs)
-        if not self.turns_remaining_reminder or not tool_messages:
+        if not tool_messages:
             return tool_messages
         if state.get("submission") is not None:
             return tool_messages
+        notes: list[str] = []
         # `trajectory` already holds every completed turn; max_turns_reached
         # fires at len(trajectory) >= max_turns. So at render time for the
         # upcoming turn, this many turns remain (including the current one).
         remaining = self.max_turns - len(state.get("trajectory", []))
-        if remaining < 1:
-            return tool_messages
-        # Tools normally execute on the next turn, but a submit emitted on the
-        # final turn still counts: submission_reward honors a "trailing"
-        # submit (matrl/rubrics/multiturn.py). Keep the urgency at <=2 turns
-        # anyway — a failed submit (unknown/invalid candidate) can only be
-        # retried if a turn remains to read the error.
-        if remaining <= 2:
-            note = (
-                f"[Submit now] Only {remaining} turn(s) left — call "
-                "submit(candidate_id) with your best candidate on THIS turn. "
-                "Not submitting incurs a penalty."
-            )
-        else:
-            note = (
-                f"[{remaining} of {self.max_turns} turns left] Submit before "
-                "they run out: call submit(candidate_id) once you have a good "
-                "candidate. Not submitting incurs a penalty."
+        if self.turns_remaining_reminder and remaining >= 1:
+            # Tools normally execute on the next turn, but a submit emitted on
+            # the final turn still counts: submission_reward honors a
+            # "trailing" submit (matrl/rubrics/multiturn.py). Keep the urgency
+            # at <=2 turns anyway — a failed submit (unknown/invalid
+            # candidate) can only be retried if a turn remains to read the
+            # error.
+            if remaining <= 2:
+                notes.append(
+                    f"[Submit now] Only {remaining} turn(s) left — your next "
+                    "message MUST include a submit(candidate_id) tool call. "
+                    "You may pair it with other calls in the same message "
+                    "(e.g. evaluate_structure(c) AND submit(c) together); do "
+                    "NOT spend this turn on a check alone, because its result "
+                    "arrives after the episode ends. An unevaluated "
+                    "submission beats no submission."
+                )
+            else:
+                notes.append(
+                    f"[{remaining} of {self.max_turns} turns left] Submit "
+                    "before they run out: call submit(candidate_id) once you "
+                    "have a good candidate. Not submitting incurs a penalty."
+                )
+        # Reasoning nudge. Measured on the r8 batch-1 collection (2500
+        # rollouts, 2026-08-29): requiring <reasoning> from the SYSTEM PROMPT
+        # ALONE produced a block on only 36.5% of assistant messages, and just
+        # 19% on turn 1 — adherence RISES to 68% by turn 10, so this is not
+        # context decay but the model skipping prose while it fires quick tool
+        # calls early. The system prompt sits ~3k tokens back; this note is the
+        # most recent text in the window on every turn, which is why it wins.
+        # Deliberately NOT gated on turns_remaining_reminder: the two are
+        # independent, and a run that silences the turn counter still needs
+        # reasoning in its traces.
+        if xml_reasoning_enabled():
+            notes.append(
+                "Begin your next message with a <reasoning> block (at most "
+                "60 words) explaining what this result tells you and what "
+                "you are doing next, then make your tool calls."
             )
         last = tool_messages[-1]
-        last["content"] = f"{str(last.get('content', '')).rstrip()}\n\n{note}"
+        last["content"] = "\n\n".join(
+            [str(last.get("content", "")).rstrip(), *notes]
+        )
         return tool_messages
 
 
@@ -133,7 +158,11 @@ def _format_multiturn_system_prompt(
     bulk_modulus_budget: int = 2,
 ) -> str:
     prompt = SYSTEM_PROMPT_MULTITURN.format(
-        max_evaluations=max_evaluations, max_turns=max_turns
+        max_evaluations=max_evaluations,
+        max_turns=max_turns,
+        xml_reasoning_instructions=(
+            XML_REASONING_INSTRUCTIONS if xml_reasoning_enabled() else ""
+        ),
     )
     if property_tools:
         additions = (

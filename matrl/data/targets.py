@@ -21,9 +21,9 @@ SYSTEM_PROMPT_MULTITURN = """You are a materials scientist tasked with proposing
 You have access to these tools:
 - retrieve_materials(query): Look up known Materials Project entries. Cheap, unlimited. Returns e_above_hull, bulk_modulus_gpa, hhi, band_gap when available. Query: formula or element list (e.g. "Li, Fe, O").
 - propose_structure(wyckoff_text): Register a candidate structure. Cheap — validity check only (parse + charge balance). Returns candidate_id. Does NOT score stability.
-- substitute_element(candidate_id, site_index, new_element): Replace one atom site on an existing candidate. Cheap — re-validates charge balance.
+- substitute_element(candidate_id, site_index, new_element): Replace one atom site on an existing candidate. site_index is 0-based over the atoms of YOUR Wyckoff text expanded in order (a 4a site contributes 4 consecutive indices). Cheap — re-validates charge balance.
 - check_novelty(candidate_id): Check similarity to known Materials Project entries. Cheap, unlimited. A candidate that matches a known structure (novel=false) earns almost no stability reward — screen BEFORE spending evaluations.
-- evaluate_structure(candidate_id): Score with CHGNet (e_above_hull, formation energy) plus an hhi readout. EXPENSIVE — budget is {max_evaluations} calls per episode.
+- evaluate_structure(candidate_id): Score stability with an ML interatomic potential (e_above_hull, formation energy) plus an hhi readout. EXPENSIVE — budget is {max_evaluations} calls per episode.
 - submit(candidate_id): Submit your final answer. Ends the episode.
 
 Wyckoff text format:
@@ -45,7 +45,41 @@ Notes on stability:
 Novelty is required, not optional: a structure that matches a known Materials Project entry scores ≈0 regardless of stability. Submit only novel candidates.
 
 Strategy: retrieve_materials → propose or substitute → check_novelty → evaluate promising novel candidates → submit your best within budget. You have at most {max_turns} turns total. You MUST end by calling submit(candidate_id); failing to submit forfeits most of your reward.
+
+Turn economics — read carefully, this is where episodes are lost:
+- A tool result arrives on the turn AFTER you call it. A plan of "evaluate, see the result, then submit" therefore needs TWO turns. It can never complete on your last turn.
+- You may emit SEVERAL tool calls in one message. On your last turn, pair them: call evaluate_structure(c) AND submit(c) together in the same message.
+- Submitting your best UNEVALUATED candidate scores far better than not submitting at all. When the turn budget runs out, submit what you have — do not spend the final turn on one more check.
+- This holds even when your last evaluation came back BAD: a poor candidate submitted still scores far better than nothing submitted. NEVER answer a bad final-turn result by proposing a new candidate — a proposal made on the final turn can never be submitted.
+{xml_reasoning_instructions}"""
+
+# Gemini-era workaround, appended to SYSTEM_PROMPT_MULTITURN unless
+# MATRL_XML_REASONING=0. Gemini's OpenAI-compat endpoint exposes no reasoning
+# channel, so the r8 collection asked for reasoning as literal <reasoning> XML
+# in the visible message (~37% compliance; convert_rollouts_to_sft.py
+# relocates it into reasoning_content). A native-reasoning teacher (GLM,
+# DeepSeek, Kimi, ...) already reasons in its own channel — for those set
+# MATRL_XML_REASONING=0 or the model reasons TWICE, burning output budget
+# (measured in the GLM-5.2 pilot, 2026-08-30: 168/186 turns carried BOTH).
+XML_REASONING_INSTRUCTIONS = """
+Say your reasoning out loud. Begin EVERY message with a <reasoning> block, then emit your tool calls as normal tool calls. Never send a message with empty text.
+<reasoning>
+At most 60 words: what the last tool result told you, and what you are doing about it on this turn.
+</reasoning>
+
+Worked example of one turn — the reasoning is the message text, the call is a real tool call, not text:
+<reasoning>
+Retrieval returned no K-Nb-Cl entry under 0.1 eV/atom, so the K2NbCl6 antifluorite packing in Fm-3m looks unexplored. Proposing it now, then screening novelty before I spend an evaluation on it.
+</reasoning>
+→ propose_structure(wyckoff_text="spacegroup: 225 ...")
+
+This holds on the turn you call submit too: say why that candidate is the best one you found.
 """
+
+
+def xml_reasoning_enabled() -> bool:
+    """Whether prompts/nudges should demand literal <reasoning> XML blocks."""
+    return os.environ.get("MATRL_XML_REASONING", "1") != "0"
 
 
 SYSTEM_PROMPT = """You are a materials scientist proposing inorganic crystal structures.

@@ -75,6 +75,34 @@ MAX_ROWS="${MAX_ROWS:-$((N * 4))}"
 # shuffled with this seed and vf-eval takes the first N, so re-running with
 # the same seed re-collects the same prompts.
 SEED="${SEED:-0}"
+# Teacher endpoint. Defaults keep every historical invocation byte-identical
+# (Gemini 3.1 Pro via its OpenAI-compat endpoint); override for an open-weight
+# teacher on OpenRouter, e.g.
+#   MODEL=z-ai/glm-5.2 BASE_URL=https://openrouter.ai/api/v1 KEY_VAR=OPENROUTER_API_KEY
+# Why it matters for r9: Gemini's compat endpoint returns NO reasoning (every
+# reasoning_content in the r8 corpus is null — its thinking is only reachable
+# via the NATIVE endpoint's thinkingConfig.includeThoughts, and then only as a
+# summary). Open reasoning models return real CoT in the `reasoning` field,
+# which verifiers maps into reasoning_content
+# (clients/openai_chat_completions_client.py DEFAULT_REASONING_FIELDS).
+MODEL="${MODEL:-gemini-3.1-pro-preview}"
+BASE_URL="${BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}"
+KEY_VAR="${KEY_VAR:-GEMINI_API_KEY}"
+# Native-reasoning teacher knobs (GLM-5.2 pilot, 2026-08-30):
+#   REASONING_EFFORT  passed to vf-eval as sampling_args.reasoning_effort
+#     (verifiers routes it into extra_body.reasoning.effort for OpenRouter).
+#     Unbounded GLM-5.2 reasoned itself out of actions (median 320 words/turn,
+#     max 8.9k; 3.3 proposals vs Gemini's 6.4); at "low" it reasons ~184 words
+#     AND acts. NOTE glm-5.3 at "low" stops reasoning entirely — leave unset.
+#   MATRL_XML_REASONING=0  drops the Gemini-era <reasoning>-XML instruction
+#     from the system prompt + per-turn nudge (matrl/data/targets.py) so a
+#     native-reasoning teacher does not reason twice.
+#   SAMPLING_ARGS     raw JSON forwarded to vf-eval -S verbatim (overrides
+#     REASONING_EFFORT). e.g. a hard reasoning-token ceiling on OpenRouter:
+#     SAMPLING_ARGS='{"extra_body": {"reasoning": {"max_tokens": 600}}}'
+REASONING_EFFORT="${REASONING_EFFORT:-}"
+SAMPLING_ARGS="${SAMPLING_ARGS:-}"
+[ -z "$SAMPLING_ARGS" ] && [ -n "$REASONING_EFFORT" ] && SAMPLING_ARGS="{\"reasoning_effort\": \"$REASONING_EFFORT\"}"
 say(){ echo "[collect-mt] $(date '+%F %T') $*" | tee -a "$LOG"; }
 
 if [ "${1:-}" = "--stop" ]; then
@@ -131,12 +159,13 @@ say "reward server :$REWARD_PORT canary OK"
 say "relax protocol: $(.venv/bin/python -c 'from matrl.rubrics.stability import RELAX_STEPS,RELAX_FMAX; print(f"{RELAX_STEPS} steps / fmax {RELAX_FMAX}")')"
 [ -d "$OUT" ] && { say "FATAL $OUT exists — move it first"; exit 1; }
 
-say "collecting $N multi-turn TRAIN rollouts from gemini-3.1-pro-preview"
+say "collecting $N multi-turn TRAIN rollouts from $MODEL ($BASE_URL)"
 setsid .venv/bin/vf-eval matrl-multiturn \
-  -m gemini-3.1-pro-preview \
-  -b https://generativelanguage.googleapis.com/v1beta/openai \
-  -k GEMINI_API_KEY \
+  -m "$MODEL" \
+  -b "$BASE_URL" \
+  -k "$KEY_VAR" \
   -n "$N" -r 1 --max-tokens 16384 -c "$CONC" \
+  ${SAMPLING_ARGS:+-S "$SAMPLING_ARGS"} \
   --save-results --disable-tui \
   --output-dir "$OUT" \
   -a "{\"eval_split\": \"train\", \"dataset_seed\": $SEED, \"max_eval_rows\": $MAX_ROWS, \"formula_frac\": $FF, \"unconditional_frac\": $UF, \"band_gap_frac\": $BGF, \"bulk_modulus_frac\": $BMF, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
