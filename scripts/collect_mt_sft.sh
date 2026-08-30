@@ -56,6 +56,13 @@ REPLICA_ENV="${REPLICA_ENV:-$REPO/runs/reward_replicas.env}"
 REWARD_PORT="${REWARD_PORT:-8340}"
 BAND_GAP_PORT="${BAND_GAP_PORT:-8306}"
 CONC="${CONC:-64}"
+# Env workers. Measured on the r9 batch (2026-08-30): ONE worker
+# (Verifiers::EnvWorker0) executes every tool call for all CONC episodes and
+# pegs at ~99% CPU once episodes reach check_novelty (StructureMatcher vs MP,
+# GIL-serial) — throughput fell from 1.2 to 58 s/episode with the reward GPUs
+# at 0-12% and Gemini idle. Each worker costs ~15 GB RAM and ~3 GB on GPU 0
+# (MACE); size NUM_WORKERS to the GPU-0 headroom (or move replica 0 off GPU 0).
+NUM_WORKERS="${NUM_WORKERS:-4}"
 # Collection mix (see sizing note above). PILOT=1 flips to a property-heavy
 # mix so a 250-rollout run yields enough property rollouts to re-measure the
 # hit rates; the default is the yield-calibrated production mix.
@@ -166,7 +173,7 @@ setsid .venv/bin/vf-eval matrl-multiturn \
   -k "$KEY_VAR" \
   -n "$N" -r 1 --max-tokens 16384 -c "$CONC" \
   ${SAMPLING_ARGS:+-S "$SAMPLING_ARGS"} \
-  --save-results --disable-tui \
+  --save-results --disable-tui --num-workers "$NUM_WORKERS" \
   --output-dir "$OUT" \
   -a "{\"eval_split\": \"train\", \"dataset_seed\": $SEED, \"max_eval_rows\": $MAX_ROWS, \"formula_frac\": $FF, \"unconditional_frac\": $UF, \"band_gap_frac\": $BGF, \"bulk_modulus_frac\": $BMF, \"max_turns\": 10, \"max_evaluations\": 8, \"property_tools\": true, \"rubric_weight_overrides\": {\"band_gap_target\": 0.5, \"bulk_modulus_target\": 0.5}}" \
   >> "$LOG" 2>&1 &
