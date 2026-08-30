@@ -8,7 +8,7 @@
 # STAGES (override to resume mid-chain, e.g. STAGES=rl to skip a finished SFT):
 #   STAGES="sft rl"
 #
-# Stage 1  scripts/run_sft_r8.sh        8 GPUs, ~561 steps, log runs/sft_r8_mt.log
+# Stage 1  scripts/run_sft_r9.sh        8 GPUs, ~561 steps, log runs/sft_r9_mt.log
 # Stage 2  scripts/run_rl_prop_r9.sh    GPU 0-6 train/infer + 7 reward,
 #                                       log runs/rl_prop_r9_train.log
 #
@@ -26,7 +26,7 @@ SFT_CFG=$REPO/configs/sft/qwen35_mt_r9_cold_start.toml
 RL_CFG=$REPO/configs/rl/qwen35_mt_prop_r9.toml
 SFT_RUN=$REPO/runs/sft/qwen35_mt_r9
 RL_RUN=$REPO/runs/rl/qwen35_mt_prop_r9
-DATASET=$REPO/datasets/matrl_sft_mt_r8/train.jsonl
+DATASET=$REPO/datasets/matrl_sft_mt_r9/train.jsonl
 LOG=$REPO/runs/r9_chain.log
 HF_HOME_DIR=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
 cd "$REPO"
@@ -35,7 +35,7 @@ fail(){ say "FATAL $*"; exit 1; }
 
 if [ "${1:-}" = "--stop" ]; then
   bash scripts/run_rl_prop_r9.sh --stop >/dev/null 2>&1 || true
-  bash scripts/run_sft_r8.sh --stop     >/dev/null 2>&1 || true
+  bash scripts/run_sft_r9.sh --stop     >/dev/null 2>&1 || true
   say "stopped both stages"; exit 0
 fi
 
@@ -43,7 +43,7 @@ last_weights(){ ls -d "$1"/weights/step_* 2>/dev/null | sort -V | tail -1; }
 
 # --- joint preflight: fail before burning ~hours of SFT on a broken RL leg ---
 preflight(){
-  [ -s "$DATASET" ] || fail "missing $DATASET — run: bash scripts/run_sft_r8.sh --prepare"
+  [ -s "$DATASET" ] || fail "missing $DATASET — run: bash scripts/run_sft_r9.sh --prepare"
   rows=$(wc -l < "$DATASET")
   want=$(( ( (rows + 7) / 8 ) * 3 ))
   have=$(grep -m1 '^max_steps' "$SFT_CFG" | tr -dc 0-9)
@@ -94,10 +94,10 @@ sft)
   # squats GPU 7 and fails its preflight.
   bash scripts/run_reward_replicas.sh --stop >/dev/null 2>&1 || true
   wait_gpus_free 4 3600 "$SFT_GPUS" || fail "SFT needs GPUs [$SFT_GPUS] free (waited 1h after stopping the reward servers)"
-  say "stage 1/2: SFT -> runs/sft_r8_mt.log"
-  bash scripts/run_sft_r8.sh
+  say "stage 1/2: SFT -> runs/sft_r9_mt.log"
+  bash scripts/run_sft_r9.sh
   W=$(last_weights "$SFT_RUN")
-  [ -n "$W" ] || fail "SFT left no weights under $SFT_RUN — chain aborted (see runs/sft_r8_mt.log)"
+  [ -n "$W" ] || fail "SFT left no weights under $SFT_RUN — chain aborted (see runs/sft_r9_mt.log)"
   say "SFT done, last weights: $W"
   ;;
 
@@ -105,7 +105,7 @@ rl)
   W=$(last_weights "$SFT_RUN")
   [ -n "$W" ] || fail "no SFT weights under $SFT_RUN to start RL from"
   # prime-rl's SFT trainer does not write the processor configs vLLM needs for
-  # Qwen3.5; run_sft_r8.sh copies them in on exit, but a killed run may not
+  # Qwen3.5; run_sft_r9.sh copies them in on exit, but a killed run may not
   # have. Do it here too — RL's preflight hard-fails without them.
   SNAP=$(ls -d "$HF_HOME_DIR"/hub/models--Qwen--Qwen3.5-4B/snapshots/*/ 2>/dev/null | head -1)
   [ -f "$W/preprocessor_config.json" ] || {

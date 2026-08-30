@@ -135,4 +135,4 @@ if [ -n "$SNAP" ]; then
       || say "WARNING could not copy processor configs into $CKPT — vLLM serving may fail"
   done
 fi
-say "SFT_R8_DONE"
+say "SFT_R9_DONE"

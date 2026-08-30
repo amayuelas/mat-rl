@@ -44,14 +44,14 @@ export MATRL_XML_REASONING=0
 # --- preflight -------------------------------------------------------------
 [ -f "$CFG" ] || fail "missing $CFG"
 INIT=$(grep -m1 '^name = "/share' "$CFG" | sed 's/.*= *"//; s/"$//')
-[ -d "$INIT" ] || fail "init checkpoint missing: $INIT (run the SFT first: scripts/run_sft_r8.sh)"
+[ -d "$INIT" ] || fail "init checkpoint missing: $INIT (run the SFT first: scripts/run_sft_r9.sh)"
 # vLLM needs processor configs prime-rl's SFT trainer does not write; the SFT
 # script copies them in at the end. Missing = the SFT was killed before that.
 [ -f "$INIT/preprocessor_config.json" ] || fail "init checkpoint lacks vLLM processor configs: $INIT"
 # The r8 init trains the native thinking channel — the renderer must be told
 # to keep those blocks across the tool cycle, or every turn drops them.
 grep -q '^preserve_thinking_between_tool_calls = true' "$CFG" \
-  || fail "$CFG must set preserve_thinking_between_tool_calls = true for an r8 init"
+  || fail "$CFG must set preserve_thinking_between_tool_calls = true for an r9 init"
 # BOTH splits: the env builds a train dataset AND an eval dataset (eval_split
 # defaults to "val"), and property modes apply to both.
 for t in mp20_train_bandgap mp20_train_bulk mp20_val_bandgap mp20_val_bulk; do
