@@ -37,6 +37,9 @@ while [ $# -gt 0 ]; do
     --with-bandgap) BANDGAP_GPU="$2"; shift 2 ;;
     --stop)
       [ -f "$PIDFILE" ] && { xargs -r kill < "$PIDFILE" 2>/dev/null; rm -f "$PIDFILE"; }
+      # Belt and braces: anything the pidfile missed.
+      pkill -f "scripts/local_mlip_server.py" 2>/dev/null
+      pkill -f "scripts/band_gap_server.py" 2>/dev/null
       say "stopped"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 1 ;;
   esac
@@ -49,7 +52,10 @@ read -r -a GPU_ARR <<< "$GPUS"
 
 export HF_HOME="${HF_HOME:-/share/edc/home/aamayuelasfernandez/HUGGINGFACE}"
 export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/pki/tls/certs/ca-bundle.crt}"
-: > "$PIDFILE"
+# APPEND, never truncate: a second invocation that adds replicas to an
+# already-serving set must not forget the first set, or --stop leaves the
+# older replicas squatting their GPUs (bit the r9 chain, 2026-08-30).
+touch "$PIDFILE"
 
 # Band-gap head FIRST when co-located: it loads in ~8 s, so it is resident
 # before the equflashv2 sharing that GPU runs its capacity probe (~2 min in),
