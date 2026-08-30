@@ -100,6 +100,13 @@ max_model_len = 32768
 
 [orchestrator.renderer]
 name = "qwen3.5"
+# Keep the student's own per-turn <think> blocks in-context across the
+# episode's tool cycle (one user turn, then A-T-...-A). The r8 SFT cold start
+# trains reasoning_content as a native channel; dropping it mid-episode at RL
+# time would both starve the policy of its own reasoning and break the
+# extension property (each drop forces a new training sample —
+# prime-rl docs/algorithms.md "Best-Effort Interleaving").
+preserve_thinking_between_tool_calls = true
 
 [trainer.model]
 fused_lm_head_token_chunk_size = 512

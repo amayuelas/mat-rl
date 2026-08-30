@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import re
 from pathlib import Path
 
 import matrl  # noqa: F401  (loads .env)
@@ -144,9 +145,12 @@ def _submit_appendix(cand_id: str) -> list[dict]:
     return [
         {
             "role": "assistant",
-            "content": (
-                "<reasoning>\nThis is my best evaluated candidate; submitting it "
-                "as the final answer within the turn budget.\n</reasoning>"
+            "content": "",
+            # Native reasoning channel: the qwen3.5 renderer emits this as the
+            # turn's <think> block (see _relocate_reasoning).
+            "reasoning_content": (
+                "This is my best evaluated candidate; submitting it as the "
+                "final answer within the turn budget."
             ),
             "tool_calls": [
                 {
@@ -166,6 +170,46 @@ def _submit_appendix(cand_id: str) -> list[dict]:
             "content": str({"submitted": True, "candidate_id": cand_id, "reason": None}),
         },
     ]
+
+
+_REASONING_RE = re.compile(r"<reasoning>\s*(.*?)\s*</reasoning>\s*", re.DOTALL)
+
+
+def _relocate_reasoning(msg: dict) -> dict:
+    """Move ``<reasoning>...</reasoning>`` out of ``content`` into
+    ``reasoning_content``.
+
+    prime-rl's data model splits an assistant message into (content,
+    reasoning_content, tool_calls); the qwen3.5 renderer emits
+    ``reasoning_content`` as the turn's native ``<think>`` block
+    (docs/algorithms.md "Renderers"). Leaving the teacher's reasoning as XML
+    inside ``content`` would instead train the student to print literal
+    <reasoning> tags in its visible output — the wrong channel.
+
+    Also drops the teacher's always-None ``reasoning_content`` /
+    ``thinking_blocks`` keys (Gemini's OpenAI-compat endpoint never returns
+    its hidden thinking) rather than serializing nulls into training rows.
+    """
+    if msg.get("role") != "assistant":
+        return msg
+    msg = {k: v for k, v in msg.items() if k != "thinking_blocks"}
+    if msg.get("reasoning_content") is None:
+        msg.pop("reasoning_content", None)
+    content = msg.get("content") or ""
+    blocks = _REASONING_RE.findall(content)
+    if not blocks:
+        return msg
+    remainder = _REASONING_RE.sub("", content).strip()
+    # A native-reasoning teacher can emit BOTH channels (its own
+    # reasoning_content plus prompt-demanded <reasoning> XML). The native
+    # channel is the teacher's real thinking — keep it and discard the XML
+    # duplicate rather than overwriting native with the XML summary.
+    native = (msg.get("reasoning_content") or "").strip()
+    return {
+        **msg,
+        "content": remainder,
+        "reasoning_content": native or "\n\n".join(b for b in blocks if b),
+    }
 
 
 def convert(rec: dict, system: str, append_submit: bool = False) -> dict | None:
@@ -188,7 +232,7 @@ def convert(rec: dict, system: str, append_submit: bool = False) -> dict | None:
         completion = completion[:cut_idx] + _submit_appendix(cand_id)
         trace_type = "multiturn_teacher_submit_appendix"
 
-    messages.extend(_oai_message(m) for m in completion)
+    messages.extend(_relocate_reasoning(_oai_message(m)) for m in completion)
     return {
         "messages": messages,
         # Verifiers-shape tool schemas; prime-rl's SFT loader converts them to
