@@ -86,18 +86,38 @@ rows=$(wc -l < "$TRAIN_FILE")
 want=$(( ( (rows + 7) / 8 ) * 3 ))
 have=$(grep -m1 '^max_steps' "$CFG" | tr -dc 0-9)
 [ "$want" = "$have" ] || { say "FATAL max_steps=$have but corpus of $rows rows needs $want — rerun --prepare"; exit 1; }
-free=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | awk -F', ' '$2 < 2000 {print $1}' | wc -l)
-[ "$free" -ge 8 ] || { say "FATAL only $free GPUs free (need 8) — stop the MLIP servers first:"; say "  bash scripts/run_reward_replicas.sh --stop"; exit 1; }
-say "preflight OK: $rows rows, $have steps, $free GPUs free"
+# GPU set: default 0-3 (4-7 belong to another tenant). Must match
+# [deployment].num_gpus in the config.
+GPUS="${SFT_GPUS:-0,1,2,3}"
+NGPU=$(echo "$GPUS" | tr ',' '\n' | wc -l)
+cfg_gpus=$(grep -m1 '^num_gpus' "$CFG" | tr -dc 0-9)
+[ "$cfg_gpus" = "$NGPU" ] || { say "FATAL config num_gpus=$cfg_gpus but SFT_GPUS=$GPUS has $NGPU"; exit 1; }
+busy=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits -i "$GPUS" | awk -F', ' '$2 >= 2000 {print $1}' | tr '\n' ' ')
+[ -z "$busy" ] || { say "FATAL GPUs [$busy] busy — stop the MLIP servers first:"; say "  bash scripts/run_reward_replicas.sh --stop"; exit 1; }
+say "preflight OK: $rows rows, $have steps, GPUs $GPUS free"
 
-setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
-  HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
-  PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-  $UV run --no-sync sft @ $CFG > $REPO/runs/sft_r9_mt.log 2>&1" &
-echo $! > "$PGID"
-say "training launched (pgid $(cat $PGID))"
-wait "$(cat $PGID)" 2>/dev/null
-say "training exited $?"
+launch_train(){
+  setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=$GPUS \
+    HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+    $UV run --no-sync sft @ $CFG > $REPO/runs/sft_r9_mt.log 2>&1" &
+  echo $! > "$PGID"
+  say "training launched (pgid $(cat $PGID), GPUs $GPUS)"
+  wait "$(cat $PGID)" 2>/dev/null
+  say "training exited $?"
+}
+launch_train
+# seq_len 16384 on 4 GPUs is untested memory territory (12288 on 8 peaked at
+# 93%). If the run dies of OOM before writing any weights, retry ONCE with
+# the activation-offload pipeline shallowed (2 -> 1 in-flight activations).
+if [ -z "$(ls -d "$REPO"/runs/sft/qwen35_mt_r9/weights/step_* 2>/dev/null)" ] \
+   && grep -q "CUDA out of memory" "$REPO/runs/sft_r9_mt.log"; then
+  say "OOM before first checkpoint — retrying once with max_inflight_activations = 1"
+  sed -i 's/^max_inflight_activations = .*/max_inflight_activations = 1/' "$CFG"
+  mv "$REPO/runs/sft/qwen35_mt_r9" "$REPO/runs/sft/qwen35_mt_r9.oom-$(date +%s)"
+  cp "$REPO/runs/sft_r9_mt.log" "$REPO/runs/sft_r9_mt.oom.log"
+  launch_train
+fi
 
 W=$(ls -d "$REPO"/runs/sft/qwen35_mt_r9/weights/step_* 2>/dev/null \
       | awk -F'step_' '{print $2"\t"$0}' | sort -n | tail -1 | cut -f2)

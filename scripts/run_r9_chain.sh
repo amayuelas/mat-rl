@@ -66,15 +66,21 @@ preflight(){
 preflight
 [ "${1:-}" = "--check" ] && { say "--check only, nothing launched"; exit 0; }
 
-wait_gpus_free(){  # $1 = how many must be under 2 GiB, $2 = timeout seconds
-  local need=$1 deadline=$((SECONDS+$2)) free
+wait_gpus_free(){  # $1 = how many must be under 2 GiB, $2 = timeout seconds, $3 = optional GPU list to restrict to
+  local need=$1 deadline=$((SECONDS+$2)) sel="${3:-}" free
   while :; do
-    free=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1 < 2000' | wc -l)
-    [ "$free" -ge "$need" ] && { say "$free GPUs free"; return 0; }
-    [ "$SECONDS" -lt "$deadline" ] || { say "only $free/$need GPUs free after $2s"; return 1; }
+    if [ -n "$sel" ]; then
+      free=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i "$sel" | awk '$1 < 2000' | wc -l)
+    else
+      free=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1 < 2000' | wc -l)
+    fi
+    [ "$free" -ge "$need" ] && { say "$free GPUs free${sel:+ among [$sel]}"; return 0; }
+    [ "$SECONDS" -lt "$deadline" ] || { say "only $free/$need GPUs free${sel:+ among [$sel]} after $2s"; return 1; }
     sleep 30
   done
 }
+SFT_GPUS="${SFT_GPUS:-0,1,2,3}"
+export SFT_GPUS
 
 STAGES="${STAGES:-sft rl}"
 say "chain starting, stages: $STAGES"
@@ -87,7 +93,7 @@ sft)
   # The SFT wants all 8 GPUs; a reward server left over from an earlier run
   # squats GPU 7 and fails its preflight.
   bash scripts/run_reward_replicas.sh --stop >/dev/null 2>&1 || true
-  wait_gpus_free 8 86400 || fail "SFT needs 8 free GPUs (waited 24h)"
+  wait_gpus_free 4 3600 "$SFT_GPUS" || fail "SFT needs GPUs [$SFT_GPUS] free (waited 1h after stopping the reward servers)"
   say "stage 1/2: SFT -> runs/sft_r8_mt.log"
   bash scripts/run_sft_r8.sh
   W=$(last_weights "$SFT_RUN")
@@ -122,7 +128,9 @@ PY
   [ "${PIPESTATUS[0]}" = "0" ] || fail "could not pin RL init"
   [ -d "$RL_RUN" ] && fail "$RL_RUN exists — move it first"
   # SFT teardown releases 8 GPUs; RL needs 7 for train/infer + 1 for reward.
-  wait_gpus_free 8 1800 || fail "RL needs 8 free GPUs (SFT teardown may still be holding them)"
+  # RL still needs 8 (3 train + 4 infer + 1 reward); the other tenant holds
+  # 4-7 — wait up to 24h rather than abort a finished SFT.
+  wait_gpus_free 8 86400 || fail "RL needs 8 free GPUs (waited 24h)"
   say "stage 2/2: RL from $W -> runs/rl_prop_r9_train.log"
   bash scripts/run_rl_prop_r9.sh
   R=$(last_weights "$RL_RUN")
