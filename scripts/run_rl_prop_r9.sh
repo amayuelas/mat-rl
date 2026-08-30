@@ -91,6 +91,50 @@ raise SystemExit(0 if (e is not None and e == e) else 1)
 PY
 say "reward canary OK"
 
+# --- smoke test (RL_SKIP_SMOKE=1 to bypass) --------------------------------
+# The r9 recipe changes a lot at once vs the last RL that actually ran (r6):
+# batch 16->128 rollouts, group 8->16, pre-batch zero_advantage, ckpt
+# retention, MATRL_XML_REASONING=0, an r9 SFT init that emits native <think>,
+# and preserve_thinking_between_tool_calls at rollout time. Before committing
+# to 200 steps, run the SAME config for 4 steps in a throwaway output dir and
+# require it to write weights. Catches config rejects, OOM, env/reward
+# wiring, and batch assembly — in ~1-2h instead of overnight.
+if [ "${RL_SKIP_SMOKE:-0}" != "1" ]; then
+  SMOKE_CFG=$REPO/configs/rl/.qwen35_mt_prop_r9_smoke.generated.toml
+  SMOKE_DIR=$REPO/runs/rl/qwen35_mt_prop_r9_smoke
+  .venv/bin/python - "$CFG" "$SMOKE_CFG" <<'PYEOF'
+import re, sys
+src, dst = sys.argv[1], sys.argv[2]
+s = open(src).read()
+s, n1 = re.subn(r'(?m)^max_steps = \d+', 'max_steps = 4', s, count=1)
+s, n2 = re.subn(r'(?m)^interval = \d+', 'interval = 2', s, count=1)
+s, n3 = re.subn(r'(?m)^(output_dir = ".*?)(")', r'\1_smoke\2', s, count=1)
+assert n1 == n2 == n3 == 1, (n1, n2, n3)
+open(dst, "w").write("# GENERATED smoke config — do not edit; see run_rl_prop_r9.sh\n" + s)
+PYEOF
+  [ -s "$SMOKE_CFG" ] || fail "could not generate smoke config"
+  rm -rf "$SMOKE_DIR"
+  say "SMOKE: 4 steps -> $SMOKE_DIR (log runs/rl_prop_r9_smoke.log)"
+  ( cd $PRIME && timeout 10800 env CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 \
+      HF_HOME=$HF_HOME PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+      MATRL_MLIP_SCORE_URL=$MATRL_MLIP_SCORE_URL \
+      MATRL_MLIP_RELAX_URL=$MATRL_MLIP_RELAX_URL \
+      MATRL_MLIP_EXPECT_BACKEND=equflashv2 \
+      MATRL_BAND_GAP_URL=$MATRL_BAND_GAP_URL \
+      MATRL_XML_REASONING=0 \
+      MP_API_KEY=$MP_API_KEY \
+      $UV run --no-sync rl @ "$SMOKE_CFG" > $REPO/runs/rl_prop_r9_smoke.log 2>&1 )
+  rc=$?
+  SW=$(ls -d "$SMOKE_DIR"/weights/step_* 2>/dev/null | sort -V | tail -1)
+  if [ -z "$SW" ]; then
+    say "SMOKE FAILED rc=$rc — no weights written; inspect runs/rl_prop_r9_smoke.log"
+    say "smoke run dir kept for debugging: $SMOKE_DIR"
+    exit 1
+  fi
+  say "SMOKE PASSED (rc=$rc, last weights $(basename "$SW")) — cleaning up and starting the full run"
+  rm -rf "$SMOKE_DIR"
+fi
+
 say "launching: $(grep -m1 '^max_steps' "$CFG" | tr -dc 0-9) steps, batch $(grep -m1 '^batch_size' "$CFG" | tr -dc 0-9), init $INIT"
 
 setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 \
