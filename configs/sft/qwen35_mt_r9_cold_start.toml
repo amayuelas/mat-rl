@@ -42,7 +42,7 @@
 # activation offload + fsdp_cpu_offload already on. SMOKE-TEST a few steps
 # before a full run; if it OOMs, options are max_inflight_activations 2->1
 # or accepting the drop rate at a lower seq_len.
-max_steps = 561
+max_steps = 423
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r9"
 
@@ -61,7 +61,19 @@ preserve_thinking_between_tool_calls = true
 
 [model]
 name = "Qwen/Qwen3.5-4B"
-attn = "sdpa"
+# CONTEXT PARALLELISM (2026-08-30) — the fix for seq_len 16384. The SFT
+# trainer's "vanilla LM head" materializes the FULL logits (16384 x 152k
+# vocab, fp32): the run died on one 15.16 GiB allocation, and chunked loss is
+# "not supported for SFT training yet" in this prime-rl. cp=2 shards the
+# sequence across GPU pairs, halving logits AND activations per GPU.
+#   cp_style must be "ulysses" for Qwen3.5 (DeltaNet layers; ring is refused
+#   by prime_rl/utils/cp.py assert_cp_style_supports_model).
+#   cp > 1 requires flash-attention (configs/trainer.py) — flash_attn 2.8.3
+#   is installed; "sdpa" was the choice back when it was not.
+# 4 GPUs -> dp=2 x cp=2; batch_size 8 -> 4 sequential micro-steps per step.
+attn = "flash_attention_2"
+cp = 2
+cp_style = "ulysses"
 optimization_dtype = "bfloat16"
 reduce_dtype = "bfloat16"
 seq_len = 16384
@@ -78,7 +90,7 @@ pin_memory = false
 max_inflight_activations = 2
 
 [ckpt]
-interval = 187   # ~one checkpoint per epoch
+interval = 141   # ~one checkpoint per epoch
 
 [data]
 # Local dataset dir (HF load_dataset auto-detects the jsonl builder from a
