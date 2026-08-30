@@ -1,0 +1,86 @@
+# MT-lineage cold-start SFT for Qwen3.5-4B on the r8 corpus: multi-turn
+# tool-use traces distilled from gemini-3.1-pro-preview through the real
+# matrl-multiturn env (train split), rejection-sampled by the converter gates
+# (explicit submit + validity + stability scored + novelty >= 0.5).
+#
+# NEW in r8 vs r5 — teacher reasoning in the NATIVE thinking channel:
+#   * The collection prompt requires a per-turn <reasoning> block (measured
+#     coverage ~37% of assistant messages; rises through the episode).
+#   * convert_rollouts_to_sft.py relocates it from content into
+#     reasoning_content, which the qwen3.5 renderer emits as the turn's
+#     <think> block — training the student's own reasoning channel instead
+#     of teaching literal <reasoning> XML in visible output.
+#   * preserve_thinking_between_tool_calls keeps those per-turn think blocks
+#     in-context across the episode's A-T-...-A tool cycle (our episodes are
+#     one user turn then pure tool cycles, so this covers every turn).
+#     Without it we'd lean on the template default; with it the retention is
+#     pinned (docs/training.md "Position-dependent chat templates").
+#   * Property tasks are the PLaID++ bins/ladder (wide/moderate/low band gap;
+#     150/200/300 GPa bulk), not the r5 ±tol targets.
+#
+# EVAL NOTE: checkpoints from this run train the thinking channel, so do NOT
+# evaluate them with enable_thinking=false sampling args (the r5-era Qwen
+# protocol). Through the renderer path that kwarg is ignored anyway
+# (prime-rl sft/data.py warns); at vLLM eval time it would disable exactly
+# the behavior this run trains.
+#
+# CORPUS IS CURATED, NOT COMPLETE (scripts/build_sft_subset.py) — same
+# rationale as r5: SFT is a cold start for format + tool loop; RL provides
+# refinement. Subset keeps all scarce property traces, caps abundant
+# composition modes.
+#
+# Launch:
+#   setsid bash scripts/run_sft_r9.sh &
+# max_steps = ceil(rows/batch_size)*3 — the 3-epoch v3 recipe. UPDATE IT to
+# match the final corpus size before launching.
+
+# seq_len 12288 -> 16384 (2026-08-30): the r9 native-thought-summary corpus
+# runs median ~12.0k / max ~14.1k tokens per episode (measured through the
+# qwen3.5 renderer on the 10-episode native pilot) — at 12288 HALF the
+# corpus would be dropped as over-length. 16384 fits all pilot episodes.
+# MEMORY RISK: 12288 peaked at 93% (36.8/39.5 GiB) with ac freq 1 +
+# activation offload + fsdp_cpu_offload already on. SMOKE-TEST a few steps
+# before a full run; if it OOMs, options are max_inflight_activations 2->1
+# or accepting the drop rate at a lower seq_len.
+max_steps = 561
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r9"
+
+[deployment]
+num_gpus = 8
+
+[renderer]
+name = "qwen3.5"
+# Keep per-turn reasoning_content in-context across tool cycles (see header).
+preserve_thinking_between_tool_calls = true
+
+[model]
+name = "Qwen/Qwen3.5-4B"
+attn = "sdpa"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 16384
+fsdp_cpu_offload = true
+
+[model.ac]
+freq = 1
+
+# Activation offloading to CPU — see r5 config for the full OOM history.
+# pin_memory=false deliberately (pinned memory triggered the host OOM killer
+# on r5's first attempt).
+[model.ac_offloading]
+pin_memory = false
+max_inflight_activations = 2
+
+[ckpt]
+interval = 187   # ~one checkpoint per epoch
+
+[data]
+# Local dataset dir (HF load_dataset auto-detects the jsonl builder from a
+# path). Derived data regenerated from runs/; nothing needs publishing.
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/datasets/matrl_sft_mt_r9"
+seq_len = 16384
+batch_size = 8
+
+[optim]
+lr = 2e-5
