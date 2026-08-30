@@ -174,7 +174,11 @@ keep_interval = 50
 # step time at launch; if a step exceeds ~30 min, drop to 64 before dropping
 # group count.
 batch_size = 128
-rollouts_per_example = 8
+# 16, up from r4-r7's 8 (prime-rl docs: 8 is the minimum, 16-32 typical).
+# Bigger groups make a within-group reward mix likelier — denser GRPO signal
+# — and give sun_marginal / group_diversity twice the rollouts to spread
+# over. At batch 128 this means 8 distinct tasks per step instead of 16.
+rollouts_per_example = 16
 # oversampling_factor deliberately UNSET (checked 2026-08-30): it only sets
 # max_inflight_rollouts = batch_size * factor, and the dispatcher refills
 # dropped/finished rollouts immediately either way — it is a bottleneck knob,
