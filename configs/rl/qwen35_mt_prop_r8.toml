@@ -155,6 +155,12 @@ freq = 1
 # resume is broken — checkpoints are the only recovery/plateau-kill points,
 # so keep their wall-clock cadence roughly what interval=25 gave r6.
 interval = 10
+# Retention (docs.primeintellect.ai/prime-rl/training): r6 accumulated 405G
+# of optimizer state that was deleted wholesale on 2026-08-30 — bound it at
+# write time instead. Rolling window of 3 + a permanent keep every 50 steps
+# (four sweep points across max_steps 200).
+keep_last = 3
+keep_interval = 50
 
 [orchestrator]
 # CORRECTION (2026-08-30, verified in prime-rl train_sink.py:104 and the r6

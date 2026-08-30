@@ -60,7 +60,12 @@ done
 proto=$(.venv/bin/python -c 'from matrl.rubrics.stability import RELAX_STEPS,RELAX_FMAX; print(f"{RELAX_STEPS}/{RELAX_FMAX}")')
 [ "$proto" = "20/0.1" ] || fail "reward protocol is $proto, expected 20/0.1 (the SFT traces embed 20/0.1 tool results)"
 [ -d "$RUNDIR" ] && fail "$RUNDIR exists — move it first"
-say "preflight: init $(basename "$INIT"), reward $proto, target tables present"
+# Full-config validation without launching anything (docs: "Missing --dry-run
+# before SLURM" pitfall — same idea here, catch config errors before the
+# reward servers spend 5 minutes warming up).
+(cd "$PRIME" && "$UV" run --no-sync rl @ "$CFG" --dry-run >/dev/null 2>&1) \
+  || fail "config --dry-run failed: cd $PRIME && $UV run --no-sync rl @ $CFG --dry-run"
+say "preflight: init $(basename "$INIT"), reward $proto, target tables present, --dry-run OK"
 
 # --- servers on GPU 7 ------------------------------------------------------
 BASE_PORT=8300 bash scripts/run_reward_replicas.sh --replicas 1 --gpus 7 --with-bandgap 7 \
