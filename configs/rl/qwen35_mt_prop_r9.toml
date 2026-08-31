@@ -179,14 +179,15 @@ batch_size = 128
 # — and give sun_marginal / group_diversity twice the rollouts to spread
 # over. At batch 128 this means 8 distinct tasks per step instead of 16.
 rollouts_per_example = 16
-# oversampling_factor deliberately UNSET (checked 2026-08-30): it only sets
-# max_inflight_rollouts = batch_size * factor, and the dispatcher refills
-# dropped/finished rollouts immediately either way — it is a bottleneck knob,
-# not a filter requirement (docs/algorithms.md "Tradeoff: trainer stability
-# vs. inference speed"). At batch 128 the default inflight is already 8x
-# r6's concurrency against ONE reward replica on GPU 7; raise this only if
-# the trainer's time/wait_for_batch metric is high AND the reward queue has
-# headroom.
+# oversampling_factor 1.5 (added 2026-08-31 from r9 SMOKE measurements —
+# the criterion the earlier "deliberately unset" note demanded was met):
+# vLLM idled at step boundaries and batch-drain tails (0-20% util between
+# generation waves) while the reward server sat at 2% — i.e. the trainer/
+# generation pipeline bubble is real and the reward GPU has headroom.
+# 1.5 keeps 192 rollouts in flight so the next batch generates through the
+# trainer step; staleness stays bounded by max_off_policy_steps (default 8;
+# smoke showed Max Off-Policy 1). Revisit only if mismatch_kl grows.
+oversampling_factor = 1.5
 
 # zero_advantage is enforced POST-batch by default (r6 log) — a converged
 # group is dropped only after consuming a batch slot. Enforcing it PRE-batch
@@ -203,13 +204,13 @@ temperature = 1.15
 [[orchestrator.train.env]]
 id = "matrl-multiturn"
 name = "matrl-multiturn-stability"
-# 4, not "auto" (= ceil(128 inflight / 256) = ONE worker for 128 episodes).
+# 8, not "auto" (= ceil(128 inflight / 256) = ONE worker for 128 episodes).
 # Tool execution is GIL-serial per worker; one worker pegs its core, starves
 # its 30s heartbeat (patched to 900s in prime-rl-upgrade deps/verifiers,
 # 2026-08-30 — re-apply after any verifiers update) and every in-flight
 # rollout was silently discarded on each respawn. Same failure as the r9
 # collection; see memory sft-long-seq... / collect_mt_sft.sh NUM_WORKERS.
-num_workers = 4
+num_workers = 8
 # Round-3 exploration capacity: max_evaluations 4 -> 8 (at 4 the policy
 # substituted blind: ~5.3 substitutions vs ~2.1 evals per rollout) and
 # max_turns 8 -> 10 to make the budget spendable — a candidate is only
