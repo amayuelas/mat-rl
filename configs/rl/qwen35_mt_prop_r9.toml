@@ -123,7 +123,7 @@ num_infer_gpus = 4
 # actually left, so a plateau-killed SFT still chains correctly.
 # The reward MUST stay at 20 steps / fmax 0.1 — the traces embed tool results
 # computed that way.
-name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r9/weights/step_561"
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r9/weights/step_423"
 
 [inference]
 # 0.85: more KV cache -> more concurrent 8-turn episode generation (MT is
@@ -203,6 +203,13 @@ temperature = 1.15
 [[orchestrator.train.env]]
 id = "matrl-multiturn"
 name = "matrl-multiturn-stability"
+# 4, not "auto" (= ceil(128 inflight / 256) = ONE worker for 128 episodes).
+# Tool execution is GIL-serial per worker; one worker pegs its core, starves
+# its 30s heartbeat (patched to 900s in prime-rl-upgrade deps/verifiers,
+# 2026-08-30 — re-apply after any verifiers update) and every in-flight
+# rollout was silently discarded on each respawn. Same failure as the r9
+# collection; see memory sft-long-seq... / collect_mt_sft.sh NUM_WORKERS.
+num_workers = 4
 # Round-3 exploration capacity: max_evaluations 4 -> 8 (at 4 the policy
 # substituted blind: ~5.3 substitutions vs ~2.1 evals per rollout) and
 # max_turns 8 -> 10 to make the budget spendable — a candidate is only
