@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# r9 eval scheduler: when the RL run finishes, evaluate its checkpoints with
+# the canonical pipeline — reference judge (equflashv2, the training reward)
+# plus the two held-out judges (orb-mpa, eqv3), per the reporting convention.
+#
+#   setsid bash scripts/run_r9_eval_after_rl.sh &   # log: runs/r9_eval_schedule.log
+#
+# CKPTS defaults to "step_150 <final>": train reward plateaued ~step 150-160
+# while truncation rose 6->15%, so late checkpoints are suspect — the sweep
+# lets the held-out judges pick the real winner.
+set -uo pipefail
+REPO=/share/edc/home/aamayuelasfernandez/mat-rl
+cd "$REPO"
+LOG=$REPO/runs/r9_eval_schedule.log
+RLDIR=$REPO/runs/rl/qwen35_mt_prop_r9
+say(){ echo "[r9-eval] $(date '+%F %T') $*" | tee -a "$LOG"; }
+fail(){ say "FATAL $*"; exit 1; }
+
+say "waiting for RL to finish (pgid watch + RL_PROP_R9_DONE)"
+while pgrep -f "[u]v run --no-sync rl @.*qwen35_mt_prop_r9.toml" >/dev/null; do sleep 120; done
+sleep 60   # let the launcher write its DONE line and the trainer flush weights
+W_FINAL=$(ls -d "$RLDIR"/weights/step_* 2>/dev/null | sort -V | tail -1)
+[ -n "$W_FINAL" ] || fail "RL left no weights"
+say "RL finished; final weights: $W_FINAL"
+
+# leftover RL processes must not hold GPUs or write into eval outputs
+pkill -f "[V]LLM::" 2>/dev/null; pkill -f "[P]RIME-RL::" 2>/dev/null
+pkill -f "[V]erifiers::" 2>/dev/null; sleep 10
+
+# ---- MLIP fleet -----------------------------------------------------------
+# 8300 equflashv2 reference: reuse the RL reward server if still healthy.
+curl -sf --max-time 5 http://127.0.0.1:8300/health >/dev/null 2>&1 \
+  || { bash scripts/run_mlip_servers.sh --backends equflashv2 --gpus 7 || fail "equflashv2 :8300"; }
+# 8310/8311 MT rollout-scoring replicas — both on GPU 3, memory split.
+if ! curl -sf --max-time 5 http://127.0.0.1:8310/health >/dev/null 2>&1; then
+  MATRL_EQUFLASHV2_MAX_MEMORY_SCALER=0.42 BASE_PORT=8310 \
+    bash scripts/run_reward_replicas.sh --replicas 2 --gpus 3,3 || fail "replicas 8310/8311"
+fi
+# 8301 orb-mpa + 8302 eqv3 held-out judges (light; coexist with the other
+# tenant's partial GPUs).
+curl -sf --max-time 5 http://127.0.0.1:8301/health >/dev/null 2>&1 \
+  && curl -sf --max-time 5 http://127.0.0.1:8302/health >/dev/null 2>&1 \
+  || { bash scripts/run_mlip_servers.sh --backends orb-mpa,eqv3 --gpus 5,6 || fail "held-out judges"; }
+for p in 8300 8301 8302 8310 8311; do
+  curl -sf --max-time 10 "http://127.0.0.1:$p/health" >/dev/null || fail "port $p unhealthy"
+done
+say "MLIP fleet healthy: 8300 ref + 8310/8311 replicas + 8301/8302 held-out"
+
+# ---- checkpoint sweep ------------------------------------------------------
+CKPTS="${CKPTS:-$RLDIR/weights/step_150 $W_FINAL}"
+for W in $CKPTS; do
+  [ -d "$W" ] || { say "SKIP $W (missing)"; continue; }
+  [ -f "$W/preprocessor_config.json" ] || fail "$W lacks vLLM processor configs"
+  tag="rlmt-r9-$(basename "$W" | tr -d 'step_')"
+  say "=== eval $tag <- $W ==="
+  LINEAGE=mt bash scripts/eval_pipeline.sh "$tag" "$W" local 0,1,2 >> "$LOG" 2>&1 \
+    && say "eval $tag PIPELINE_DONE" \
+    || say "eval $tag FAILED — see runs/pipeline_$tag.log (continuing to next ckpt)"
+done
+say "R9_EVAL_SWEEP_DONE — results/RESULTS.md"
