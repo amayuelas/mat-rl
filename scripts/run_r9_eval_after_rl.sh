@@ -33,10 +33,15 @@ pkill -f "[V]erifiers::" 2>/dev/null; sleep 10
 # 8300 equflashv2 reference: reuse the RL reward server if still healthy.
 curl -sf --max-time 5 http://127.0.0.1:8300/health >/dev/null 2>&1 \
   || { bash scripts/run_mlip_servers.sh --backends equflashv2 --gpus 7 || fail "equflashv2 :8300"; }
-# 8310/8311 MT rollout-scoring replicas — both on GPU 3, memory split.
+# 8310/8311 MT rollout-scoring replicas — SEPARATE GPUs (3 and 4), matching
+# the historical eval layout (eval_sft_lineage.sh). Two equflashv2 on one GPU
+# fails: MATRL_EQUFLASHV2_MAX_MEMORY_SCALER is torch-sim's max_memory_scaler
+# (a probe METRIC, typical values in the hundreds), not a memory fraction —
+# 0.42 crashed startup with "Max metric 399.7 > max_metric 0.42" (2026-09-01).
+# GPU 4 carries only the other tenant's 1 GB keeper.
 if ! curl -sf --max-time 5 http://127.0.0.1:8310/health >/dev/null 2>&1; then
-  MATRL_EQUFLASHV2_MAX_MEMORY_SCALER=0.42 BASE_PORT=8310 \
-    bash scripts/run_reward_replicas.sh --replicas 2 --gpus 3,3 || fail "replicas 8310/8311"
+  BASE_PORT=8310 \
+    bash scripts/run_reward_replicas.sh --replicas 2 --gpus 3,4 || fail "replicas 8310/8311"
 fi
 # 8301 orb-mpa + 8302 eqv3 held-out judges (light; coexist with the other
 # tenant's partial GPUs).
