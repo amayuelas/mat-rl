@@ -105,8 +105,17 @@ if [ "$MODE" = "local" ]; then
   curl -s "localhost:$PORT/v1/models" | grep -q eval-model || { echo "server never came up"; exit 1; }
   echo "server up"
   MODEL_ID=eval-model; BASE="http://localhost:$PORT/v1"; KEY=DUMMY_KEY
-  # v6 models are evaluated no-think (matches the published v6 protocol).
-  SAMPLING='{"extra_body": {"chat_template_kwargs": {"enable_thinking": false}}}'
+  # THINKING=off reproduces the v6/r5-era no-think protocol. Default is ON:
+  # r8+ students are TRAINED in the native thinking channel (the r9 corpus
+  # exists to teach it), and evaluating them with enable_thinking=false
+  # silences exactly the behavior under test (see memory:
+  # matrl-vlm-checkpoint-quirks / r9-teacher-selection-pilots). Historical
+  # v6-protocol comparisons must pass THINKING=off explicitly.
+  if [ "${THINKING:-on}" = "off" ]; then
+    SAMPLING='{"extra_body": {"chat_template_kwargs": {"enable_thinking": false}}}'
+  else
+    SAMPLING=''   # template default: thinking enabled
+  fi
 elif [ "$MODE" = "gemini" ]; then
   MODEL_ID="$MODEL"; BASE="https://generativelanguage.googleapis.com/v1beta/openai"; KEY=GEMINI_API_KEY
   SAMPLING=''   # OpenAI-compat endpoint; no vLLM chat-template kwargs
