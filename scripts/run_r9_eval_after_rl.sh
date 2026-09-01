@@ -5,9 +5,11 @@
 #
 #   setsid bash scripts/run_r9_eval_after_rl.sh &   # log: runs/r9_eval_schedule.log
 #
-# CKPTS defaults to "step_150 <final>": train reward plateaued ~step 150-160
-# while truncation rose 6->15%, so late checkpoints are suspect — the sweep
-# lets the held-out judges pick the real winner.
+# CKPTS defaults to the FINAL checkpoint only (user call 2026-09-01: one
+# pipeline pass, not a sweep). If its held-out numbers look off, step_150 —
+# the last checkpoint before the truncation rise — is on disk for a manual
+# second pass: CKPTS=runs/rl/qwen35_mt_prop_r9/weights/step_150 setsid bash
+# scripts/run_r9_eval_after_rl.sh &
 set -uo pipefail
 REPO=/share/edc/home/aamayuelasfernandez/mat-rl
 cd "$REPO"
@@ -47,7 +49,7 @@ done
 say "MLIP fleet healthy: 8300 ref + 8310/8311 replicas + 8301/8302 held-out"
 
 # ---- checkpoint sweep ------------------------------------------------------
-CKPTS="${CKPTS:-$RLDIR/weights/step_150 $W_FINAL}"
+CKPTS="${CKPTS:-$W_FINAL}"
 for W in $CKPTS; do
   [ -d "$W" ] || { say "SKIP $W (missing)"; continue; }
   [ -f "$W/preprocessor_config.json" ] || fail "$W lacks vLLM processor configs"
