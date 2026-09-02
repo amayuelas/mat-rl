@@ -57,7 +57,15 @@ say "MLIP fleet healthy: 8300 ref + 8310/8311 replicas + 8301/8302 held-out"
 CKPTS="${CKPTS:-$W_FINAL}"
 for W in $CKPTS; do
   [ -d "$W" ] || { say "SKIP $W (missing)"; continue; }
-  [ -f "$W/preprocessor_config.json" ] || fail "$W lacks vLLM processor configs"
+  # Self-heal: the RL launcher's background copier races the RL exit and can
+  # miss the FINAL checkpoint (bit r9b's step_50, 2026-09-02: eval sat dead
+  # for 3h on a FATAL). Copy from the HF snapshot instead of failing.
+  if [ ! -f "$W/preprocessor_config.json" ]; then
+    SNAP=$(ls -d /share/edc/home/aamayuelasfernandez/HUGGINGFACE/hub/models--Qwen--Qwen3.5-4B/snapshots/*/ | head -1)
+    cp "$SNAP"preprocessor_config.json "$SNAP"video_preprocessor_config.json "$W/" \
+      || fail "$W lacks vLLM processor configs and snapshot copy failed"
+    say "copied vLLM processor configs into $W"
+  fi
   tag="rlmt-r9-$(basename "$W" | tr -d 'step_')"
   say "=== eval $tag <- $W ==="
   LINEAGE=mt bash scripts/eval_pipeline.sh "$tag" "$W" local 0,1,2 >> "$LOG" 2>&1 \
