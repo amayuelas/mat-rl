@@ -7,7 +7,11 @@
 # training. r9b rewinds to step_150 (reward 3.22, pre-heavy-truncation) and
 # redoes the last 50 steps with truncation made impossible by arithmetic:
 #   seq_len 24576 (trainer peaked 14.4/40 GiB at 16384 -> ~22 GiB here)
-#   max_completion_tokens 1536: 10 turns x 1536 + ~5k prompt/tools < 24576.
+#   max_completion_tokens STAYS 2048 — the first r9b attempt cut it to 1536
+#   and truncation EXPLODED to 47-66% (aborted at step 6, 2026-09-02): the
+#   step_150 policy regularly thinks >1536 tokens per turn, and is_truncated
+#   counts per-turn finish_reason=length cutoffs, NOT trainer-window clips.
+#   The lever that actually removes trainer clipping is seq_len alone.
 # DECISION RULE: eval the best r9b checkpoint with the same pipeline; keep it
 # only if held-out consensus beats r9 step_200 (14.4 / 15.2 / 19.8%).
 # Everything else is byte-identical to qwen35_mt_prop_r9.toml.
@@ -212,7 +216,7 @@ type = "zero_advantage"
 enforce = true
 
 [orchestrator.train.sampling]
-max_completion_tokens = 1536
+max_completion_tokens = 2048
 temperature = 1.15
 
 [[orchestrator.train.env]]
