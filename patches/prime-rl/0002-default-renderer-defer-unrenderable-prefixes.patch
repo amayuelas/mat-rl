@@ -1,0 +1,62 @@
+diff --git a/renderers/default.py b/renderers/default.py
+index a662097..c38b588 100644
+--- a/renderers/default.py
++++ b/renderers/default.py
+@@ -123,14 +123,56 @@ class DefaultRenderer:
+         token_ids: list[int] = []
+         message_indices: list[int] = []
+         prev_len = 0
++        # Leading messages whose prefix the template refused to render (see
++        # the deferral note below). Attributed as one block to the first
++        # message that does render.
++        deferred: list[int] = []
+ 
+         for idx, message in enumerate(messages):
+-            cur_ids = self._apply(messages[: idx + 1], tools=tools)
++            try:
++                cur_ids = self._apply(messages[: idx + 1], tools=tools)
++            except Exception:
++                # Some chat templates refuse to render a *prefix* that is not
++                # yet a well-formed conversation, even though the full message
++                # list renders fine. Qwen3.8 raises "No user query found in
++                # messages." for the system-only prefix, which would otherwise
++                # make every tool-use episode unrenderable here (and, in
++                # prime-rl's SFT loader, silently skipped).
++                #
++                # Defer: emit nothing now and let the next prefix that renders
++                # cover these tokens. Attribution then treats the whole leading
++                # run as one block. That is exact whenever the block carries no
++                # trainable tokens, so we only allow deferral across
++                # system/user messages and re-raise as soon as an assistant or
++                # tool message is involved -- those must keep exact per-message
++                # attribution or the loss mask would be wrong.
++                role = message.get("role") or ""
++                if role not in ("system", "user"):
++                    raise
++                deferred.append(idx)
++                continue
++
+             new_tokens = cur_ids[prev_len:]
+             token_ids = cur_ids
++            if deferred:
++                role = message.get("role") or ""
++                if role not in ("system", "user"):
++                    raise ValueError(
++                        "DefaultRenderer deferred messages "
++                        f"{deferred} but the first renderable message (index "
++                        f"{idx}) has role {role!r}; per-message attribution "
++                        "cannot be recovered without corrupting the loss mask."
++                    )
++                deferred.clear()
+             message_indices.extend([idx] * len(new_tokens))
+             prev_len = len(cur_ids)
+ 
++        if deferred:
++            raise ValueError(
++                f"DefaultRenderer could not render any prefix of {len(messages)} "
++                f"messages (all of {deferred} were refused by the chat template)."
++            )
++
+         if add_generation_prompt:
+             full_ids = self._apply(messages, tools=tools, add_generation_prompt=True)
+             gen_tokens = full_ids[prev_len:]

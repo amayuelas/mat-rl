@@ -1,0 +1,76 @@
+# prime-rl patches
+
+Local changes to `/share/edc/home/aamayuelasfernandez/prime-rl-upgrade`, which is
+a checkout of `PrimeIntellect-ai/prime-rl` — a third-party repo we cannot push
+to. Its working tree is the only place these fixes exist, so a re-clone, a
+`git checkout`, or a submodule update **silently discards them**.
+
+They are kept here because at least one fails silently when missing: without
+`0002`, prime-rl's SFT loader raises on every Qwen3.8 trace, logs a per-row
+warning, returns `None`, and trains on an **empty dataset** while the run looks
+healthy. Losing these is not a crash, it is a bad result.
+
+Base commits they were generated against:
+
+| repo | commit |
+| --- | --- |
+| `prime-rl-upgrade` | `0695f9caa` |
+| `deps/renderers` (submodule) | `e6dba5a` |
+
+## Apply
+
+```bash
+PRIME=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+git -C "$PRIME" apply /path/to/patches/prime-rl/0001-sft-allow-explicit-default-renderer.patch
+git -C "$PRIME/deps/renderers" apply /path/to/patches/prime-rl/0002-default-renderer-defer-unrenderable-prefixes.patch
+```
+
+## Verify (do this — the failure mode is silent)
+
+```bash
+cd "$PRIME" && HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+  /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync python - <<'PY'
+import json
+from transformers import AutoTokenizer
+from renderers.base import create_renderer, build_training_sample
+from renderers.configs import DefaultRendererConfig
+rows = [json.loads(l) for l in open(
+    "/share/edc/home/aamayuelasfernandez/mat-rl/datasets/matrl_sft_mt_r9/train.jsonl")][:20]
+tok = AutoTokenizer.from_pretrained("Qwen/Qwen3.8-27B")
+r = create_renderer(tok, DefaultRendererConfig())
+ok = sum(bool(build_training_sample(r, x["messages"],
+         role_to_mask=lambda m: m["role"] == "assistant", tools=x.get("tools"))[0]) for x in rows)
+print(f"rendered {ok}/{len(rows)} — expect 20/20; 0/20 means patch 0002 is missing")
+PY
+```
+
+## What each patch does
+
+### 0001 — `src/prime_rl/trainer/sft/train.py`
+
+prime-rl refuses to start when a configured `[renderer]` resolves to
+`DefaultRenderer`, to catch an *accidental* fallback. Asking for
+`name = "default"` by name is a deliberate choice, and for Qwen3.8-27B it is the
+only correct one: no hand-coded renderer exists, and the nearest ones
+(`qwen3.5` / `qwen3.6`) drop the `reasoning_effort` system preamble that model's
+own template injects — 9794 vs 9832 tokens on row 0. The patch narrows the guard
+to the accidental case.
+
+Safe here because the Qwen3.8 template is not position-dependent in the way the
+guard is about: `preserve_thinking` defaults to true, so a message renders
+identically at any position.
+
+### 0002 — `deps/renderers/renderers/default.py`
+
+`DefaultRenderer` builds per-token loss masks by rendering message *prefixes*.
+The Qwen3.8 template raises `TemplateError: No user query found in messages.` on
+a system-only prefix, so every trace failed.
+
+The patch defers leading prefixes the template refuses and attributes them as
+one block, guarded so deferral can only ever span `system`/`user` messages —
+both non-trainable under this project's loss mask — and re-raises the moment an
+`assistant` or `tool` message is involved, where per-message attribution must
+stay exact or the loss mask would be wrong.
+
+Verified: 100/100 sampled traces render byte-identical to
+`apply_chat_template`; trainable-token fraction 0.502, matching the 9B's 0.504.

@@ -1,0 +1,24 @@
+diff --git a/src/prime_rl/trainer/sft/train.py b/src/prime_rl/trainer/sft/train.py
+index 87a233737..e8890649a 100644
+--- a/src/prime_rl/trainer/sft/train.py
++++ b/src/prime_rl/trainer/sft/train.py
+@@ -162,7 +162,18 @@ def train(config: SFTConfig):
+     renderer = None
+     if config.renderer is not None:
+         renderer = create_renderer(tokenizer, config.renderer)
+-        if isinstance(renderer, DefaultRenderer):
++        # The guard below exists to catch an ACCIDENTAL fallback — a model that
++        # silently resolved to DefaultRenderer because nobody had written it a
++        # hand-coded renderer. Asking for `name = "default"` by name is a
++        # different thing: a deliberate, checked choice. Qwen3.8-27B is the case
++        # in point — no hand-coded renderer exists for it, and the nearest ones
++        # (qwen3.5 / qwen3.6) are WRONG for it: they drop the reasoning-effort
++        # system preamble its own template injects. Its template is also not
++        # position-dependent in the way this guard is about — `preserve_thinking`
++        # defaults to true, so a message renders the same at any position, which
++        # is what makes DefaultRenderer's incremental attribution sound here
++        # (verified: 100/100 traces byte-identical to apply_chat_template).
++        if isinstance(renderer, DefaultRenderer) and config.renderer.name != "default":
+             raise ValueError(
+                 f"renderer set for {config.tokenizer.name!r} resolved to DefaultRenderer. "
+                 "DefaultRenderer falls back to incremental apply_chat_template and does NOT "

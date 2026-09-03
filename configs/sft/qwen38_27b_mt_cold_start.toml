@@ -1,0 +1,137 @@
+# Qwen3.8-27B cold-start SFT — the large arm of the r9 recipe.
+#
+# Same corpus, schedule and loss mask as qwen35_mt_r9_cold_start.toml (4B) and
+# qwen35_9b_mt_cold_start.toml. Qwen3.8 is a version bump of the SAME
+# architecture, not a new one: config.json reports model_type "qwen3_5" and
+# architectures ["Qwen3_5ForConditionalGeneration"], 64 layers / hidden 5120 /
+# 27.36B params, so the hybrid-DeltaNet parallelism constraints below are the
+# same ones r9 hit.
+#
+# !! RENDERER — THE ONE PLACE THIS RUN IS NOT r9 !!  (checked 2026-09-03)
+# Qwen3.8-27B ships a DIFFERENT tokenizer and chat template from Qwen3.5, and
+# is NOT in renderers.base.MODEL_RENDERER_MAP. Consequences, all verified:
+#   * Its template injects a "Reasoning effort is set to xhigh..." system
+#     preamble that the Qwen3.5 template has no notion of. Rendering this
+#     corpus through the qwen3.5 (or qwen3.6) renderer drops exactly that
+#     preamble — 9794 vs 9832 tokens on row 0 — so the model would be trained
+#     without a system block that vLLM WILL inject at eval time. Do not
+#     "fix" this config by setting name = "qwen3.5".
+#   * Its template also raises 'No user query found in messages.' on a
+#     system-only prefix. prime-rl builds per-token loss masks by rendering
+#     message prefixes, so with the stock code every one of the 1123 traces
+#     raised and prime-rl's SFT loader SILENTLY SKIPPED all of them (it logs
+#     a warning per row and returns None) — a run that trains on nothing.
+#     Fixed in deps/renderers/renderers/default.py: DefaultRenderer now defers
+#     leading prefixes the template refuses and attributes them as one block,
+#     guarded so it can only ever do that across system/user messages (both
+#     non-trainable here) and re-raises if an assistant/tool message is
+#     involved. Verified: 100/100 sampled traces render with EXACT parity to
+#     apply_chat_template, trainable-token fraction 0.502 vs the 9B's 0.504.
+# So: renderer "default" is the CORRECT choice for this model, not a fallback.
+# preserve_thinking_between_tool_calls is NOT set because DefaultRenderer
+# rejects it — and does not need it: the 3.8 template defaults
+# preserve_thinking to true, which is exactly the r9 behaviour (verified:
+# all 10 <think> blocks retained on a 10-reasoning-turn episode).
+#
+# CORPUS: datasets/matrl_sft_mt_r9_27b — the r9 subset re-filtered at
+# seq_len 16384 through THIS model's renderer (its tokenizer differs, so the
+# 9B's filtered corpus does not transfer).
+#
+# max_steps = ceil(rows/batch_size)*3, set by scripts/run_sft_scale.sh
+# --prepare, which also refuses to launch if the config and corpus disagree.
+max_steps = 420
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen38_27b_mt"
+
+[deployment]
+# All 8 GPUs. The load path is what decides this, not GPU memory: Qwen3.5/3.8
+# carries buffers that defeat prime-rl's meta-device load
+# (can_reinit_empty_buffers -> False), so EVERY rank builds the full model on
+# CPU before FSDP shards it. At 51 GiB of bf16 weights, 8 private copies would
+# be 408 GiB on a 376 GiB host. Measured instead: transformers loads the
+# safetensors mmap-backed (RSS 0.9 GiB after materializing all 27.36B params,
+# host available memory unmoved), so the copies are shared page cache and
+# 8 ranks are safe. Steady-state CPU cost is the FSDP-offloaded shards, which
+# are sharded and so rank-count-independent: with optim_cpu_offload only the
+# Adam moments live there, ~102 GiB, against ~340 GiB available.
+num_gpus = 8
+
+[renderer]
+# See the renderer note in the header before changing this.
+name = "default"
+
+[model]
+name = "Qwen/Qwen3.8-27B"
+# PARALLELISM: 8 GPUs -> dp_shard=2 x cp=4; FSDP shards parameters over the
+# flattened dp_shard_cp mesh, so all 8 ranks hold a shard.
+#
+# cp=4 is driven by the LM head. prime-rl hard-disables chunked loss for SFT
+# (configs/sft.py), so the vanilla head materializes full fp32 logits of
+# seq_len x 248320. At cp=2 that is 8.1 GiB per copy before the backward
+# copies; r9 peaked at 33.4/39.5 GiB with only a 4B model under it. cp=4
+# halves the sequence shard to 4096 -> ~3.8 GiB.
+#
+# cp_style MUST be "ulysses" — Qwen3.5/3.8 hybrids have linear_attention
+# (DeltaNet) layers and prime_rl/utils/cp.py refuses "ring" for those.
+# cp=4 divides num_key_value_heads=4 and linear_num_key_heads=16 evenly, as
+# ulysses' head all-to-all requires. cp=8 would not (8 does not divide 4).
+attn = "flash_attention_2"
+cp = 4
+cp_style = "ulysses"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 16384
+
+# OFFLOAD: optimizer state only (changed 2026-09-03). The 9B smoke showed what
+# full fsdp_cpu_offload costs — 49.4% memory used for MFU 4.5% — because it
+# ships the sharded model over PCIe for both forward and backward every step
+# and runs Adam on the CPU. The 9B could drop offload entirely; 27.36B cannot:
+# resident params + grads + Adam at bf16 would be 27.36/8 x 2B x 4 = ~27 GiB
+# per card before a single activation, against 39.5 GiB.
+# optim_cpu_offload is the middle ground — weights and grads stay on the GPU
+# (~13.7 GiB per card, no H2D param all-gather) and only the Adam moments go
+# to CPU (~102 GiB total, sharded, well inside the ~340 GiB available).
+# Activation offloading is KEPT here, unlike the 9B: at 64 layers x hidden
+# 5120 the saved activations are ~2.7 GiB per card, which is real money at
+# this size. If the smoke shows comfortable headroom, dropping it is the next
+# throughput lever.
+optim_cpu_offload = true
+
+[model.ac]
+freq = 1
+
+# pin_memory=false deliberately — pinned activations triggered the host OOM
+# killer on r5.
+[model.ac_offloading]
+pin_memory = false
+max_inflight_activations = 2
+
+[ckpt]
+interval = 140   # ~one checkpoint per epoch
+
+# NO HF-FORMAT GATHER (added 2026-09-03 after the smoke was OOM-killed).
+# prime-rl writes two things per checkpoint: a sharded DCP checkpoint, and an
+# HF-format copy produced by gathering master weights to CPU. At 27B the
+# gather is fatal on this host — every rank materializes the full model, so
+# the kernel killed the run 26 min into "Writing final weight checkpoint":
+#   Out of memory: Killed process (PRIME-RL::SFTTr)
+#   anon-rss: 39.9 GB  shmem-rss: 13.1 GB   <- per rank, x8 ranks
+# Training itself already holds ~325 of the host's 376 GiB (the CPU-offloaded
+# Adam moments are ~109 GiB of that), so there is no room for a 51 GiB
+# per-rank gather on top. The DCP write in the same smoke SUCCEEDED, which is
+# why only the gather is disabled here.
+# CONSEQUENCE: this run produces DCP checkpoints, NOT HF safetensors. Convert
+# before serving with vLLM: scripts/dcp_to_hf.py (runs standalone, single
+# process, when the host is idle and has the full 376 GiB available).
+skip_gather_master_weights = true
+
+[data]
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/datasets/matrl_sft_mt_r9_27b"
+seq_len = 16384
+batch_size = 8
+# micro_batch_size must be 1 whenever cp > 1 (validated in configs/sft.py).
+
+[optim]
+# 1e-5, halved from the 4B's 2e-5 — same reasoning as the 9B arm, and held
+# equal to the 9B so the two scale arms differ only in model size.
+lr = 1e-5
