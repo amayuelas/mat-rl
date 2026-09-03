@@ -25,6 +25,32 @@ from collections import Counter
 from pathlib import Path
 
 
+def _render_ids(renderer, messages, tools) -> list[int]:
+    """Token ids of the training sample, exactly as the trainer builds it.
+
+    Mirrors prime_rl/trainer/sft/data.py: ensure_final_stop=True appends the
+    stop token when the last turn lacks one, which is one more token than a
+    bare render (no-op for ChatML-style templates and for DefaultRenderer). Handles both return shapes of
+    build_training_sample: the (token_ids, loss_mask) tuple of older
+    prime-rl and the RenderedTrainingSample dataclass of >= 0.7.0.
+    """
+    from renderers.base import build_training_sample
+    import inspect
+
+    # Always pass an explicit role filter: DefaultRenderer has no sampled_mask
+    # and build_training_sample refuses role_to_mask=None for it (prime-rl
+    # patch 0004 makes the trainer do the same). For renderers that DO have a
+    # sampled_mask the token_ids are identical either way; only the loss mask
+    # differs, and the filter never looks at it.
+    kwargs = {"role_to_mask": lambda m: m["role"] == "assistant", "tools": tools}
+    if "ensure_final_stop" in inspect.signature(build_training_sample).parameters:
+        kwargs["ensure_final_stop"] = True
+    sample = build_training_sample(renderer, messages, **kwargs)
+    if isinstance(sample, tuple):
+        return list(sample[0])
+    return list(sample.token_ids)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("corpus", type=Path)
@@ -46,7 +72,7 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    from renderers.base import build_training_sample, create_renderer
+    from renderers.base import create_renderer
     from renderers.configs import _CONFIG_BY_NAME
     from transformers import AutoTokenizer
 
@@ -67,13 +93,7 @@ def main() -> int:
     lengths = []
     for row in rows:
         try:
-            input_ids, _ = build_training_sample(
-                renderer,
-                row["messages"],
-                # Matches the trainer's default loss mask (assistant only).
-                role_to_mask=lambda m: m["role"] == "assistant",
-                tools=row.get("tools"),
-            )
+            input_ids = _render_ids(renderer, row["messages"], row.get("tools"))
         except Exception as e:  # noqa: BLE001 — report, don't abort the corpus
             failed[f"{type(e).__name__}: {str(e)[:80]}"] += 1
             continue

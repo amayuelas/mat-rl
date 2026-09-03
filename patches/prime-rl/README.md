@@ -44,6 +44,28 @@ print(f"rendered {ok}/{len(rows)} — expect 20/20; 0/20 means patch 0002 is mis
 PY
 ```
 
+## Delta (NCSA) — prime-rl at `bbb90a1b4`, renderers at `d470786`
+
+The Delta checkout (`/projects/bhoc/aamayuelasfernandez/prime-rl-upgrade`) is
+newer than the base above. There:
+
+* `0002` applies unchanged (applied 2026-09-03).
+* `0001` does NOT apply and is not needed: upstream removed the
+  `DefaultRenderer` guard from `trainer/sft/train.py` … and moved it into
+  `SFTConfig.validate_typed_renderer` (`packages/prime-rl-configs/src/prime_rl/configs/sft.py`),
+  which rejects `renderer.name = "default"` outright. **`0003` is the port of
+  `0001` to that location** (applied 2026-09-03).
+
+```bash
+PRIME=/projects/bhoc/aamayuelasfernandez/prime-rl-upgrade
+git -C "$PRIME" apply patches/prime-rl/0003-configs-sft-allow-explicit-default-renderer.patch
+git -C "$PRIME/deps/renderers" apply patches/prime-rl/0002-default-renderer-defer-unrenderable-prefixes.patch
+```
+
+`scripts/delta_sft.sbatch` greps for both patches at startup and refuses to
+launch without them, because the failure mode of a missing `0002` is a run
+that trains on nothing.
+
 ## What each patch does
 
 ### 0001 — `src/prime_rl/trainer/sft/train.py`
@@ -74,3 +96,20 @@ stay exact or the loss mask would be wrong.
 
 Verified: 100/100 sampled traces render byte-identical to
 `apply_chat_template`; trainable-token fraction 0.502, matching the 9B's 0.504.
+
+### `0004` — trainer: DefaultRenderer needs an explicit role filter (added 2026-09-03)
+
+`trainer/sft/data.py` passes `role_to_mask=None` for the default assistant-only
+loss so the renderer's `sampled_mask` decides. `DefaultRenderer` never populates
+`sampled_mask`, so `build_training_sample` raises `ValueError` on every row; the
+loader catches it, logs a skip, and trains on an **empty dataset** (same silent
+failure as missing `0002`). `0004` uses the role filter whenever the renderer is
+a `DefaultRenderer`. Apply with:
+
+```bash
+git -C "$PRIME" apply /path/to/patches/prime-rl/0004-sft-data-default-renderer-role-filter.patch
+```
+
+Found by `scripts/delta_sft.sbatch --prepare`, whose filter mirrors the trainer's
+call and rendered 0/1123 rows. `scripts/filter_corpus_by_render_length.py` now
+always passes the assistant filter (token counts are identical either way).
