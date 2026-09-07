@@ -98,7 +98,18 @@ for i in $(seq 0 $((REPLICAS-1))); do
   say "  replica $i ready"
 done
 if [ -n "$BANDGAP_GPU" ]; then
+  # DEADLINE, like the replica loop above. Without one this waited forever:
+  # on 2026-09-03 the band-gap venv's interpreter was a symlink into /local,
+  # which had been evicted, so the server died instantly with "No such file or
+  # directory" and the RL launcher sat here for 31 minutes reporting nothing.
+  # A hang that looks identical to a slow load is the worst failure shape.
+  deadline=$((SECONDS+WAIT_S))
   until curl -sf --max-time 10 "http://127.0.0.1:$BAND_GAP_PORT/health" >/dev/null 2>&1; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      say "FATAL band-gap not healthy after ${WAIT_S}s — see $RUN_DIR/bandgap.log"
+      tail -5 "$RUN_DIR/bandgap.log" 2>/dev/null | sed 's/^/    /'
+      exit 1
+    fi
     sleep 5
   done
   say "  band-gap ready"
