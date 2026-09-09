@@ -1,0 +1,62 @@
+# MT smoke: 3 real steps at the production batch size.
+# See configs/rl/delta/qwen35_st_r4_smoke.toml for why this is not a toy.
+# Everything except max_steps/ckpt/output_dir matches qwen35_mt_r4.toml.
+
+max_steps = 3
+seq_len = 8192
+
+output_dir = "/work/nvme/bhoc/aamayuelasfernandez/matrl/runs/rl/smoke_mt_r4"
+
+[deployment]
+# PLACEHOLDER — scripts/delta_rl.sbatch overrides both from the node it lands
+# on (--deployment.num-infer-gpus / --deployment.num-train-gpus), so the same
+# config runs on a 4-GPU A100 node or an 8-GPU one. The values here only apply
+# if you launch `rl` by hand. prime-rl assigns inference GPUs first, then the
+# trainer; the equflashv2 reward pool takes the remaining tail cards.
+num_train_gpus = 2
+num_infer_gpus = 1
+
+[model]
+name = "amayuelas/Qwen3.5-4B-MatRL-MT-SFT-r4"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "qwen3.5"
+
+[trainer.model]
+# 512, not ST's 2048: the MT seq_len is 8192 and episodes are 10 turns, so the
+# logit chunk is what pins a 4B full fine-tune inside 80 GB.
+#
+# The r4 recipe also set fsdp_cpu_offload = true. That key is now mutually
+# exclusive with optim_cpu_offload, which prime-rl defaults to ON and
+# documents as the better trade (offloads the optimizer state without FSDP's
+# H2D all-gather on every param). So the offload is still there — it is just
+# the cheaper form, taken from the default. Setting fsdp_cpu_offload here
+# fails config validation.
+fused_lm_head_token_chunk_size = 512
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 2
+
+[orchestrator]
+batch_size = 8
+group_size = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.source]]
+name = "matrl-multiturn-stability"
+
+[orchestrator.train.source.legacy]
+id = "matrl-multiturn"
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, unconditional_frac = 0.2, rubric_weight_overrides = { group_diversity = 1.5, sun_bonus = 1.0 }, honest_stability = true }

@@ -1,0 +1,68 @@
+# Qwen3.8-27B SFT on Delta — FINISH variant of qwen38_27b_mt.toml.
+#
+# Job 21838751 (gpuH200x8, 2026-09-06) trained all 420 steps in 2h15 but the
+# FINAL DCP checkpoint write failed on 4 of 8 ranks ("unexpected pos 704 vs
+# 598" from torch's zip writer inside dcp_save; quota and OSTs were fine, so
+# likely a transient Lustre I/O fault). The trainer exits before the HF weight
+# gather, so weights/step_420 never appeared. checkpoints/step_280 (+ its HF
+# weights) is complete.
+#
+# This config is the base config plus ckpt.weights_only = true: resuming from
+# step_280 (the launcher passes --ckpt.resume-step -1) reruns steps 281-420,
+# skips ALL DCP trainer-state writes, and writes only weights/step_420 via the
+# safetensors gather (which succeeded twice). The result is the same model the
+# base config would have produced; there is simply no resume state at 420,
+# which nobody needs once the run is over.
+#
+# Launch (same corpus dir, no --prepare):
+#   sbatch --partition=gpuH200x8 --cpus-per-task=96 --time=03:00:00 \
+#          --export=ALL,MATRL_SFT_SKIP_SMOKE=1 scripts/delta_sft.sbatch qwen38_27b_mt_finish
+
+output_dir = "/work/nvme/bhoc/aamayuelasfernandez/matrl/runs/sft/qwen38_27b_mt"
+
+[deployment]
+type = "single_node"
+num_gpus = 8
+gpus_per_node = 8
+
+[renderer]
+# "default" is the CORRECT renderer for Qwen3.8 (not a fallback) — requires
+# patches/prime-rl/0002 (renderers) and 0003 (configs) to be applied to the
+# prime-rl checkout; the launcher refuses to start without them.
+name = "default"
+
+[model]
+name = "Qwen/Qwen3.8-27B"
+# FA2: the prebuilt cu128/torch2.11 wheel is installed in the venv and runs on
+# both A100 (SM80) and H200 (SM90). "auto" would pick FA3 on H200, which is
+# not installed. With cp_style=ulysses the attention kernel is interchangeable.
+attn = "flash_attention_2"
+cp = 4
+cp_style = "ulysses"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 16384
+optim_cpu_offload = true
+
+[model.ac]
+freq = 1
+
+[model.ac_offloading]
+pin_memory = false
+max_inflight_activations = 2
+
+[ckpt]
+# interval is supplied on the CLI by the launcher (one per epoch).
+skip_gather_master_weights = false
+keep_last = 3
+# FINISH-ONLY: skip the 152 GB DCP trainer-state save; the HF weight gather still runs.
+weights_only = true
+
+[data]
+name = "/projects/bhoc/aamayuelasfernandez/mat-rl/datasets/matrl_sft_mt_r9_27b"
+seq_len = 16384
+batch_size = 8
+# micro_batch_size must stay 1: cp > 1 (validated in configs/sft.py).
+
+[optim]
+lr = 1e-5

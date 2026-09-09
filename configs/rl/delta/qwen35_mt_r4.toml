@@ -1,0 +1,80 @@
+# r4 multi-turn RL on NCSA Delta (gpuH200x8) — honest reward.
+#
+# Delta port of configs/rl/qwen35_mt_honest_r4.toml. See the header of
+# configs/rl/delta/qwen35_st_r4.toml for the prime-rl schema migration
+# (group_size / train.source.legacy) — identical here.
+#
+# The trainer memory settings below (fsdp_cpu_offload, the 512-token fused LM
+# head chunk) are the proven 80 GB A100 recipe, kept as-is because that is the
+# card this runs on. On a 141 GB H200 both can go — drop the offload and raise
+# the chunk to 2048 for a straight throughput win. Neither changes the
+# optimization, only where the memory lives.
+#
+# REWARD ENGINE: started by scripts/delta_rl.sbatch. Never launch by hand
+# without MATRL_MLIP_EXPECT_BACKEND set — see the ST config header.
+
+max_steps = 400
+seq_len = 8192
+
+output_dir = "/work/nvme/bhoc/aamayuelasfernandez/matrl/runs/rl/qwen35_mt_r4_delta"
+
+[deployment]
+# PLACEHOLDER — scripts/delta_rl.sbatch overrides both from the node it lands
+# on (--deployment.num-infer-gpus / --deployment.num-train-gpus), so the same
+# config runs on a 4-GPU A100 node or an 8-GPU one. The values here only apply
+# if you launch `rl` by hand. prime-rl assigns inference GPUs first, then the
+# trainer; the equflashv2 reward pool takes the remaining tail cards.
+num_train_gpus = 2
+num_infer_gpus = 1
+
+[model]
+name = "amayuelas/Qwen3.5-4B-MatRL-MT-SFT-r4"
+
+[inference]
+# More KV cache -> more concurrent 10-turn episodes (MT is generation-bound).
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "qwen3.5"
+
+[trainer.model]
+# 512, not ST's 2048: the MT seq_len is 8192 and episodes are 10 turns, so the
+# logit chunk is what pins a 4B full fine-tune inside 80 GB.
+#
+# The r4 recipe also set fsdp_cpu_offload = true. That key is now mutually
+# exclusive with optim_cpu_offload, which prime-rl defaults to ON and
+# documents as the better trade (offloads the optimizer state without FSDP's
+# H2D all-gather on every param). So the offload is still there — it is just
+# the cheaper form, taken from the default. Setting fsdp_cpu_offload here
+# fails config validation.
+fused_lm_head_token_chunk_size = 512
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 20
+
+[orchestrator]
+batch_size = 8
+group_size = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.source]]
+name = "matrl-multiturn-stability"
+
+[orchestrator.train.source.legacy]
+id = "matrl-multiturn"
+# Round-3 exploration capacity: max_evaluations 4 -> 8 (at 4 the policy
+# substituted blind: ~5.3 substitutions vs ~2.1 evals per rollout) and
+# max_turns 8 -> 10 to make the budget spendable — a candidate is only
+# evaluable the turn AFTER it is created, so with retrieve-first and
+# submit-last, 8 turns left ~6 eval slots. Token check (eval-rlmt-800):
+# ~427 tok/turn, 10-turn episodes p50 ~4.3k / max ~7.4k < seq_len 8192.
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, unconditional_frac = 0.2, rubric_weight_overrides = { group_diversity = 1.5, sun_bonus = 1.0 }, honest_stability = true }

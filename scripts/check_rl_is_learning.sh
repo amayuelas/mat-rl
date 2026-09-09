@@ -19,7 +19,8 @@
 # Run this once two checkpoints exist (interval=10, so ~20 steps in) and again
 # mid-run. It is cheap — it reads one shard from each checkpoint.
 set -uo pipefail
-REPO=/share/edc/home/aamayuelasfernandez/mat-rl
+# Path derives from the script location (old cluster /share/edc, Delta /projects/bhoc).
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
 RUN="${1:?usage: check_rl_is_learning.sh <run-dir> [ckpt-a] [ckpt-b]}"
 
@@ -37,7 +38,7 @@ echo "comparing: $(basename "$A")  ->  $(basename "$B")"
 #   9B bf16, frozen,  150 steps : mean|dW| 5.09e-08
 # Anything at or below ~1e-7 per 100 steps means the optimizer is not moving
 # the model and the run should be stopped.
-HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE .venv/bin/python - "$A" "$B" <<'PY'
+HF_HOME="${HF_HOME:-/share/edc/home/aamayuelasfernandez/HUGGINGFACE}" .venv/bin/python - "$A" "$B" <<'PY'
 import glob, sys
 from safetensors import safe_open
 

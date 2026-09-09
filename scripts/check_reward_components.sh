@@ -27,8 +27,11 @@
 # Wire it into any RL launcher's preflight. It costs seconds; the failures it
 # catches cost days.
 set -uo pipefail
-REPO=/share/edc/home/aamayuelasfernandez/mat-rl
-PRIME=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+# Paths derive from the script location so the same file works on the old
+# cluster (/share/edc) and on Delta (/projects/bhoc); PRIME_RL_ROOT overrides.
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PRIME="${PRIME_RL_ROOT:-$(dirname "$REPO")/prime-rl-upgrade}"
+UV="${UV:-$HOME/.uv-latest/uv}"; [ -x "$UV" ] || UV="$REPO/.mlip-envs-delta/.uv-bootstrap/bin/uv"
 QUIET="${1:-}"
 cd "$REPO"
 rc=0
@@ -41,7 +44,7 @@ if "$PRIME/.venv/bin/python" -c "from atomistics.workflows import ElasticMatrixW
   say "  OK   bulk-modulus: atomistics/ElasticMatrixWorkflow importable in the prime-rl venv"
 else
   say "  FAIL bulk-modulus: atomistics NOT importable in $PRIME/.venv"
-  say "       fix: $HOME/.uv-latest/uv pip install --python $PRIME/.venv/bin/python --no-deps 'atomistics>=0.3.8'"
+  say "       fix: $UV pip install --no-config --python $PRIME/.venv/bin/python --no-deps 'atomistics>=0.3.8'"
   say "       (--no-deps: its deps are already present; a full install can move torch)"
   rc=1
 fi

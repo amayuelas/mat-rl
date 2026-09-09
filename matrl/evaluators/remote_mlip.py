@@ -372,6 +372,19 @@ class RemoteMLIPEvaluator:
         self._max_batch = max_batch if max_batch is not None else int(
             os.environ.get("MATRL_MLIP_MAX_BATCH", "256")
         )
+        # DEADLOCK BOUND. Callers hand their CIF to a flusher task and await a
+        # bare Future. If that task ever dies before resolving it — an
+        # exception anywhere outside its inner try, e.g. in _failure_metadata
+        # or set_result — the future is orphaned and the caller waits FOREVER.
+        # It is also silent: self._relax_flush_tasks holds the task, so
+        # asyncio never reports "exception was never retrieved". That is what
+        # froze the 27B RL run on 2026-09-09 (all rollouts blocked, 8 H200s at
+        # 0% for over an hour, nothing in any log). A bounded wait turns that
+        # into an ordinary failed reward — which the rubric already handles —
+        # and the next enqueue respawns the dead flusher.
+        self._future_timeout_s = float(
+            os.environ.get("MATRL_MLIP_FUTURE_TIMEOUT_S", "1800")
+        )
         # Give autobatched backends the whole bounded backlog so TorchSim can
         # dynamically admit as many systems as fit and hot-swap new ones as
         # structures converge. Non-autobatched/unknown backends stay at 32.
@@ -708,7 +721,7 @@ class RemoteMLIPEvaluator:
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         self._score_pending.append((cif, fut))
         self._ensure_score_flusher()
-        e_tot, error, failure_kind, error_code = await fut
+        e_tot, error, failure_kind, error_code = await self._await_flusher(fut, "score", 4)
         if e_tot is None:
             return _nan_result(
                 failure_kind=failure_kind,
@@ -759,7 +772,7 @@ class RemoteMLIPEvaluator:
             return out
         self._ensure_score_flusher()
         for i, fut in pending:
-            e_tot, error, _failure_kind, _error_code = await fut
+            e_tot, error, _failure_kind, _error_code = await self._await_flusher(fut, "score", 4)
             if e_tot is None:
                 if error:
                     logger.warning("remote MLIP energy failed: %s", error)
@@ -1104,30 +1117,66 @@ class RemoteMLIPEvaluator:
                 logger.warning("remote MLIP relax request failed: %s", e)
                 errors = {"__batch__": str(e)}
 
-            for i, (_, fut) in enumerate(batch):
-                if fut.done():
-                    continue
-                indexed_error = errors.get(str(i))
-                batch_error = errors.get("__batch__")
-                error = indexed_error or batch_error
-                if error:
-                    logger.warning("remote MLIP relax error: %s", error)
-                error_text = str(error) if error else None
-                failure_kind, error_code = _failure_metadata(
-                    error_text,
-                    batch_failure=indexed_error is None,
-                    response_code=response_code,
-                    default_code="relax_failed",
-                )
-                fut.set_result(
-                    (
-                        energies[i] if i < len(energies) else None,
-                        relaxed_cifs[i] if i < len(relaxed_cifs) else None,
+            # EVERY future in `batch` must be resolved before this returns.
+            # These futures are already popped off _relax_pending, so nothing
+            # else will ever see them: one escaping exception here strands its
+            # caller forever (see _future_timeout_s).
+            try:
+                for i, (_, fut) in enumerate(batch):
+                    if fut.done():
+                        continue
+                    indexed_error = errors.get(str(i))
+                    batch_error = errors.get("__batch__")
+                    error = indexed_error or batch_error
+                    if error:
+                        logger.warning("remote MLIP relax error: %s", error)
+                    error_text = str(error) if error else None
+                    failure_kind, error_code = _failure_metadata(
                         error_text,
-                        failure_kind,
-                        error_code,
+                        batch_failure=indexed_error is None,
+                        response_code=response_code,
+                        default_code="relax_failed",
                     )
-                )
+                    fut.set_result(
+                        (
+                            energies[i] if i < len(energies) else None,
+                            relaxed_cifs[i] if i < len(relaxed_cifs) else None,
+                            error_text,
+                            failure_kind,
+                            error_code,
+                        )
+                    )
+            finally:
+                for _, fut in batch:
+                    if not fut.done():
+                        logger.error(
+                            "remote MLIP relax future unresolved after the "
+                            "resolution loop — failing it rather than "
+                            "stranding its caller"
+                        )
+                        fut.set_result(
+                            (None, None, "relax resolution aborted",
+                             "infrastructure", "relax_resolution_aborted")
+                        )
+
+
+    async def _await_flusher(self, fut: "asyncio.Future", kind: str, n_fields: int):
+        """Await a flusher-resolved future with a bound (see _future_timeout_s)."""
+        try:
+            return await asyncio.wait_for(fut, self._future_timeout_s)
+        except asyncio.TimeoutError:
+            logger.error(
+                "remote MLIP %s future was never resolved after %.0fs — the "
+                "flusher task died without resolving it. Failing this call so "
+                "the rollout can proceed; the next enqueue respawns a flusher.",
+                kind,
+                self._future_timeout_s,
+            )
+            return (None,) * (n_fields - 3) + (
+                "flusher future timed out",
+                "infrastructure",
+                f"{kind}_flusher_timeout",
+            )
 
     async def relax_score(
         self,
@@ -1170,7 +1219,7 @@ class RemoteMLIPEvaluator:
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         self._relax_pending.setdefault(settings, []).append((cif, fut))
         self._ensure_relax_flusher()
-        e_tot, rcif, error, failure_kind, error_code = await fut
+        e_tot, rcif, error, failure_kind, error_code = await self._await_flusher(fut, "relax", 5)
         if e_tot is None:
             return {
                 **nan,

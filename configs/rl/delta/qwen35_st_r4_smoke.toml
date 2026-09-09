@@ -1,0 +1,62 @@
+# ST smoke: 3 real steps at the production batch size.
+#
+# Deliberately NOT a toy. The point is to (a) prove the whole Delta stack
+# works end to end — HF checkpoint -> vLLM -> legacy matrl env -> equflashv2
+# reward pool -> FSDP trainer -> checkpoint write — and (b) produce a real
+# sec/step so the production run can be sized against the SU balance. A
+# 4-rollout toy would validate (a) and tell you nothing about (b), and (b) is
+# the number the whole plan depends on.
+#
+# Everything except max_steps/ckpt/output_dir matches qwen35_st_r4.toml.
+
+max_steps = 3
+seq_len = 2048
+
+output_dir = "/work/nvme/bhoc/aamayuelasfernandez/matrl/runs/rl/smoke_st_r4"
+
+[deployment]
+# PLACEHOLDER — scripts/delta_rl.sbatch overrides both from the node it lands
+# on (--deployment.num-infer-gpus / --deployment.num-train-gpus), so the same
+# config runs on a 4-GPU A100 node or an 8-GPU one. The values here only apply
+# if you launch `rl` by hand. prime-rl assigns inference GPUs first, then the
+# trainer; the equflashv2 reward pool takes the remaining tail cards.
+num_train_gpus = 2
+num_infer_gpus = 1
+
+[model]
+name = "amayuelas/Qwen3.5-4B-MatRL-ST-SFT-r4"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 8192
+
+[orchestrator.renderer]
+name = "qwen3.5"
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 2048
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+# Write one checkpoint inside the smoke: a run that trains fine but cannot
+# save is a failure you want to discover now, not 18 hours in.
+interval = 2
+
+[orchestrator]
+batch_size = 64
+group_size = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.source]]
+name = "matrl-stability"
+
+[orchestrator.train.source.legacy]
+id = "matrl"
+args = { max_eval_rows = 500, unconditional_frac = 0.2, rubric_weight_overrides = { group_diversity = 1.5, sun_bonus = 1.0 }, honest_stability = true }

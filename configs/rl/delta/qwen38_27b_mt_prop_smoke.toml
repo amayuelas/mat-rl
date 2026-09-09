@@ -1,0 +1,77 @@
+# SMOKE for configs/rl/delta/qwen38_27b_mt_prop.toml: 2 steps at the PRODUCTION
+# batch shape, weights written every step, throwaway output dir. Meant for the
+# gpuH200x8-interactive partition (59 min cap, starts within the hour while
+# the batch partition quotes days): proves HF init -> vLLM (Qwen3.8 arch) ->
+# DefaultRenderer parsers -> legacy matrl env -> equflashv2 pool + band-gap
+# head -> reward components computing -> FSDP-offloaded 27B trainer ->
+# weight write, and measures sec/step. Step 2 may not fit in the cap; step 1
+# plus its weight checkpoint is the pass criterion.
+#   sbatch --partition=gpuH200x8-interactive --time=00:59:00 --mem=1500000M \
+#          -J matrl-rl-smoke scripts/delta_rl.sbatch qwen38_27b_mt_prop_smoke
+max_steps = 2
+seq_len = 49152
+output_dir = "/work/nvme/bhoc/aamayuelasfernandez/matrl/runs/rl/qwen38_27b_mt_prop_smoke"
+
+[deployment]
+# PLACEHOLDER — scripts/delta_rl.sbatch overrides both from the allocation
+# (default 8-GPU split: 2 inference + 5 trainer + 1 reward pool card).
+num_train_gpus = 5
+num_infer_gpus = 2
+
+[model]
+name = "/work/nvme/bhoc/aamayuelasfernandez/matrl/runs/sft/qwen38_27b_mt/weights/step_420"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "default"
+tool_parser = "qwen3.5"
+reasoning_parser = "think"
+
+[trainer.model]
+attn = "flash_attention_2"
+fused_lm_head_token_chunk_size = 512
+# fp32 optimizer state — bf16 froze the 9B at lr 1e-6 (see the 9B config).
+optimization_dtype = "float32"
+reduce_dtype = "float32"
+cp = 1
+cp_style = "ulysses"
+fsdp_cpu_offload = true
+optim_cpu_offload = false
+
+[trainer.model.ac]
+freq = 1
+
+[trainer.ckpt]
+# weights_only lives on the TRAINER ckpt config in prime-rl 0.7.0 (the shared
+# [ckpt] table only carries interval/keep_*); see the header for why.
+weights_only = true
+
+[ckpt]
+interval = 1
+keep_last = 3
+keep_interval = 50
+
+[orchestrator]
+batch_size = 128
+group_size = 16
+oversampling_factor = 1.5
+
+[[orchestrator.pre_batch_filters]]
+type = "zero_advantage"
+enforce = true
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.source]]
+name = "matrl-multiturn-stability"
+
+[orchestrator.train.source.legacy]
+id = "matrl-multiturn"
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, formula_frac = 0.2, unconditional_frac = 0.1, band_gap_frac = 0.1, bulk_modulus_frac = 0.1, property_tools = true, rubric_weight_overrides = { group_diversity = 1.5, sun_marginal = 1.0, sun_bonus = 0.0, band_gap_target = 0.5, bulk_modulus_target = 0.5 }, honest_stability = true }

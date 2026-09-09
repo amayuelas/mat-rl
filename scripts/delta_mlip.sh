@@ -9,9 +9,16 @@
 # Usage:
 #   bash scripts/delta_mlip.sh setup [backend ...]  # default: all four
 #   bash scripts/delta_mlip.sh start-training       # equflashv2 on GPU 0
+#   bash scripts/delta_mlip.sh start-pool           # N equflashv2 replicas
 #   bash scripts/delta_mlip.sh start [run_mlip_servers.sh options]
 #   bash scripts/delta_mlip.sh status
 #   bash scripts/delta_mlip.sh stop
+#
+# start-pool is the RL-training entry point: the reward relax is served one
+# structure at a time, so throughput comes from running many replicas (see the
+# --replicas note in run_mlip_servers.sh). Size it with:
+#   MATRL_DELTA_MLIP_GPUS=5,6,7 MATRL_DELTA_MLIP_REPLICAS=12
+# Both `status` and `stop` need the same two variables to address the pool.
 
 set -euo pipefail
 
@@ -61,14 +68,23 @@ case "$action" in
     exec bash "$REPO_ROOT/scripts/run_mlip_servers.sh" \
       --train-only --gpus "${MATRL_DELTA_TRAIN_GPU:-0}" "$@"
     ;;
+  start-pool)
+    exec bash "$REPO_ROOT/scripts/run_mlip_servers.sh" \
+      --train-only \
+      --gpus "${MATRL_DELTA_MLIP_GPUS:-0}" \
+      --replicas "${MATRL_DELTA_MLIP_REPLICAS:-1}" "$@"
+    ;;
   start)
     exec bash "$REPO_ROOT/scripts/run_mlip_servers.sh" "$@"
     ;;
   status)
-    exec bash "$REPO_ROOT/scripts/run_mlip_servers.sh" --status "$@"
+    # Still defaults to the whole fleet; add --train-only for a pool.
+    exec bash "$REPO_ROOT/scripts/run_mlip_servers.sh" --status \
+      --replicas "${MATRL_DELTA_MLIP_REPLICAS:-1}" "$@"
     ;;
   stop)
-    exec bash "$REPO_ROOT/scripts/run_mlip_servers.sh" --stop "$@"
+    exec bash "$REPO_ROOT/scripts/run_mlip_servers.sh" --stop \
+      --replicas "${MATRL_DELTA_MLIP_REPLICAS:-1}" "$@"
     ;;
   *)
     echo "unknown action: $action (expected setup, start-training, start, status, or stop)" >&2
