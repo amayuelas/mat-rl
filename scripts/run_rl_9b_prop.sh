@@ -51,6 +51,8 @@ export TORCH_NCCL_TRACE_BUFFER_SIZE=0
 # student NOT to emit — a train/rollout mismatch. Keep it off for this
 # lineage; the student reasons in its <think> channel instead.
 export MATRL_XML_REASONING=0
+# ReferenceDB LRU: 32 keys (default 256 measured at 1-2.5 GB/worker of growth)
+export MATRL_REFDB_CACHE_SIZE=32
 
 # --- preflight -------------------------------------------------------------
 [ -f "$CFG" ] || fail "missing $CFG"

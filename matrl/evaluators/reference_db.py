@@ -7,7 +7,7 @@ import threading
 import logging
 import math
 import os
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from typing import TYPE_CHECKING, Any
 
 from pymatgen.analysis.structure_matcher import StructureMatcher
@@ -23,16 +23,52 @@ logger = logging.getLogger(__name__)
 _RefEntry = tuple[str | None, Any, float | None, int | None, float | None, float | None]
 
 
+class _LRUCache(OrderedDict):
+    """Dict with a maximum key count; least-recently-used key is evicted.
+
+    Drop-in for the plain dicts ReferenceDB used: supports `key in cache`,
+    `cache[key]` (refreshes recency) and `cache[key] = rows`. Nothing here
+    relied on defaultdict's implicit insertion, so no default factory.
+    """
+
+    def __init__(self, maxsize: int) -> None:
+        super().__init__()
+        self._maxsize = max(1, int(maxsize))
+
+    def __getitem__(self, key):
+        value = super().__getitem__(key)
+        self.move_to_end(key)
+        return value
+
+    def __setitem__(self, key, value) -> None:
+        if key in self:
+            self.move_to_end(key)
+        super().__setitem__(key, value)
+        while len(self) > self._maxsize:
+            self.popitem(last=False)
+
+
 class ReferenceDB:
     """Materials Project structure index for novelty checks."""
 
     def __init__(self) -> None:
         self._matcher = StructureMatcher(ltol=0.3, stol=0.3, angle_tol=5.0)
-        self._by_formula: dict[str, list[_RefEntry]] = defaultdict(list)
+        # BOUNDED caches (2026-09-08). These were unbounded defaultdicts, and
+        # every entry holds full pymatgen Structure objects — `_fetch_chemsys`
+        # stores EVERY MP entry in a chemical system, often hundreds per key.
+        # Each of 8 env workers grew its own copy across thousands of rollouts
+        # with no eviction. The 9B RL run was killed by the host OOM killer
+        # five times, always after 4-10 h with host `available` creeping from
+        # ~136 GiB to zero, while the trainer's own RSS stayed flat at ~41 GiB:
+        # the kernel shot the biggest process, not the growing one. An LRU
+        # bound keeps the hit rate for the agent's repeated lookups while
+        # capping memory; cache misses only cost a re-fetch.
+        cache_size = int(os.environ.get("MATRL_REFDB_CACHE_SIZE", "32"))
+        self._by_formula: dict[str, list[_RefEntry]] = _LRUCache(cache_size)
         # Element-list lookups hit MP's chemsys endpoint, which we cache by a
         # canonical (sorted) element-tuple key so repeated `lookup_similar`
         # calls from the agent stay cheap.
-        self._by_chemsys: dict[tuple[str, ...], list[_RefEntry]] = defaultdict(list)
+        self._by_chemsys: dict[tuple[str, ...], list[_RefEntry]] = _LRUCache(cache_size)
         # Single-flight, per cache KEY. A process-wide lock used to wrap every
         # fetch, which serialized all reference lookups across every concurrent
         # rollout: measured on the r5 pilot (250 rollouts, 64-way concurrency)
@@ -46,7 +82,12 @@ class ReferenceDB:
         # coroutines cannot create two locks for the same key — CPython would
         # not preempt inside these lines today, but relying on that is how such
         # bugs get written.
-        self._key_locks: dict[Any, asyncio.Lock] = {}
+        # Also bounded: one Lock per distinct key, previously never evicted.
+        # Small per entry, but the same unbounded-growth shape as the caches.
+        # Sized 4x the cache so a lock is only evicted long after its key is,
+        # keeping single-flight intact for anything still in the cache; the
+        # worst case for an evicted lock is one duplicate MP fetch.
+        self._key_locks: dict[Any, asyncio.Lock] = _LRUCache(cache_size * 4)
         self._key_locks_guard = threading.Lock()
 
     def _lock_for(self, key: Any) -> asyncio.Lock:
