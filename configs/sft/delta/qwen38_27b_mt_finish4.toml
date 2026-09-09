@@ -1,0 +1,65 @@
+# Qwen3.8-27B SFT on Delta — FINISH variant on FOUR H200s.
+#
+# Same as qwen38_27b_mt_finish.toml (resume from step_280, weights_only) but
+# on half a node so it can backfill into partial-node gaps: cp=4 stays, dp
+# drops from 2 to 1, so the 8-sequence batch runs sequentially on one group
+# (~2x the per-step time of 8 GPUs, ~85 min for steps 281-420, same SU).
+# Memory: the 8-GPU run peaked at 35.6 GiB/card; halving the ranks roughly
+# doubles the sharded params/grads/moments per card -> ~60-95 GiB, fine on
+# 141 GB. The 8-rank DCP checkpoint is resharded by DCP on load; the
+# dataloader falls back to rank_0's state (global step counter, so the data
+# position is consistent) with a warning.
+#
+# Launch (node is SHARED, so --mem must not be 0):
+#   sbatch --partition=gpuH200x8 --gpus-per-node=4 --cpus-per-task=48 --mem=500G \
+#          --time=03:00:00 --export=ALL,MATRL_SFT_SKIP_SMOKE=1 \
+#          scripts/delta_sft.sbatch qwen38_27b_mt_finish4
+
+output_dir = "/work/nvme/bhoc/aamayuelasfernandez/matrl/runs/sft/qwen38_27b_mt"
+
+[deployment]
+type = "single_node"
+num_gpus = 4
+gpus_per_node = 4
+
+[renderer]
+# "default" is the CORRECT renderer for Qwen3.8 (not a fallback) — requires
+# patches/prime-rl/0002 (renderers) and 0003 (configs) to be applied to the
+# prime-rl checkout; the launcher refuses to start without them.
+name = "default"
+
+[model]
+name = "Qwen/Qwen3.8-27B"
+# FA2: the prebuilt cu128/torch2.11 wheel is installed in the venv and runs on
+# both A100 (SM80) and H200 (SM90). "auto" would pick FA3 on H200, which is
+# not installed. With cp_style=ulysses the attention kernel is interchangeable.
+attn = "flash_attention_2"
+cp = 4
+cp_style = "ulysses"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 16384
+optim_cpu_offload = true
+
+[model.ac]
+freq = 1
+
+[model.ac_offloading]
+pin_memory = false
+max_inflight_activations = 2
+
+[ckpt]
+# interval is supplied on the CLI by the launcher (one per epoch).
+skip_gather_master_weights = false
+keep_last = 3
+# FINISH-ONLY: skip the 152 GB DCP trainer-state save; the HF weight gather still runs.
+weights_only = true
+
+[data]
+name = "/projects/bhoc/aamayuelasfernandez/mat-rl/datasets/matrl_sft_mt_r9_27b"
+seq_len = 16384
+batch_size = 8
+# micro_batch_size must stay 1: cp > 1 (validated in configs/sft.py).
+
+[optim]
+lr = 1e-5
