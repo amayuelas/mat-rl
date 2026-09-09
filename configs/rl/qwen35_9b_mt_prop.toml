@@ -41,7 +41,7 @@
 #   MATRL_XML_REASONING=0                         this lineage reasons in the
 #     native <think> channel; the env's XML nudge would demand exactly the
 #     format the cold start trains the model NOT to emit.
-max_steps = 110
+max_steps = 40
 seq_len = 32768
 
 output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_9b_mt_prop"
@@ -79,7 +79,7 @@ num_infer_gpus = 3
 # (reward 2.16 -> 3.12, entropy 1.555 -> 1.335) and loses only Adam
 # momentum, which is cheap to rebuild at step 30 of 200.
 # max_steps is 170 accordingly: 30 already done + 170 = the intended 200.
-name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/_9b_stage5_step20/step_20"
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/_9b_stage8_step70/step_70"
 
 [inference]
 gpu_memory_utilization = 0.85
