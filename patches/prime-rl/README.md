@@ -113,3 +113,21 @@ git -C "$PRIME" apply /path/to/patches/prime-rl/0004-sft-data-default-renderer-r
 Found by `scripts/delta_sft.sbatch --prepare`, whose filter mirrors the trainer's
 call and rendered 0/1123 rows. `scripts/filter_corpus_by_render_length.py` now
 always passes the assistant filter (token counts are identical either way).
+
+### `0005` — RL trainer: NCCL weight broadcast with `fsdp_cpu_offload` (added 2026-09-07, Delta)
+
+`trainer/rl/broadcast/nccl.py` resolves each layer's DTensors with
+`full_tensor()` and hands the result to `PyNcclCommunicator.broadcast`, which
+asserts the tensor is on the communicator's CUDA device. With
+`fsdp_cpu_offload = true` (the only trainer layout that fits a 27B full
+fine-tune with fp32 Adam) the shards live on the host, `full_tensor()` gathers
+on the host, and every weight sync dies with
+`AssertionError: this nccl communicator is created to work on cuda:0, but the
+input tensor is on cpu` (Delta smoke 21866088). `0005` records the communicator
+device and moves each resolved tensor onto it before preprocessing/broadcast.
+Generated against Delta's prime-rl `bbb90a1b4`; `scripts/delta_rl.sbatch`
+greps for it at startup.
+
+```bash
+git -C "$PRIME" apply /path/to/patches/prime-rl/0005-rl-nccl-broadcast-move-offloaded-weights-to-device.patch
+```
