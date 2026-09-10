@@ -1,4 +1,9 @@
-# Eval runbook
+# Eval runbook (LEGACY — 200-step protocol)
+
+> **Superseded 2026-09-10 by [`evals/README.md`](../evals/README.md)** — the
+> `evals/` pipeline (500 steps / fmax 0.02, orb-mpa + esen held out, E_hull ≤ 0
+> headline, property-conditioned tracks, one CLI). Every hard-won rule below is
+> enforced by its preflight; this file stays as the record of why.
 
 The one documented way to evaluate a model. Written after 2026-08-03/04, where
 an ad-hoc run took ~20h instead of ~4h — **almost every failure was silent**:

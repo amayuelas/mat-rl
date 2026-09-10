@@ -1,5 +1,7 @@
 #!/usr/bin/env python
-"""Compute PLaID-aligned S.U.N. metrics from saved eval runs.
+"""LEGACY judge (200-step protocol) — superseded by evals/judge.py.
+
+Compute PLaID-aligned S.U.N. metrics from saved eval runs.
 
 vf-eval results don't carry env state, so final structures are reconstructed:
 - single-turn: parse the <structure> block from the completion.
@@ -71,130 +73,10 @@ RELAX_STEPS = int(os.environ.get("MATRL_JUDGE_RELAX_STEPS", "200"))
 RELAX_FMAX = float(os.environ.get("MATRL_JUDGE_RELAX_FMAX", "0.02"))
 
 
-def _tool_calls(msg: dict):
-    for tc in msg.get("tool_calls") or []:
-        if isinstance(tc, str):
-            tc = json.loads(tc)
-        fn = tc.get("function") or tc
-        name = fn.get("name") or tc.get("name")
-        args = fn.get("arguments") or tc.get("arguments") or "{}"
-        if isinstance(args, str):
-            try:
-                args = json.loads(args)
-            except json.JSONDecodeError:
-                continue
-        yield name, args
-
-
-def reconstruct_mt(completion: list[dict], submit_fallback: bool = False):
-    """Replay the tool transcript to the submitted structure.
-
-    Strict by default: returns the explicitly submitted candidate, or None if
-    the agent never submitted a valid candidate — the headline metric, which
-    holds the agent to actually committing within its turn budget.
-
-    ``submit_fallback=True`` is a DIAGNOSTIC ONLY (opt-in via --submit-fallback):
-    it falls back to the best evaluated candidate (lowest finite e_above_hull)
-    when there is no explicit submit. Useful to quantify how much score the
-    no-submit episodes are leaving on the table, but it is not how we score the
-    agent — we want genuine in-budget submission, not an auto-promoted fallback.
-
-    The fallback takes the LAST successfully-proposed candidate — where the
-    agent ended up, not the best thing it built.
-
-    It deliberately does NOT pick the best-scoring evaluated candidate, even
-    though that data is available. Choosing the candidate with the lowest
-    e_above_hull selects on the exact quantity the judge then reports, so the
-    resulting SUN is optimised against the metric. Measured on the Qwen3.5-4B
-    base model's mt_id (800 rollouts), best-evaluated selection gave a held-out
-    consensus of 15 vs single-turn's 6 — an advantage that came substantially
-    from best-of-N selection on the judged quantity rather than from better
-    chemistry. Last-proposed keeps the fallback a single, unselected structure,
-    which is what makes it comparable to the single-turn track (where the model
-    emits exactly one structure and gets no second pick).
-
-    Why a fallback is needed at all: strict reconstruction requires an explicit
-    `submit`. The base model submitted in 2 of 800 mt_id rollouts while
-    proposing in 781 and evaluating in 441, so the strict number measured
-    submit-rate, not structure quality — 2 reconstructed against the 240 the
-    env's own rubric had accepted as valid.
-
-    ``MATRL_FALLBACK_BEST_EVALUATED=1`` restores the best-evaluated behaviour
-    for diagnostics (quantifying how much the agent left on the table), but it
-    must not be used for reported SUN.
-    """
-    candidates: dict[str, object] = {}
-    order = 0
-    pending: list[str] = []  # candidate ids awaiting tool-result confirmation
-    evals: dict[str, float] = {}  # candidate_id -> e_above_hull (finite only)
-    submitted = None
-    for msg in completion:
-        if msg.get("role") == "assistant":
-            for name, args in _tool_calls(msg):
-                if name == "propose_structure":
-                    cid = f"c{order}"
-                    order += 1
-                    try:
-                        candidates[cid] = wyckoff_to_structure(
-                            str(args.get("wyckoff_text", "")).strip()
-                        )
-                    except Exception:
-                        candidates[cid] = None
-                elif name == "substitute_element":
-                    cid = str(args.get("candidate_id"))
-                    s = candidates.get(cid)
-                    if s is not None:
-                        try:
-                            s2 = s.copy()
-                            s2.replace(int(args["site_index"]), str(args["new_element"]))
-                            candidates[cid] = s2
-                        except Exception:
-                            pass
-                elif name == "submit":
-                    sid = str(args.get("candidate_id"))
-                    if candidates.get(sid) is not None:
-                        submitted = candidates[sid]
-        elif msg.get("role") == "tool":
-            content = msg.get("content") or ""
-            payload = None
-            for loader in (ast.literal_eval, json.loads):
-                try:
-                    payload = loader(content)
-                    break
-                except (ValueError, SyntaxError, TypeError):
-                    continue
-            if not isinstance(payload, dict):
-                continue
-            # keep candidate numbering honest if env rejected a propose
-            if "candidate_id" in payload and "valid" in payload:
-                pending.append(payload["candidate_id"])
-            # record evaluate_structure (and submit) readouts for the fallback
-            cid = payload.get("candidate_id")
-            eh = payload.get("e_above_hull")
-            if cid is not None and isinstance(eh, (int, float)) and eh == eh:
-                evals[str(cid)] = float(eh)
-    if submitted is None and submit_fallback:
-        if evals and os.environ.get("MATRL_FALLBACK_BEST_EVALUATED") == "1":
-            # Diagnostic only — selects on the judged quantity. Never report.
-            best_id = min(evals, key=lambda k: evals[k])
-            submitted = candidates.get(best_id)
-        if submitted is None:  # last candidate the agent managed to build
-            for cid in reversed(list(candidates)):
-                if candidates[cid] is not None:
-                    submitted = candidates[cid]
-                    break
-    return submitted
-
-
-def reconstruct_st(completion: list[dict]):
-    text = completion[-1].get("content") or "" if completion else ""
-    if "<structure>" not in text:
-        return None
-    block = text.split("<structure>", 1)[1].split("</structure>", 1)[0]
-    try:
-        return wyckoff_to_structure(block.strip())
-    except Exception:
-        return None
+# Reconstruction now lives in evals/reconstruct.py (the evals/ pipeline is the
+# canonical evaluator; this script is kept to reproduce the 200-step results).
+# Re-exported so scripts/calibrate_relax_protocol.py keeps importing from here.
+from evals.reconstruct import _tool_calls, reconstruct_mt, reconstruct_st  # noqa: E402,F401
 
 
 async def score_all(structs, chgnet, per_struct_timeout=120):

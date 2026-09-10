@@ -1,0 +1,153 @@
+"""Track registry: what each evaluation track asks the model, and how.
+
+A track is a family (what is being conditioned on) x a lineage (single- or
+multi-turn environment). This module is the ONLY place that knows how a track
+maps onto a verifiers environment and its arguments; generate.py hands the
+result to vf-eval, judge.py and report.py use the same objects to know which
+tracks are property-conditioned.
+
+    >>> select("id,bulk", "both", protocol)
+    [st_id, mt_id, st_bulk, mt_bulk]
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from evals.protocol import Protocol
+
+FAMILIES: tuple[str, ...] = ("id", "ood", "uncond", "bandgap", "bulk")
+LINEAGES: tuple[str, ...] = ("st", "mt")
+
+FAMILY_DESCRIPTIONS = {
+    "id": "in-domain: composition-conditioned prompts from the MP-20 validation split",
+    "ood": "out-of-domain: composition-conditioned prompts from WBM",
+    "uncond": "unconditional: identical bare prompts, diversity from sampling",
+    "bandgap": "conditioned on a band-gap bin (wide / moderate / low), composition free",
+    "bulk": "conditioned on a bulk-modulus threshold, composition free",
+}
+
+ENV_IDS = {"st": "matrl", "mt": "matrl-multiturn"}
+
+# Rubric weights that make the property reward functions exist at all. The
+# rubric only registers a reward whose weight is non-zero (matrl/rubrics/
+# builder.py), so without this a property track's rollouts carry no
+# band_gap_target_reward / bulk_modulus_target_reward column and the
+# reward's own hit-rate (the reference view) cannot be read back. The SUN
+# judging is independent of these weights.
+PROPERTY_RUBRIC_WEIGHTS = {"band_gap_target": 0.5, "bulk_modulus_target": 0.5}
+
+
+@dataclass(frozen=True)
+class Track:
+    family: str
+    lineage: str
+    env_id: str
+    env_args: dict[str, Any]
+
+    @property
+    def name(self) -> str:
+        return f"{self.lineage}_{self.family}"
+
+    @property
+    def prop(self) -> str | None:
+        """Conditioned property: 'band_gap' | 'bulk_modulus' | None."""
+        return {"bandgap": "band_gap", "bulk": "bulk_modulus"}.get(self.family)
+
+    @property
+    def needs_band_gap_server(self) -> bool:
+        # Generation: the rubric's band-gap reward and (MT) the predict_band_gap
+        # tool both call the served head. Judging needs it for band gap too.
+        return self.family == "bandgap"
+
+    @property
+    def is_multi_turn(self) -> bool:
+        return self.lineage == "mt"
+
+    def __repr__(self) -> str:  # keeps doctest-style listings readable
+        return self.name
+
+
+def build_track(family: str, lineage: str, protocol: Protocol) -> Track:
+    if family not in FAMILIES:
+        raise ValueError(f"unknown track family {family!r}; expected one of {FAMILIES}")
+    if lineage not in LINEAGES:
+        raise ValueError(f"unknown lineage {lineage!r}; expected one of {LINEAGES}")
+
+    # honest_stability: the r3+ rubric — the structure is relaxed by the
+    # training reward before scoring, exactly as during training. Applies to
+    # every track so rollout-time rewards stay comparable across tracks.
+    args: dict[str, Any] = {"honest_stability": True}
+    n = protocol.sampling.n_prompts
+
+    if family == "ood":
+        args["wbm_parquet"] = str(protocol.tracks.get("ood", {}).get("wbm_parquet"))
+    elif family == "uncond":
+        args["unconditional_eval_n"] = n
+    elif family in ("bandgap", "bulk"):
+        # Every prompt is property-conditioned; composition is left free.
+        args.update({"formula_frac": 0.0, "unconditional_frac": 0.0})
+        if family == "bandgap":
+            args["band_gap_frac"] = 1.0
+            cond = protocol.band_gap_condition()
+            if cond != "ladder":
+                args["band_gap_bin_name"] = cond
+        else:
+            args["bulk_modulus_frac"] = 1.0
+            cond = protocol.bulk_condition()
+            if cond != "ladder":
+                args["bulk_modulus_threshold_gpa"] = float(cond)
+        args["rubric_weight_overrides"] = dict(PROPERTY_RUBRIC_WEIGHTS)
+
+    if lineage == "mt":
+        args["max_turns"] = protocol.multi_turn.max_turns
+        args["max_evaluations"] = protocol.multi_turn.max_evaluations
+        if family in ("bandgap", "bulk"):
+            # predict_band_gap / calculate_bulk_modulus tools, as in training.
+            args["property_tools"] = True
+
+    return Track(family=family, lineage=lineage, env_id=ENV_IDS[lineage], env_args=args)
+
+
+def parse_families(spec: str | None) -> list[str]:
+    """'id,bulk' -> ['id', 'bulk'];  None / '' / 'all' -> every family."""
+    if not spec or spec.strip().lower() == "all":
+        return list(FAMILIES)
+    out: list[str] = []
+    for item in spec.split(","):
+        item = item.strip().lower()
+        if not item:
+            continue
+        if item not in FAMILIES:
+            raise ValueError(
+                f"unknown track {item!r}; choose from {', '.join(FAMILIES)} (or 'all')"
+            )
+        if item not in out:
+            out.append(item)
+    return out
+
+
+def parse_lineages(spec: str | None) -> list[str]:
+    """'st' | 'mt' | 'both' (default) -> lineages, single-turn first."""
+    value = (spec or "both").strip().lower()
+    if value == "both":
+        return list(LINEAGES)
+    if value in LINEAGES:
+        return [value]
+    raise ValueError(f"lineage must be st, mt or both (got {spec!r})")
+
+
+def select(tracks: str | None, lineage: str | None, protocol: Protocol) -> list[Track]:
+    """Tracks to run, grouped by family in FAMILIES order, st before mt."""
+    return [
+        build_track(f, l, protocol)
+        for f in parse_families(tracks)
+        for l in parse_lineages(lineage)
+    ]
+
+
+def from_name(name: str, protocol: Protocol) -> Track:
+    """'mt_bulk' -> Track (inverse of Track.name)."""
+    lineage, _, family = name.partition("_")
+    return build_track(family, lineage, protocol)

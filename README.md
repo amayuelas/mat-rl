@@ -435,6 +435,20 @@ is the conjunction. The `pb_free_perovskite` prompt type routes through
 `constraint_satisfied`, so the training reward's hard constraint gate zeroes
 Pb-containing candidates automatically if these prompts ever enter training.
 
+## Evaluation
+
+`evals/` is the canonical evaluator — one protocol file, one CLI:
+
+```bash
+.venv/bin/python evals/run.py generate <name> --model <weights|api-id> --tracks id,ood,uncond,bandgap,bulk --lineage mt
+.venv/bin/python evals/run.py judge <name>      # relax 500/0.02 on every judge, S.U.N. + property hits, consensus
+.venv/bin/python evals/run.py report            # results/RESULTS.md
+```
+
+Protocol, tracks and guarantees: [`evals/README.md`](evals/README.md).
+The 200-step scripts (`scripts/eval_pipeline.sh` & co.) are legacy and only
+reproduce `results/RESULTS-legacy-200steps.md`.
+
 ## Tests
 
 ```bash
