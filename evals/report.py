@@ -268,7 +268,18 @@ def build(out: Path = OUT) -> Path:
         stamp = stamps[key]
         judges = stamp.get("protocol", {}).get("judges", {})
         ref = judges.get("reference", "equflashv2")
-        heldout = list(judges.get("heldout", []))
+        # Columns = the held-out judges that actually judged something in
+        # this group (a run judged with an optional judge standing in for an
+        # unavailable one must show that column, not an empty one), in the
+        # protocol's heldout-then-optional order.
+        present: set[str] = set()
+        for d in dirs:
+            for r in _load(d).values():
+                present.update(j for j, e in (r.get("judges") or {}).items() if e.get("role") == "heldout")
+        order = list(judges.get("heldout", [])) + list(judges.get("optional", []))
+        heldout = [j for j in order if j in present] + sorted(present - set(order))
+        if not heldout:
+            heldout = list(judges.get("heldout", []))
         ordered = [d for m in MODEL_ORDER for d in dirs if d.name == m]
         ordered += [d for d in dirs if d not in ordered]
         body.append(header(key[0], stamp, ref, heldout))

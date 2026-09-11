@@ -147,9 +147,14 @@ def preflight(
     if orphans:
         add(f"{orphans} orphaned vf-eval/EnvWorker processes alive — they steal GPUs and write into the output tree; kill them first")
 
+    # A run dir counts as "used" once it holds a manifest or a track dir; the
+    # launcher's own generate.log / pgids do not (--detach creates them first).
     d = run_dir(name)
-    if d.exists() and not resume:
-        add(f"{d} already exists — pick another name, delete it, or pass --resume to skip finished tracks")
+    used = d.exists() and (
+        manifest_path(name).is_file() or any(p.is_dir() for p in d.iterdir())
+    )
+    if used and not resume:
+        add(f"{d} already holds a run — pick another name, delete it, or pass --resume to skip finished tracks")
 
     env_file = REPO / ".env"
     env_text = env_file.read_text() if env_file.is_file() else ""
@@ -220,7 +225,9 @@ def start_vllm(model: str, gpus: str, port: int, log: Path, mem_util: float) -> 
 # generation
 
 
-def rollout_env(fleet: dict[str, list[fleet_mod.Server]], protocol: Protocol) -> dict[str, str]:
+def rollout_env(
+    fleet: dict[str, list[fleet_mod.Server]], protocol: Protocol, *, xml_reasoning: bool = True
+) -> dict[str, str]:
     """Environment the vf-eval children run with: reward + band-gap routing."""
     reward = protocol.judges.reference
     servers = fleet.get(reward) or []
@@ -229,6 +236,11 @@ def rollout_env(fleet: dict[str, list[fleet_mod.Server]], protocol: Protocol) ->
         "HF_HOME": HF_HOME,
         "CHGNET_DEVICE": "cpu",
         "MACE_DEVICE": "cpu",
+        # Whether the multi-turn system prompt demands literal <reasoning> XML
+        # (the Gemini-era workaround). Models trained r8+ reason in the native
+        # think channel and were trained with this OFF; evaluating them with it
+        # on makes them reason twice. Must match how the model was trained.
+        "MATRL_XML_REASONING": "1" if xml_reasoning else "0",
         # Rollout-time reward = the training reward, fanned over every replica.
         "MATRL_MLIP_SCORE_URL": servers[0].score_url,
         "MATRL_MLIP_RELAX_URL": fleet_mod.relax_url_list(servers),
@@ -276,6 +288,7 @@ def generate(
     vllm_port: int = 8313,
     mem_util: float = 0.85,
     thinking: bool = True,
+    xml_reasoning: bool = True,
     resume: bool = False,
     log=print,
 ) -> int:
@@ -303,6 +316,7 @@ def generate(
     manifest["model"] = model
     manifest["mode"] = mode
     manifest["thinking"] = thinking
+    manifest["xml_reasoning"] = xml_reasoning
     write_manifest(name, manifest)
 
     if mode != "local":
@@ -330,7 +344,6 @@ def generate(
         else:
             model_id, base_url, key_var = model, "https://api.openai.com/v1", "OPENAI_API_KEY"
 
-        env = rollout_env(pf.fleet, protocol)
         expected = protocol.sampling.rollouts_per_track
         failed = 0
         for track in tracks:
@@ -338,8 +351,22 @@ def generate(
             if resume and entry.get("status") == "ok":
                 log(f"  skip {track.name} (already complete)")
                 continue
+            # Re-discover the fleet per track: reward replicas added while an
+            # earlier track was running are picked up by the next one.
+            fleet = fleet_mod.discover()
+            reward_replicas = fleet.get(protocol.judges.reference) or []
+            if not reward_replicas:
+                log(f"  FAIL {track.name}: no {protocol.judges.reference} server up")
+                failed += 1
+                continue
+            env = rollout_env(fleet, protocol, xml_reasoning=xml_reasoning)
+            log(f"  reward replicas: {', '.join(f':{s.port}' for s in reward_replicas)}")
+            # Any track that reaches this point is being (re)generated from
+            # scratch -- complete tracks were skipped above -- so a partial
+            # directory from an interrupted attempt must go, or vf-eval adds a
+            # second results.jsonl and verification fails.
             out_dir = d / track.name
-            if out_dir.exists() and not resume:
+            if out_dir.exists():
                 shutil.rmtree(out_dir)
             out_dir.mkdir(parents=True, exist_ok=True)
             cmd = vf_eval_cmd(

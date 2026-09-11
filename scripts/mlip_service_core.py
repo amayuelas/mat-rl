@@ -84,15 +84,29 @@ def _checkpoint_supported_atomic_numbers(checkpoint_path: str) -> frozenset[int]
             f"checkpoint {checkpoint_path!r} has no config.model mapping"
         )
 
-    type_map = model.get("type_map")
-    if isinstance(type_map, Mapping) and type_map:
+    # FairChem "hydra" checkpoints (eSEN, eqV2-hydra) nest the backbone's
+    # settings under config.model.backbone; flat checkpoints keep them on
+    # config.model. Look in both, model first.
+    sections = [model]
+    backbone = model.get("backbone")
+    if isinstance(backbone, Mapping):
+        sections.append(backbone)
+
+    type_map = next(
+        (s["type_map"] for s in sections if isinstance(s.get("type_map"), Mapping) and s["type_map"]),
+        None,
+    )
+    if type_map:
         supported = frozenset(int(z) for z in type_map)
     else:
-        max_num_elements = model.get("max_num_elements")
+        max_num_elements = next(
+            (s["max_num_elements"] for s in sections if s.get("max_num_elements") is not None),
+            None,
+        )
         if max_num_elements is None:
             raise RuntimeError(
-                f"checkpoint {checkpoint_path!r} declares neither "
-                "config.model.type_map nor config.model.max_num_elements"
+                f"checkpoint {checkpoint_path!r} declares neither type_map nor "
+                "max_num_elements under config.model or config.model.backbone"
             )
         # FairChem models use the atomic number itself as an embedding index,
         # so nn.Embedding(N, ...) accepts Z < N. Cap at the real periodic table.
@@ -458,6 +472,14 @@ def _hf_download(repo: str, filename: str, token: str | None) -> str:
     import huggingface_hub
     from huggingface_hub import hf_hub_download
 
+    # No explicit HF_TOKEN -> use the cached login ($HF_HOME/token), which is
+    # what hf_hub_download does anyway; the direct-URL fallback below must
+    # send the same token or a gated repo answers 401 there too.
+    if not token:
+        try:
+            token = huggingface_hub.get_token()
+        except Exception:  # noqa: BLE001
+            token = None
     print(f"huggingface_hub {huggingface_hub.__version__}; downloading {repo}/{filename}")
     try:
         return hf_hub_download(repo, filename, token=token)

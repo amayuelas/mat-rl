@@ -37,11 +37,15 @@ from evals.protocol import load_protocol  # noqa: E402
 
 
 def _log_to(path: Path):
+    """Append to the run log; echo to the terminal only when there is one
+    (a --detach child already has stdout redirected into that same log)."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    echo = sys.stdout.isatty()
 
     def log(msg: str) -> None:
         line = f"[{datetime.now():%F %T}] {msg}"
-        print(line, flush=True)
+        if echo:
+            print(line, flush=True)
         with open(path, "a") as fh:
             fh.write(line + "\n")
 
@@ -82,7 +86,8 @@ def cmd_generate(args) -> int:
     failed = gen.generate(
         args.name, model=args.model, mode=args.mode, tracks=tracks, protocol=protocol,
         gpus=args.gpus, vllm_port=args.vllm_port, mem_util=args.gpu_mem_util,
-        thinking=not args.no_thinking, resume=args.resume, log=log,
+        thinking=not args.no_thinking, xml_reasoning=not args.no_xml_reasoning,
+        resume=args.resume, log=log,
     )
     return 1 if failed else 0
 
@@ -146,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--vllm-port", type=int, default=8313)
     sp.add_argument("--gpu-mem-util", type=float, default=0.85)
     sp.add_argument("--no-thinking", action="store_true", help="disable the thinking channel (legacy v6 protocol)")
+    sp.add_argument("--no-xml-reasoning", action="store_true",
+                    help="drop the <reasoning>-XML instruction from the MT prompt (models trained r8+ with MATRL_XML_REASONING=0)")
     sp.add_argument("--resume", action="store_true", help="skip tracks already complete in this run")
     sp.add_argument("--detach", action="store_true", help="run in the background (see status / stop)")
     sp.set_defaults(fn=cmd_generate)
