@@ -126,10 +126,27 @@ class Judge:
         return await asyncio.gather(*(one(s) for s in structs))
 
 
+# Judge-time client bounds. A batched judge (esen, equflashv2) relaxes a whole
+# work list to 500 steps before answering, which can take well over the
+# client's rollout-time defaults (30 min per future, 1 h per request); the
+# 2026-09-10 mt_id pass died that way with the server still computing. Judging
+# is offline, so wait as long as it takes. Work-list size is deliberately NOT
+# overridden: the client's default is backend-aware (512 for autobatched
+# backends, 32 otherwise) and a server rejects anything over its own limit.
+JUDGE_CLIENT_ENV = {
+    "MATRL_MLIP_FUTURE_TIMEOUT_S": "14400",
+    "MATRL_MLIP_TIMEOUT_S": "14400",
+}
+
+
 def build_judges(protocol: Protocol, requested: list[str] | None) -> tuple[Judge, list[Judge]]:
     """(reference judge, held-out judges) from whatever fleet is up."""
+    import os
+
     from matrl.evaluators.mp_convex_hull import global_hull_cache
 
+    for k, v in JUDGE_CLIENT_ENV.items():
+        os.environ.setdefault(k, v)
     fleet = fleet_mod.discover()
     print("[judge] fleet:\n" + fleet_mod.describe(fleet), file=sys.stderr)
     heldout_names = list(requested) if requested else list(protocol.judges.heldout)
