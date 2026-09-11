@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import statistics
 import sys
 import time
@@ -170,15 +171,45 @@ def build_judges(protocol: Protocol, requested: list[str] | None) -> tuple[Judge
 # S.U.N.
 
 
-def sun_flags(structs: list, e_hulls: list, train: list, threshold: float) -> list[dict]:
+# Prototype (species-blind) novelty is a diagnostic that no table reports, and
+# it is what made judging slow: fit_anonymous against every MP entry of the
+# chemsys, with a 20 s timeout per candidate, ~150 candidates per judge at the
+# metastable threshold -> ~1 h per judge per track. Off unless asked for.
+PROTOTYPE_NOVELTY = os.environ.get("MATRL_JUDGE_PROTOTYPE_NOVELTY", "0") == "1"
+
+
+def sun_flags(
+    structs: list, e_hulls: list, train: list, threshold: float,
+    structural_novelty: bool = PROTOTYPE_NOVELTY,
+) -> list[dict]:
     from matrl.metrics.sun import StructureRecord, compute_sun_metrics
 
     records = [StructureRecord(structure=s, e_above_hull=e) for s, e in zip(structs, e_hulls)]
     m = compute_sun_metrics(
         records, train_structures=train, e_above_hull_threshold=threshold,
-        structural_novelty=True,
+        structural_novelty=structural_novelty,
     )
     return m.per_structure
+
+
+def sun_flags_parallel(
+    jobs: dict[tuple[str, str], tuple[list, list, float]], train: list
+) -> dict[tuple[str, str], list[dict]]:
+    """Run sun_flags for every (judge, threshold) job in its own process.
+
+    The matcher is pure CPU and serial per job; judges x thresholds are
+    independent, so this is a clean fan-out. Processes, not threads: the
+    prototype-novelty guard uses SIGALRM, which only works on a main thread.
+    """
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
+
+    if len(jobs) <= 1:
+        return {k: sun_flags(s, e, train, thr) for k, (s, e, thr) in jobs.items()}
+    ctx = mp.get_context("fork")
+    with ProcessPoolExecutor(max_workers=len(jobs), mp_context=ctx) as pool:
+        futs = {k: pool.submit(sun_flags, s, e, train, thr) for k, (s, e, thr) in jobs.items()}
+        return {k: f.result() for k, f in futs.items()}
 
 
 def novelty_reference(structs: list) -> list:
@@ -393,18 +424,26 @@ async def judge_track(
     log(f"  relaxed on {len(judges)} judges in {(time.perf_counter() - t0)/60:.1f} min")
 
     thresholds = {"stable": protocol.stability.stable, "metastable": protocol.stability.metastable}
+    # S.U.N. matcher for every judge x threshold at once (separate processes).
+    t0 = time.perf_counter()
+    jobs = {
+        (judge.backend, key): (
+            [r["structure"] if r else None for r in results],
+            [r["e_above_hull"] if r else None for r in results],
+            thr,
+        )
+        for judge, results in zip(judges, relaxed)
+        for key, thr in thresholds.items()
+    }
+    all_flags = await asyncio.to_thread(sun_flags_parallel, jobs, train)
+    log(f"  S.U.N. matcher for {len(judges)} judges x {len(thresholds)} thresholds in {(time.perf_counter() - t0)/60:.1f} min")
+
     out_judges: dict[str, Any] = {}
     per_judge_flags: dict[str, dict[str, list[dict]]] = {}
     for judge, results in zip(judges, relaxed):
         j_structs = [r["structure"] if r else None for r in results]
         e_hulls = [r["e_above_hull"] if r else None for r in results]
-        # Main thread on purpose: the prototype-novelty matcher guards each
-        # candidate with SIGALRM, which only works there. Relaxes are already
-        # done, so nothing is waiting on the loop meanwhile.
-        flags = {
-            key: sun_flags(j_structs, e_hulls, train, thr)
-            for key, thr in thresholds.items()
-        }
+        flags = {key: all_flags[(judge.backend, key)] for key in thresholds}
         per_judge_flags[judge.backend] = flags
         entry: dict[str, Any] = {
             "role": "reference" if judge is ref else "heldout",
@@ -508,8 +547,10 @@ async def judge_run(
     bg = fleet_mod.band_gap_server(fleet)
     band_gap_url = f"{bg.base_url}/band_gap" if bg else None
     log(f"[judge] reference={ref.backend} held-out={[j.backend for j in heldout]} "
-        f"relax {protocol.relax.steps}/{protocol.relax.fmax} band-gap={'up' if bg else 'none'}")
+        f"relax {protocol.relax.steps}/{protocol.relax.fmax} band-gap={'up' if bg else 'none'} "
+        f"prototype-novelty={'on' if PROTOTYPE_NOVELTY else 'off'}")
 
+    first = True
     for tname in wanted:
         entry = available.get(tname)
         if entry is None:
@@ -526,6 +567,11 @@ async def judge_run(
             log(f"  {tname}: already judged ({target.name}); --force to redo")
             continue
         rows = load_rows(run_dir(name) / tname)
+        if not first:
+            # Fresh evaluators per track so each track's timing (and the
+            # failed-request fraction that gates suppression) is its own.
+            ref, heldout = build_judges(protocol, judges)
+        first = False
         log(f"=== {tname}: {len(rows)} rollouts ===")
         result = await judge_track(track, rows, ref, heldout, protocol, submit_fallback=False, band_gap_url=band_gap_url, log=log)
         target.write_text(json.dumps(result, indent=1))
