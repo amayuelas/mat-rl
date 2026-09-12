@@ -31,6 +31,26 @@ bash scripts/run_mlip_servers.sh --backends equflashv2,orb-mpa,esen,bandgap --gp
 .venv/bin/python evals/run.py report
 ```
 
+### Exporting structures for an external benchmark (LeMat-GenBench)
+
+`judge` always writes each track's structures to `results/<name>/structures/`:
+`<track>_generated.csv` (as the model produced them) and
+`<track>_relaxed_<judge>.csv` (after that judge's protocol relax), with a
+`structure` column of pymatgen JSON — the format `run_benchmarks.py --csv` reads.
+GenBench scores structures as submitted and uses exactly 2,500 per model:
+
+```bash
+# 320 x 8 = 2560 rollouts, so >= 2500 survive strict multi-turn reconstruction
+.venv/bin/python evals/run.py generate rl-mt-uncond-2500 --model <weights> \
+    --tracks uncond --lineage mt --n-prompts 320 --max-concurrent 64 --no-xml-reasoning --detach
+.venv/bin/python evals/run.py judge rl-mt-uncond-2500 --export-n 2500
+# -> results/rl-mt-uncond-2500/structures/genbench_n2500/  (first 2500 in rollout order)
+```
+
+`--n-prompts` / `--max-concurrent` are recorded in the run manifest, not the
+protocol stamp, so the run stays on the same protocol. See the generated
+`structures/README.md` for which file to submit.
+
 `<name>` is both the run directory (`runs/eval/<name>/`) and the results
 directory (`results/<name>/`). Pick something you will recognise in a table
 (`base`, `teacher`, `sft-mt-r9`, `rl-mt-r9-200`).

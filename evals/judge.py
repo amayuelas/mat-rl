@@ -404,9 +404,150 @@ def failed_frac(timing: dict) -> float:
 # one pass over one track
 
 
+def export_structures(
+    export_dir: Path, track: Track, rows: list[dict], structs: list,
+    judges: list, relaxed: list[list[dict | None]],
+    flags: dict[tuple[str, str], list[dict]], fmax: float,
+    limit: int | None = None,
+) -> list[Path]:
+    """Write a track's structures as CSVs an external benchmark can ingest.
+
+      <track>_generated.csv        the structure each rollout produced, as emitted
+      <track>_relaxed_<judge>.csv  the same structures after that judge's protocol relax
+
+    The ``structure`` column is pymatgen Structure JSON — LeMat-GenBench's
+    preferred input column, read by `run_benchmarks.py --csv`. Every other
+    column is provenance. Only rollouts that produced a structure are written,
+    in rollout order, duplicates kept: uniqueness is the benchmark's to judge.
+    """
+    import csv
+
+    export_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+
+    def dump(path: Path, records: list[dict]) -> None:
+        fields = list(records[0]) if records else ["structure"]
+        with open(path, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=fields)
+            w.writeheader()
+            w.writerows(records)
+        written.append(path)
+
+    generated = [
+        {
+            "structure": json.dumps(s.as_dict()),
+            "rollout_index": i,
+            "example_id": row.get("example_id"),
+            "formula": s.composition.reduced_formula,
+            "n_sites": len(s),
+        }
+        for i, (row, s) in enumerate(zip(rows, structs))
+        if s is not None
+    ]
+    # With `limit`, every file is also written to genbench_n<limit>/ cut to
+    # exactly `limit` rows: the first rollouts that produced a structure, in
+    # rollout order — no selection on quality, the identical rollout set in
+    # every file. Benchmarks with a fixed sample size read that folder.
+    sub = export_dir / f"genbench_n{limit}" if limit else None
+
+    def dump_both(filename: str, records: list[dict]) -> None:
+        dump(export_dir / filename, records)
+        if sub is not None:
+            sub.mkdir(parents=True, exist_ok=True)
+            dump(sub / filename, records[:limit])
+
+    if limit and len(generated) < limit:
+        print(
+            f"[export] WARNING {track.name}: {len(generated)} structures, fewer than "
+            f"the requested {limit}; genbench_n{limit}/ holds all of them",
+            file=sys.stderr,
+        )
+    dump_both(f"{track.name}_generated.csv", generated)
+
+    for judge, results in zip(judges, relaxed):
+        stable = flags[(judge.backend, "stable")]
+        metastable = flags[(judge.backend, "metastable")]
+        records = []
+        for i, (s, r) in enumerate(zip(structs, results)):
+            if s is None:
+                continue
+            r = r or {}
+            rs = r.get("structure") or s
+            ff = (r.get("relax_info") or {}).get("final_fmax")
+            eh = r.get("e_above_hull")
+            records.append({
+                "structure": json.dumps(rs.as_dict()),
+                "rollout_index": i,
+                "example_id": rows[i].get("example_id"),
+                "formula": rs.composition.reduced_formula,
+                "n_sites": len(rs),
+                # False: the judge could not relax/score it; `structure` is
+                # then the unrelaxed input cell.
+                "relax_ok": eh is not None,
+                "e_above_hull_ev_per_atom": eh,
+                "final_fmax": ff,
+                "converged": ff is not None and ff <= fmax + 1e-9,
+                "sun_stable": bool(stable[i].get("sun")),
+                "sun_metastable": bool(metastable[i].get("sun")),
+            })
+        dump_both(f"{track.name}_relaxed_{judge.backend}.csv", records)
+    return written
+
+
+def write_export_readme(out: Path, manifest: dict, protocol: Protocol, judges: list[str], reference: str) -> None:
+    d = out / "structures"
+    if not d.is_dir():
+        return
+    files = "\n".join(f"- `{p.relative_to(d)}`" for p in sorted(d.rglob("*.csv")))
+    subsets = sorted(p.name for p in d.glob("genbench_n*") if p.is_dir())
+    subset_note = "".join(
+        f"- `{s}/` — the same files cut to exactly {s.removeprefix('genbench_n')} structures: the first\n"
+        f"  rollouts that produced a structure, in rollout order (no selection on quality;\n"
+        f"  the identical rollout set in every file). **This is the benchmark submission.**\n"
+        for s in subsets
+    )
+    submit_dir = f"{subsets[0]}/" if subsets else ""
+    (d / "README.md").write_text(f"""# Exported structures — `{out.name}`
+
+Model `{manifest.get('model')}` · run `runs/eval/{manifest.get('name')}` ·
+{manifest.get('n_prompts', protocol.sampling.n_prompts)} prompts × {manifest.get('rollouts_per_prompt', protocol.sampling.rollouts_per_prompt)} rollouts per track ·
+protocol `{protocol.name}` ({protocol.digest}): relax {protocol.relax.steps} steps / fmax {protocol.relax.fmax}, {protocol.relax.optimizer}.
+
+## Files
+
+{files}
+
+- `*_generated.csv` — each rollout's structure exactly as the model produced it
+  (multi-turn: the explicitly submitted candidate). Rollouts without a structure
+  and pathological cells are omitted; `rollout_index` keeps the original position.
+- `*_relaxed_<judge>.csv` — the same structures after relaxation by `<judge>`
+  under the protocol above. `relax_ok=False` rows could not be relaxed and carry
+  the unrelaxed cell. `e_above_hull_ev_per_atom` is against the frozen MP-2023-02
+  hull (MP2020 corrections); `sun_stable` / `sun_metastable` are our S.U.N.
+  verdicts at E_hull <= {protocol.stability.stable} / < {protocol.stability.metastable}.
+{subset_note}- The `structure` column is pymatgen Structure JSON. Duplicates are kept.
+
+## LeMat-GenBench
+
+GenBench evaluates structures as submitted (no re-relaxation) and asks for
+structures relaxed by the generation pipeline. The pipeline's own MLIP is
+`{reference}` (the training reward), so the primary submission is
+`*_relaxed_{reference}.csv`. The held-out-judge relaxations ({', '.join(j for j in judges if j != reference)})
+are sensitivity checks — note GenBench's own ensemble includes Orb-v3, so an
+orb-relaxed set is not independent of it.
+
+```
+uv run scripts/run_benchmarks.py --csv {d}/{submit_dir}<track>_relaxed_{reference}.csv \\
+    --config comprehensive_multi_mlip_hull --name {out.name}
+```
+""")
+
+
 async def judge_track(
     track: Track, rows: list[dict], ref: Judge, heldout: list[Judge], protocol: Protocol,
     *, submit_fallback: bool, band_gap_url: str | None, log=print,
+    export_dir: Path | None = None,
+    export_n: int | None = None,
 ) -> dict[str, Any]:
     structs = structures_for(rows, track.lineage, submit_fallback)
     n = len(rows)
@@ -503,6 +644,13 @@ async def judge_track(
             "sun_hits_unanimous_per_1000": round(1000.0 * sum(1 for v in hit_votes if v == len(names)) / n, 1) if n else None,
         }
 
+    if export_dir is not None and not submit_fallback:
+        paths = await asyncio.to_thread(
+            export_structures, export_dir, track, rows, structs, judges, relaxed, all_flags, fmax,
+            export_n,
+        )
+        log(f"  exported {len(paths)} structure CSVs to {export_dir}")
+
     return {
         "track": track.name,
         "family": track.family,
@@ -526,6 +674,7 @@ async def judge_track(
 async def judge_run(
     name: str, protocol: Protocol, *, tracks: list[str] | None = None,
     judges: list[str] | None = None, force: bool = False, allow_failed: bool = False, log=print,
+    export_n: int | None = None,
 ) -> None:
     manifest = read_manifest(name)
     stamp = manifest.get("protocol") or {}
@@ -573,7 +722,11 @@ async def judge_run(
             ref, heldout = build_judges(protocol, judges)
         first = False
         log(f"=== {tname}: {len(rows)} rollouts ===")
-        result = await judge_track(track, rows, ref, heldout, protocol, submit_fallback=False, band_gap_url=band_gap_url, log=log)
+        result = await judge_track(
+            track, rows, ref, heldout, protocol, submit_fallback=False,
+            band_gap_url=band_gap_url, log=log, export_dir=out / "structures",
+            export_n=export_n,
+        )
         target.write_text(json.dumps(result, indent=1))
         log(f"  wrote {target.relative_to(REPO)}")
 
@@ -582,4 +735,8 @@ async def judge_run(
             log(f"  submit rate {sr:.2f} < {FALLBACK_BELOW_SUBMIT_RATE}: adding last-proposed fallback pass (diagnostic)")
             fb = await judge_track(track, rows, ref, heldout, protocol, submit_fallback=True, band_gap_url=band_gap_url, log=log)
             (out / "raw" / f"{tname}_fb.json").write_text(json.dumps(fb, indent=1))
+    write_export_readme(
+        out, manifest, protocol,
+        [ref.backend, *(j.backend for j in heldout)], ref.backend,
+    )
     log("[judge] done")

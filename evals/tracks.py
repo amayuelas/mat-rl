@@ -69,7 +69,12 @@ class Track:
         return self.name
 
 
-def build_track(family: str, lineage: str, protocol: Protocol) -> Track:
+def build_track(
+    family: str, lineage: str, protocol: Protocol, n_prompts: int | None = None
+) -> Track:
+    """``n_prompts`` overrides the protocol's prompts-per-track (e.g. a larger
+    unconditional sample for an external benchmark); it is recorded in the
+    run manifest, not in the protocol stamp."""
     if family not in FAMILIES:
         raise ValueError(f"unknown track family {family!r}; expected one of {FAMILIES}")
     if lineage not in LINEAGES:
@@ -79,7 +84,7 @@ def build_track(family: str, lineage: str, protocol: Protocol) -> Track:
     # training reward before scoring, exactly as during training. Applies to
     # every track so rollout-time rewards stay comparable across tracks.
     args: dict[str, Any] = {"honest_stability": True}
-    n = protocol.sampling.n_prompts
+    n = n_prompts or protocol.sampling.n_prompts
 
     if family == "ood":
         args["wbm_parquet"] = str(protocol.tracks.get("ood", {}).get("wbm_parquet"))
@@ -138,10 +143,12 @@ def parse_lineages(spec: str | None) -> list[str]:
     raise ValueError(f"lineage must be st, mt or both (got {spec!r})")
 
 
-def select(tracks: str | None, lineage: str | None, protocol: Protocol) -> list[Track]:
+def select(
+    tracks: str | None, lineage: str | None, protocol: Protocol, n_prompts: int | None = None
+) -> list[Track]:
     """Tracks to run, grouped by family in FAMILIES order, st before mt."""
     return [
-        build_track(f, l, protocol)
+        build_track(f, l, protocol, n_prompts)
         for f in parse_families(tracks)
         for l in parse_lineages(lineage)
     ]

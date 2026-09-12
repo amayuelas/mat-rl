@@ -66,7 +66,7 @@ def cmd_fleet(args) -> int:
 
 def cmd_generate(args) -> int:
     protocol = load_protocol(args.protocol)
-    tracks = tracks_mod.select(args.tracks, args.lineage, protocol)
+    tracks = tracks_mod.select(args.tracks, args.lineage, protocol, n_prompts=args.n_prompts)
     if args.detach:
         # Re-exec ourselves in a new session so the shell can go away; the
         # child records its process groups for `stop`.
@@ -87,6 +87,7 @@ def cmd_generate(args) -> int:
         args.name, model=args.model, mode=args.mode, tracks=tracks, protocol=protocol,
         gpus=args.gpus, vllm_port=args.vllm_port, mem_util=args.gpu_mem_util,
         thinking=not args.no_thinking, xml_reasoning=not args.no_xml_reasoning,
+        n_prompts=args.n_prompts, max_concurrent=args.max_concurrent,
         resume=args.resume, log=log,
     )
     return 1 if failed else 0
@@ -101,7 +102,7 @@ def cmd_judge(args) -> int:
     judges = [j.strip() for j in args.judges.split(",") if j.strip()] if args.judges else None
     asyncio.run(judge_mod.judge_run(
         args.name, protocol, tracks=tracks, judges=judges, force=args.force,
-        allow_failed=args.allow_failed, log=log,
+        allow_failed=args.allow_failed, log=log, export_n=args.export_n,
     ))
     if not args.no_report:
         from evals import report
@@ -153,6 +154,10 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--no-thinking", action="store_true", help="disable the thinking channel (legacy v6 protocol)")
     sp.add_argument("--no-xml-reasoning", action="store_true",
                     help="drop the <reasoning>-XML instruction from the MT prompt (models trained r8+ with MATRL_XML_REASONING=0)")
+    sp.add_argument("--n-prompts", type=int, default=None,
+                    help="prompts per track, overriding the protocol (x rollouts_per_prompt = rollouts); recorded in the manifest")
+    sp.add_argument("--max-concurrent", type=int, default=None,
+                    help="cap on in-flight rollouts per track (vf-eval -c)")
     sp.add_argument("--resume", action="store_true", help="skip tracks already complete in this run")
     sp.add_argument("--detach", action="store_true", help="run in the background (see status / stop)")
     sp.set_defaults(fn=cmd_generate)
@@ -163,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--judges", default=None, help="held-out judges to use (default: protocol heldout list)")
     sp.add_argument("--force", action="store_true", help="re-judge tracks that already have results")
     sp.add_argument("--allow-failed", action="store_true", help="judge tracks whose generation was marked failed")
+    sp.add_argument("--export-n", type=int, default=None,
+                    help="also export exactly N structures per file to structures/genbench_n<N>/ (first N in rollout order)")
     sp.add_argument("--no-report", action="store_true")
     sp.set_defaults(fn=cmd_judge)
 

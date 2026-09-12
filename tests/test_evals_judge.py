@@ -100,3 +100,59 @@ def test_judge_track_suppresses_a_broken_pass(monkeypatch):
     ))
     assert "suppressed" in res["judges"]["orb-mpa"]
     assert res["submit_rate"] is None  # single-turn
+
+
+def test_judge_track_exports_structures(monkeypatch, tmp_path):
+    import csv
+    import json
+
+    nacl, kbr = _rocksalt("Na", "Cl", 5.6), _rocksalt("K", "Br", 6.6)
+    structs = [nacl, None, kbr]
+    rows = [{"completion": [], "example_id": k} for k in (7, 8, 9)]
+    monkeypatch.setattr(judge_mod, "structures_for", lambda rows, lineage, fb: list(structs))
+    monkeypatch.setattr(judge_mod, "novelty_reference", lambda structs: [])
+    ref = FakeJudge("equflashv2", [-0.05, None, 0.05])
+    orb = FakeJudge("orb-mpa", [0.0, None, None])
+    esen = FakeJudge("esen", [0.2, None, 0.05])
+    track = build_track("uncond", "mt", PROTO)
+
+    out = tmp_path / "structures"
+    asyncio.run(judge_mod.judge_track(
+        track, rows, ref, [orb, esen], PROTO, submit_fallback=False,
+        band_gap_url=None, log=lambda *_: None, export_dir=out,
+    ))
+    assert sorted(p.name for p in out.iterdir()) == [
+        "mt_uncond_generated.csv", "mt_uncond_relaxed_equflashv2.csv",
+        "mt_uncond_relaxed_esen.csv", "mt_uncond_relaxed_orb-mpa.csv",
+    ]
+    gen = list(csv.DictReader(open(out / "mt_uncond_generated.csv")))
+    # the rollout without a structure is omitted, positions preserved
+    assert [r["rollout_index"] for r in gen] == ["0", "2"]
+    assert [r["example_id"] for r in gen] == ["7", "9"]
+    assert Structure.from_dict(json.loads(gen[1]["structure"])).composition.reduced_formula == "KBr"
+    relaxed = list(csv.DictReader(open(out / "mt_uncond_relaxed_orb-mpa.csv")))
+    assert [r["relax_ok"] for r in relaxed] == ["True", "False"]
+    assert [r["converged"] for r in relaxed] == ["True", "False"]
+    assert relaxed[0]["e_above_hull_ev_per_atom"] == "0.0"
+
+    # fallback (diagnostic) passes never export
+    fb = tmp_path / "fb"
+    asyncio.run(judge_mod.judge_track(
+        track, rows, ref, [orb, esen], PROTO, submit_fallback=True,
+        band_gap_url=None, log=lambda *_: None, export_dir=fb,
+    ))
+    assert not fb.exists()
+
+    # export_n: an exact-size subset, same rollout set in every file
+    lim = tmp_path / "lim"
+    asyncio.run(judge_mod.judge_track(
+        track, rows, ref, [orb, esen], PROTO, submit_fallback=False,
+        band_gap_url=None, log=lambda *_: None, export_dir=lim, export_n=1,
+    ))
+    sub = lim / "genbench_n1"
+    assert sorted(p.name for p in sub.iterdir()) == sorted(
+        p.name for p in lim.iterdir() if p.is_file()
+    )
+    for f in sub.iterdir():
+        assert [r["rollout_index"] for r in csv.DictReader(open(f))] == ["0"]
+    assert len(list(csv.DictReader(open(lim / "mt_uncond_generated.csv")))) == 2

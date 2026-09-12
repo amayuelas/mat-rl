@@ -255,19 +255,22 @@ def rollout_env(
 def vf_eval_cmd(
     track: Track, *, model_id: str, base_url: str, key_var: str, out_dir: Path,
     protocol: Protocol, mode: str, thinking: bool,
+    n_prompts: int | None = None, max_concurrent: int | None = None,
 ) -> list[str]:
     s = protocol.sampling
     max_tokens = s.max_tokens if mode == "local" else s.max_tokens_api
     cmd = [
         str(VF_EVAL), track.env_id,
         "-m", model_id, "-b", base_url, "-k", key_var,
-        "-n", str(s.n_prompts), "-r", str(s.rollouts_per_prompt),
+        "-n", str(n_prompts or s.n_prompts), "-r", str(s.rollouts_per_prompt),
         "--max-tokens", str(max_tokens),
         "--save-results", "--disable-tui",
         "--output-dir", str(out_dir),
         "-a", json.dumps(track.env_args),
     ]
-    if mode != "local":
+    if max_concurrent:
+        cmd += ["-c", str(max_concurrent)]
+    elif mode != "local":
         # A rate-limited rollout is a LOST rollout, not a slow one.
         cmd += ["-c", str(s.max_concurrency_api)]
     if mode == "local" and not thinking:
@@ -289,6 +292,8 @@ def generate(
     mem_util: float = 0.85,
     thinking: bool = True,
     xml_reasoning: bool = True,
+    n_prompts: int | None = None,
+    max_concurrent: int | None = None,
     resume: bool = False,
     log=print,
 ) -> int:
@@ -317,6 +322,9 @@ def generate(
     manifest["mode"] = mode
     manifest["thinking"] = thinking
     manifest["xml_reasoning"] = xml_reasoning
+    manifest["n_prompts"] = n_prompts or protocol.sampling.n_prompts
+    manifest["rollouts_per_prompt"] = protocol.sampling.rollouts_per_prompt
+    manifest["max_concurrent"] = max_concurrent
     write_manifest(name, manifest)
 
     if mode != "local":
@@ -344,7 +352,7 @@ def generate(
         else:
             model_id, base_url, key_var = model, "https://api.openai.com/v1", "OPENAI_API_KEY"
 
-        expected = protocol.sampling.rollouts_per_track
+        expected = (n_prompts or protocol.sampling.n_prompts) * protocol.sampling.rollouts_per_prompt
         failed = 0
         for track in tracks:
             entry = manifest["tracks"].get(track.name, {})
@@ -372,6 +380,7 @@ def generate(
             cmd = vf_eval_cmd(
                 track, model_id=model_id, base_url=base_url, key_var=key_var,
                 out_dir=out_dir, protocol=protocol, mode=mode, thinking=thinking,
+                n_prompts=n_prompts, max_concurrent=max_concurrent,
             )
             log(f"=== {track.name}: {track.env_id} {json.dumps(track.env_args)} ===")
             t0 = time.monotonic()
