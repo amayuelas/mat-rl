@@ -52,7 +52,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_ROOT="${MLIP_ENV_ROOT:-$REPO_ROOT/.mlip-envs}"
 RUN_DIR="${MLIP_RUN_DIR:-$REPO_ROOT/runs/mlip-servers}"
 HOST="${MLIP_HOST:-127.0.0.1}"
-WAIT_S="${MLIP_WAIT_S:-900}"   # model load can take minutes on a cold HF cache
+WAIT_S="${MLIP_WAIT_S:-2400}"  # 2026-09-11: a slow /projects day made the torch_sim import alone take >20 min (job 21921331); 900 s turned that into a failed job
 
 # backend:port defaults — keep in sync with sun_from_eval.DEFAULT_TEST_JUDGES.
 declare -A PORTS=(
