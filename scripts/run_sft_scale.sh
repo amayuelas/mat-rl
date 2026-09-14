@@ -32,6 +32,16 @@ case "$ARM" in
     RENDERER="qwen3.5"
     PRESERVE="--preserve-thinking"
     ;;
+  9b-lr2e5)
+    # Retrain of the 9B arm at the 4B's lr 2e-5 (2026-09-11): same corpus and
+    # schedule; the lr-1e-5 run ended at ~2x the 4B's SFT loss. See the config.
+    MODEL="Qwen/Qwen3.5-9B"
+    CFG="$REPO/configs/sft/qwen35_9b_mt_cold_start_lr2e5.toml"
+    DATASET_DIR="$REPO/datasets/matrl_sft_mt_r9_9b"
+    RUN="qwen35_9b_mt_lr2e5"
+    RENDERER="qwen3.5"
+    PRESERVE="--preserve-thinking"
+    ;;
   27b)
     MODEL="Qwen/Qwen3.8-27B"
     CFG="$REPO/configs/sft/qwen38_27b_mt_cold_start.toml"

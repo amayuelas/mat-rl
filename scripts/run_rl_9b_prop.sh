@@ -18,10 +18,15 @@ set -uo pipefail
 REPO=/share/edc/home/aamayuelasfernandez/mat-rl
 PRIME=/share/edc/home/aamayuelasfernandez/prime-rl-upgrade
 UV=/share/edc/home/aamayuelasfernandez/.uv-latest/uv
-CFG=$REPO/configs/rl/qwen35_9b_mt_prop.toml
-RUNDIR=$REPO/runs/rl/qwen35_9b_mt_prop
-LOG=$REPO/runs/rl_9b_prop.log
-PGID=$REPO/runs/.rl_9b_prop_pgid
+# RL_CFG (repo-relative) / RL_TAG select another arm, e.g. the v2 retrain:
+#   RL_CFG=configs/rl/qwen35_9b_mt_prop_v2.toml RL_TAG=9b_prop_v2 setsid bash scripts/run_rl_9b_prop.sh &
+# Defaults reproduce the original arm exactly (same config, run dir, log names).
+RL_TAG="${RL_TAG:-9b_prop}"
+CFG=$REPO/${RL_CFG:-configs/rl/qwen35_9b_mt_prop.toml}
+# Run dir = the config's own output_dir, so a new config can never write into an old run.
+RUNDIR=$(grep -m1 '^output_dir = ' "$CFG" 2>/dev/null | sed 's/.*= *"//; s/"$//')
+LOG=$REPO/runs/rl_${RL_TAG}.log
+PGID=$REPO/runs/.rl_${RL_TAG}_pgid
 cd "$REPO"
 say(){ echo "[rl-9b-prop] $(date '+%F %T') $*" | tee -a "$LOG"; }
 fail(){ say "FATAL $*"; exit 1; }
@@ -56,6 +61,7 @@ export MATRL_REFDB_CACHE_SIZE=32
 
 # --- preflight -------------------------------------------------------------
 [ -f "$CFG" ] || fail "missing $CFG"
+[ -n "$RUNDIR" ] || fail "no output_dir in $CFG"
 INIT=$(grep -m1 '^name = "/share' "$CFG" | sed 's/.*= *"//; s/"$//')
 [ -d "$INIT" ] || fail "init checkpoint missing: $INIT (run the SFT first: scripts/run_sft_scale.sh 9b)"
 # vLLM needs processor configs prime-rl's SFT trainer does not write; the SFT
@@ -132,8 +138,8 @@ say "all reward components verified computing"
 # require it to write weights. Catches config rejects, OOM, env/reward
 # wiring, and batch assembly — in ~1-2h instead of overnight.
 if [ "${RL_SKIP_SMOKE:-0}" != "1" ]; then
-  SMOKE_CFG=$REPO/configs/rl/.qwen35_9b_mt_prop_smoke.generated.toml
-  SMOKE_DIR=$REPO/runs/rl/qwen35_9b_mt_prop_smoke
+  SMOKE_CFG=$REPO/configs/rl/.$(basename "$CFG" .toml)_smoke.generated.toml
+  SMOKE_DIR=${RUNDIR}_smoke   # the generator below appends _smoke to output_dir
   .venv/bin/python - "$CFG" "$SMOKE_CFG" <<'PYEOF'
 import re, sys
 src, dst = sys.argv[1], sys.argv[2]
@@ -146,7 +152,7 @@ open(dst, "w").write("# GENERATED smoke config — do not edit; see run_rl_9b_pr
 PYEOF
   [ -s "$SMOKE_CFG" ] || fail "could not generate smoke config"
   rm -rf "$SMOKE_DIR"
-  say "SMOKE: 4 steps -> $SMOKE_DIR (log runs/rl_9b_prop_smoke.log)"
+  say "SMOKE: 4 steps -> $SMOKE_DIR (log runs/rl_${RL_TAG}_smoke.log)"
   ( cd $PRIME && timeout 10800 env CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 \
       HF_HOME=$HF_HOME PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
       MATRL_MLIP_SCORE_URL=$MATRL_MLIP_SCORE_URL \
@@ -155,11 +161,11 @@ PYEOF
       MATRL_BAND_GAP_URL=$MATRL_BAND_GAP_URL \
       MATRL_XML_REASONING=0 \
       MP_API_KEY=$MP_API_KEY \
-      $UV run --no-sync rl @ "$SMOKE_CFG" > $REPO/runs/rl_9b_prop_smoke.log 2>&1 )
+      $UV run --no-sync rl @ "$SMOKE_CFG" > $REPO/runs/rl_${RL_TAG}_smoke.log 2>&1 )
   rc=$?
   SW=$(ls -d "$SMOKE_DIR"/weights/step_* 2>/dev/null | sort -V | tail -1)
   if [ -z "$SW" ]; then
-    say "SMOKE FAILED rc=$rc — no weights written; inspect runs/rl_9b_prop_smoke.log"
+    say "SMOKE FAILED rc=$rc — no weights written; inspect runs/rl_${RL_TAG}_smoke.log"
     say "smoke run dir kept for debugging: $SMOKE_DIR"
     exit 1
   fi
@@ -177,9 +183,9 @@ setsid bash -c "cd $PRIME && CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 \
   MATRL_BAND_GAP_URL=$MATRL_BAND_GAP_URL \
   MATRL_XML_REASONING=0 \
   MP_API_KEY=$MP_API_KEY \
-  $UV run --no-sync rl @ $CFG > $REPO/runs/rl_9b_prop_train.log 2>&1" &
+  $UV run --no-sync rl @ $CFG > $REPO/runs/rl_${RL_TAG}_train.log 2>&1" &
 echo $! > "$PGID"
-say "RL launched (pgid $(cat $PGID)) -> runs/rl_9b_prop_train.log"
+say "RL launched (pgid $(cat $PGID)) -> runs/rl_${RL_TAG}_train.log"
 
 # prime-rl's RL trainer, like its SFT trainer, does not write the processor
 # configs vLLM demands for Qwen3.5 — so every RL checkpoint is unservable
@@ -187,7 +193,7 @@ say "RL launched (pgid $(cat $PGID)) -> runs/rl_9b_prop_train.log"
 # about the model class rather than a missing file. Do it in the background as
 # checkpoints appear, so the eval never has to.
 setsid bash -c '
-  SNAP=$(ls -d /share/edc/home/aamayuelasfernandez/HUGGINGFACE/hub/models--Qwen--Qwen3.5-4B/snapshots/*/ 2>/dev/null | head -1)
+  SNAP=$(ls -d /share/edc/home/aamayuelasfernandez/HUGGINGFACE/hub/models--Qwen--Qwen3.5-9B/snapshots/*/ 2>/dev/null | head -1)
   [ -n "$SNAP" ] || exit 0
   while kill -0 '"$(cat $PGID)"' 2>/dev/null; do
     for W in '"$RUNDIR"'/weights/step_*; do
