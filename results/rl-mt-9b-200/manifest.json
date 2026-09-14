@@ -1,0 +1,107 @@
+{
+  "name": "rl-mt-9b-200",
+  "model": "runs/rl/qwen35_9b_mt_prop/weights/step_40",
+  "mode": "local",
+  "protocol": {
+    "name": "plaidpp-500-v1",
+    "digest": "0dcefd9e7f38",
+    "protocol": {
+      "protocol": {
+        "name": "plaidpp-500-v1"
+      },
+      "judges": {
+        "reference": "equflashv2",
+        "heldout": [
+          "orb-mpa",
+          "esen"
+        ],
+        "optional": [
+          "eqv3"
+        ]
+      },
+      "relax": {
+        "steps": 500,
+        "fmax": 0.02,
+        "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+        "stable_ev_per_atom": 0.0,
+        "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+        "n_prompts": 100,
+        "rollouts_per_prompt": 8,
+        "max_tokens": 4096,
+        "max_tokens_api": 16384,
+        "max_concurrency_api": 32
+      },
+      "multi_turn": {
+        "max_turns": 10,
+        "max_evaluations": 8
+      },
+      "tracks": {
+        "ood": {
+          "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+        },
+        "bandgap": {
+          "condition": "ladder"
+        },
+        "bulk": {
+          "condition": 325.0
+        }
+      },
+      "property": {
+        "band_gap_backend": "bandgap",
+        "base_rates": {
+          "band_gap": {
+            "wide": 0.302,
+            "moderate": 0.501,
+            "low": 0.165
+          },
+          "bulk_modulus": {
+            "150": 0.254,
+            "200": 0.086,
+            "300": 0.011,
+            "325": 0.008
+          }
+        }
+      }
+    }
+  },
+  "started": "2026-09-10T17:14:20",
+  "tracks": {
+    "mt_id": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 15705.0,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+        "honest_stability": true,
+        "max_turns": 10,
+        "max_evaluations": 8
+      },
+      "family": "id",
+      "lineage": "mt"
+    },
+    "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 12080.3,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+        "honest_stability": true,
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+        "max_turns": 10,
+        "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt",
+      "generated_in": "rl-mt-9b-200-ood (parallel lane, vLLM GPUs 6,7)"
+    }
+  },
+  "thinking": true,
+  "xml_reasoning": false,
+  "finished": "2026-09-10T21:41:47"
+}
