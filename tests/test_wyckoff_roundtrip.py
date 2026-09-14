@@ -22,6 +22,23 @@ def test_roundtrip_na_cl_rocksalt():
     assert StructureMatcher().fit(s, s2)
 
 
+def test_degenerate_lattice_rejected():
+    """The exact proposal that froze job 21966070: angles summing to 360° give a
+    ~zero-volume cell, and StructureMatcher.fit never returns on it."""
+    text = (
+        "spacegroup: 1\n"
+        "a=13.9 b=5.45 c=5.45 alpha=120 beta=120 gamma=120\n"
+        "Ba 1a 0.166667 0.333333 0.25\n"
+        "Y 1a 0.833333 0.666667 0.75\n"
+        "Co 1a 0 0 0\n"
+        "O 1a 0.5 0 0\n"
+        "O 1a 0 0.5 0\n"
+        "O 1a 0 0 0.5"
+    )
+    with pytest.raises(ValueError, match="degenerate lattice"):
+        wyckoff_to_structure(text)
+
+
 @pytest.mark.integration
 @pytest.mark.parametrize("n_samples", [1000])
 def test_roundtrip_mp20_train(n_samples: int):

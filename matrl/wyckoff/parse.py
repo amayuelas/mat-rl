@@ -33,6 +33,23 @@ def parse_declared_spacegroup(text: str) -> int | None:
     return int(m0.group(1))
 
 
+# Lattice.from_parameters does not reject angles that cannot close a cell (e.g.
+# alpha=beta=gamma=120, which sum to 360°): it returns a ~zero-volume lattice.
+# pymatgen's Niggli reduction — run inside every StructureMatcher.fit — then
+# loops without end on it while holding the GIL, so no asyncio timeout can fire.
+# A policy proposal of exactly that cell froze the 27B stage-2 RL run for 16 h
+# (job 21966070). Real crystals sit at >= ~5 A^3/atom; 1.0 only rejects garbage.
+_MIN_VOLUME_PER_ATOM = 1.0
+
+
+def _check_volume(volume: float, n_sites: int) -> None:
+    if not volume >= _MIN_VOLUME_PER_ATOM * n_sites:  # `not >=` also catches NaN
+        raise ValueError(
+            f"degenerate lattice: cell volume {volume:.3g} A^3 for {n_sites} sites "
+            f"(< {_MIN_VOLUME_PER_ATOM} A^3/atom); the lattice angles do not form a valid cell"
+        )
+
+
 def wyckoff_to_structure(text: str) -> Structure:
     """Inverse of structure_to_wyckoff_text. Raises ValueError on malformed input."""
     lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
@@ -58,10 +75,15 @@ def wyckoff_to_structure(text: str) -> Structure:
         coords.append([float(ms.group(4)), float(ms.group(5)), float(ms.group(6))])
     if not species:
         raise ValueError("No atomic sites in Wyckoff text")
+    # Before from_spacegroup, so a degenerate cell never reaches pymatgen at all;
+    # the asymmetric-unit count is a lower bound on the final site count.
+    _check_volume(lattice.volume, len(species))
     try:
-        return Structure.from_spacegroup(sg_num, lattice, species, coords)
+        struct = Structure.from_spacegroup(sg_num, lattice, species, coords)
     except Exception as e:
         raise ValueError(f"Could not build structure from Wyckoff text: {e}") from e
+    _check_volume(struct.volume, len(struct))
+    return struct
 
 
 def is_charge_balanced(structure: Structure, max_sites: int = 50) -> bool:

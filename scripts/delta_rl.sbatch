@@ -250,6 +250,16 @@ echo "== band-gap head up on GPU $BG_GPU :$BG_PORT ($MATRL_BAND_GAP_URL)"
 export MATRL_MLIP_PORT="$(sed -E 's#.*:([0-9]+)/score#\1#' <<<"$MATRL_MLIP_SCORE_URL")"
 bash scripts/check_reward_components.sh || { echo "FATAL: reward components degraded — refusing to train" >&2; exit 1; }
 
+# MATRL_DELTA_PREFLIGHT_ONLY=1: stop here, after the pool, the band-gap head and
+# the reward-components check have all come up on a real node — the exact
+# production startup path, without paying for vLLM + trainer. Interactive-
+# partition smoke for the launch path itself (2026-09-11).
+if [ "${MATRL_DELTA_PREFLIGHT_ONLY:-0}" = "1" ]; then
+  echo "== PREFLIGHT_OK: pool + band-gap head + reward components up after ${SECONDS}s ($(date -Is))"
+  bash scripts/delta_mlip.sh status --train-only || true
+  exit 0
+fi
+
 # ------------------------------------------------------------------- runs --
 for cfg in "${CONFIGS[@]}"; do
   name="$(basename "$cfg" .toml)"
