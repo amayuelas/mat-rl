@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# CANONICAL model-evaluation pipeline. Use this, not the ad-hoc launchers.
+# LEGACY (200-step judge protocol, id/ood/uncond only). Superseded by evals/:
+#   .venv/bin/python evals/run.py generate <name> --model ... --tracks ...
+# Kept to reproduce results/RESULTS-legacy-200steps.md; do not use for new evals.
+#
+# Model-evaluation pipeline.
 #
 #   bash scripts/eval_pipeline.sh <model-dir> <model-id> <local|gemini|api> [gpu-list]
 #   bash scripts/eval_pipeline.sh base    Qwen/Qwen3.5-4B          local 0,1,3

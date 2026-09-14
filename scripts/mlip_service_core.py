@@ -84,15 +84,29 @@ def _checkpoint_supported_atomic_numbers(checkpoint_path: str) -> frozenset[int]
             f"checkpoint {checkpoint_path!r} has no config.model mapping"
         )
 
-    type_map = model.get("type_map")
-    if isinstance(type_map, Mapping) and type_map:
+    # FairChem "hydra" checkpoints (eSEN, eqV2-hydra) nest the backbone's
+    # settings under config.model.backbone; flat checkpoints keep them on
+    # config.model. Look in both, model first.
+    sections = [model]
+    backbone = model.get("backbone")
+    if isinstance(backbone, Mapping):
+        sections.append(backbone)
+
+    type_map = next(
+        (s["type_map"] for s in sections if isinstance(s.get("type_map"), Mapping) and s["type_map"]),
+        None,
+    )
+    if type_map:
         supported = frozenset(int(z) for z in type_map)
     else:
-        max_num_elements = model.get("max_num_elements")
+        max_num_elements = next(
+            (s["max_num_elements"] for s in sections if s.get("max_num_elements") is not None),
+            None,
+        )
         if max_num_elements is None:
             raise RuntimeError(
-                f"checkpoint {checkpoint_path!r} declares neither "
-                "config.model.type_map nor config.model.max_num_elements"
+                f"checkpoint {checkpoint_path!r} declares neither type_map nor "
+                "max_num_elements under config.model or config.model.backbone"
             )
         # FairChem models use the atomic number itself as an embedding index,
         # so nn.Embedding(N, ...) accepts Z < N. Cap at the real periodic table.
@@ -322,6 +336,13 @@ class _RelaxDispatcher:
     def _split_response(response: dict, sizes: list[int]) -> list[dict]:
         energies = response.get("energies_ev") or []
         relaxed = response.get("relaxed_cifs") or []
+        # Optional per-structure convergence lists (see _serve_relax_serial /
+        # _run_relax_subsets); sliced like energies when present.
+        per_structure_extras = {
+            key: response[key]
+            for key in ("nsteps", "final_fmax")
+            if isinstance(response.get(key), list)
+        }
         errors = response.get("errors") or {}
         fallback_notes = response.get("fallback_notes") or {}
         shared_errors = {k: v for k, v in errors.items() if not str(k).isdigit()}
@@ -343,6 +364,8 @@ class _RelaxDispatcher:
                 "relaxed_cifs": list(relaxed[offset : offset + size]),
                 "errors": local_errors,
             }
+            for key, values in per_structure_extras.items():
+                item[key] = list(values[offset : offset + size])
             if fallback_notes:
                 item["fallback_notes"] = local_fallback_notes
             out.append(item)
@@ -449,6 +472,14 @@ def _hf_download(repo: str, filename: str, token: str | None) -> str:
     import huggingface_hub
     from huggingface_hub import hf_hub_download
 
+    # No explicit HF_TOKEN -> use the cached login ($HF_HOME/token), which is
+    # what hf_hub_download does anyway; the direct-URL fallback below must
+    # send the same token or a gated repo answers 401 there too.
+    if not token:
+        try:
+            token = huggingface_hub.get_token()
+        except Exception:  # noqa: BLE001
+            token = None
     print(f"huggingface_hub {huggingface_hub.__version__}; downloading {repo}/{filename}")
     try:
         return hf_hub_download(repo, filename, token=token)
@@ -509,6 +540,50 @@ def _cif_from_atoms(atoms) -> str:
         sbuf = io.StringIO()
         write(sbuf, atoms, format="cif")
         return sbuf.getvalue()
+
+
+def _atoms_fmax(atoms) -> float | None:
+    """Max per-atom force norm (eV/Å) at the final geometry, or None.
+
+    `steps` is a cap, not a criterion: a relax that hit the cap and one that
+    converged both return an energy. This is the number that tells them apart
+    (evals/judge.py derives `converged = final_fmax <= fmax`). Atomic forces
+    only -- the cell-force rows FrechetCellFilter adds are excluded so the
+    serial and torch-sim paths report the same quantity.
+    """
+    try:
+        import numpy as np
+
+        forces = np.asarray(atoms.get_forces(), dtype=float)
+        if forces.size == 0:
+            return None
+        value = float(np.linalg.norm(forces, axis=1).max())
+        return value if value == value else None
+    except Exception:  # noqa: BLE001 -- provenance must never fail a relax
+        return None
+
+
+def _final_fmax_per_system(final, n_systems: int) -> list[float | None]:
+    """Per-system max force norm from a torch-sim final state (see _atoms_fmax).
+
+    Returns a list of exactly ``n_systems`` entries, all None when the state
+    does not expose ``forces`` + ``system_idx`` (older torch-sim, or a model
+    that ran without force output).
+    """
+    try:
+        forces = getattr(final, "forces", None)
+        system_idx = getattr(final, "system_idx", None)
+        if forces is None or system_idx is None:
+            return [None] * n_systems
+        norms = forces.detach().norm(dim=1).cpu()
+        idx = system_idx.detach().cpu()
+        out: list[float | None] = []
+        for k in range(n_systems):
+            sel = norms[idx == k]
+            out.append(float(sel.max()) if sel.numel() else None)
+        return out
+    except Exception:  # noqa: BLE001 -- provenance must never fail a relax
+        return [None] * n_systems
 
 
 _PENDING_DIR = os.environ.get(
@@ -1139,6 +1214,11 @@ class MLIPBackend:
         fmax = float(payload.get("fmax", 0.02))
         energies: list[float | None] = [None] * len(cifs)
         relaxed: list[str | None] = [None] * len(cifs)
+        # Convergence provenance (see _final_fmax_per_system): `steps` is only
+        # a cap, so without these the caller cannot tell a converged relax
+        # from one that ran out of budget.
+        nsteps: list[int | None] = [None] * len(cifs)
+        final_fmax: list[float | None] = [None] * len(cifs)
         errors: dict[str, str] = {}
         t0 = time.perf_counter()
         for i, cif in enumerate(cifs):
@@ -1153,6 +1233,8 @@ class MLIPBackend:
                 dyn.run(fmax=fmax, steps=steps)
                 energies[i] = float(atoms.get_potential_energy())
                 relaxed[i] = _cif_from_atoms(atoms)
+                nsteps[i] = int(dyn.nsteps)
+                final_fmax[i] = _atoms_fmax(atoms)
             except Exception as e:  # noqa: BLE001
                 if _looks_like_cuda_oom(e):
                     _release_cuda_cache(e)
@@ -1163,6 +1245,8 @@ class MLIPBackend:
             "backend": self.backend,
             "energies_ev": energies,
             "relaxed_cifs": relaxed,
+            "nsteps": nsteps,
+            "final_fmax": final_fmax,
             "errors": errors,
             "batched": False,
             "wall_s": time.perf_counter() - t0,
@@ -1192,15 +1276,22 @@ class MLIPBackend:
         serial_fallbacks = 0
         fallback_notes: dict[str, str] = {}
 
+        # Per-structure final max force, index-aligned with `cifs`; None where
+        # unavailable. The judge derives `converged = final_fmax <= fmax`.
+        final_fmax: list[float | None] = [None] * len(cifs)
+
         def run_subset(batch, indices) -> None:
             nonlocal split_retries, serial_fallbacks
             try:
                 final = optimize_batch(batch)
-                for orig_i, energy, atoms in zip(
-                    indices, final.energy, final.to_atoms(), strict=True
+                fmax_per_system = _final_fmax_per_system(final, len(indices))
+                for orig_i, energy, atoms, f in zip(
+                    indices, final.energy, final.to_atoms(), fmax_per_system,
+                    strict=True,
                 ):
                     energies[orig_i] = float(energy)
                     relaxed[orig_i] = _cif_from_atoms(atoms)
+                    final_fmax[orig_i] = f
                 return
             except Exception as exc:  # noqa: BLE001 - isolate bad member
                 if _looks_like_cuda_oom(exc):
@@ -1241,6 +1332,7 @@ class MLIPBackend:
                 )
                 energies[orig_i] = (serial.get("energies_ev") or [None])[0]
                 relaxed[orig_i] = (serial.get("relaxed_cifs") or [None])[0]
+                final_fmax[orig_i] = (serial.get("final_fmax") or [None])[0]
                 if energies[orig_i] is None:
                     errors[str(orig_i)] = (serial.get("errors") or {}).get(
                         "0", "serial ASE fallback failed"
@@ -1252,6 +1344,7 @@ class MLIPBackend:
             "batch_split_retries": split_retries,
             "serial_fallbacks": serial_fallbacks,
             "fallback_notes": fallback_notes,
+            "final_fmax": final_fmax,
         }
 
 

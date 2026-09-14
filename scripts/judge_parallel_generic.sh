@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY judge driver (200 steps, orb-mpa + eqv3) — superseded by evals/judge.py.
+# Kept for reproducing results/RESULTS-legacy-200steps.md.
+#
 # Judge every track of a run, in parallel streams, and rebuild the tables.
 #
 #   bash scripts/judge_parallel_generic.sh <model-dir> <run-name>

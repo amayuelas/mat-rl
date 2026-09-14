@@ -1083,6 +1083,11 @@ class RemoteMLIPEvaluator:
             t0 = time.perf_counter()
             energies: list[Any] = []
             relaxed_cifs: list[Any] = []
+            # Convergence provenance, optional on older servers (None when
+            # absent): `steps` is a cap, so the judge needs these to tell a
+            # converged relax from one that ran out of budget.
+            nsteps: list[Any] = []
+            final_fmax: list[Any] = []
             errors: dict[str, Any] = {}
             response_code: str | None = None
             try:
@@ -1107,6 +1112,8 @@ class RemoteMLIPEvaluator:
                 self._record("relax", len(batch), t0, resp)
                 energies = resp.get("energies_ev") or []
                 relaxed_cifs = resp.get("relaxed_cifs") or []
+                nsteps = resp.get("nsteps") or []
+                final_fmax = resp.get("final_fmax") or []
                 errors = resp.get("errors") or {}
                 response_code = resp.get("error_code")
                 batch_error = errors.get("__batch__")
@@ -1141,6 +1148,14 @@ class RemoteMLIPEvaluator:
                         (
                             energies[i] if i < len(energies) else None,
                             relaxed_cifs[i] if i < len(relaxed_cifs) else None,
+                            {
+                                "steps": steps,
+                                "fmax": fmax,
+                                "nsteps": nsteps[i] if i < len(nsteps) else None,
+                                "final_fmax": (
+                                    final_fmax[i] if i < len(final_fmax) else None
+                                ),
+                            },
                             error_text,
                             failure_kind,
                             error_code,
@@ -1155,7 +1170,7 @@ class RemoteMLIPEvaluator:
                             "stranding its caller"
                         )
                         fut.set_result(
-                            (None, None, "relax resolution aborted",
+                            (None, None, None, "relax resolution aborted",
                              "infrastructure", "relax_resolution_aborted")
                         )
 
@@ -1219,7 +1234,9 @@ class RemoteMLIPEvaluator:
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         self._relax_pending.setdefault(settings, []).append((cif, fut))
         self._ensure_relax_flusher()
-        e_tot, rcif, error, failure_kind, error_code = await self._await_flusher(fut, "relax", 5)
+        e_tot, rcif, relax_info, error, failure_kind, error_code = (
+            await self._await_flusher(fut, "relax", 6)
+        )
         if e_tot is None:
             return {
                 **nan,
@@ -1227,6 +1244,9 @@ class RemoteMLIPEvaluator:
                 "error_code": error_code,
                 **({"error": error} if error else {}),
             }
+        # Carried alongside the score so a judge can report how many relaxes
+        # actually converged under the protocol's step cap.
+        nan["relax_info"] = relax_info
         relaxed = structure
         if rcif:
             try:
@@ -1242,7 +1262,11 @@ class RemoteMLIPEvaluator:
             e_tot = float(e_tot)
             if e_tot != e_tot:
                 return {**nan, "relaxed_structure": relaxed}
-            return {**self._score_total(relaxed, e_tot), "relaxed_structure": relaxed}
+            return {
+                **self._score_total(relaxed, e_tot),
+                "relaxed_structure": relaxed,
+                "relax_info": relax_info,
+            }
         except Exception as e:  # noqa: BLE001
             logger.warning("hull scoring failed: %s", e)
             return {**nan, "relaxed_structure": relaxed}

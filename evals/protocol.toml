@@ -1,0 +1,103 @@
+# MatRL evaluation protocol.
+#
+# Everything that decides WHAT a number means lives here, in one place. The
+# code in evals/ reads this file and stamps it into every result
+# (results/<model>/protocol.json), and evals/report.py refuses to put two
+# protocols in one table. Bump `name` whenever a value below changes.
+#
+# Reference: PLaID++ (arXiv 2509.07150), App. 7.1-7.2 — eSEN-30M-OAM judge,
+# 500 relaxation steps at fmax 0.02, MP (2023-02) hull with MP2020
+# corrections, stable = E_hull <= 0, metastable = E_hull < 0.1.
+
+[protocol]
+name = "plaidpp-500-v1"
+
+# ---------------------------------------------------------------------------
+# Judges. The training reward (equflashv2) is reported as a REFERENCE column
+# and never enters the consensus: it is in-distribution by construction and
+# will flatter the policy. Consensus = unanimous over the held-out judges.
+# `optional` judges are scored only when passed explicitly (`--judges`).
+[judges]
+reference = "equflashv2"
+heldout = ["orb-mpa", "esen"]
+optional = ["eqv3"]
+
+# ---------------------------------------------------------------------------
+# Relaxation, identical for every judge. `steps` is a CAP; `fmax` is the
+# criterion. The server reports the final max force per structure, so every
+# result also carries the fraction of relaxes that actually converged.
+[relax]
+steps = 500
+fmax = 0.02
+optimizer = "FIRE + FrechetCellFilter (positions + cell)"
+
+# ---------------------------------------------------------------------------
+# Stability against the frozen MP hull (data/2023-02-07-ppd-mp.pkl.gz, MP2020
+# corrections applied to the candidate). Two thresholds, same relaxations:
+# `stable` is the PLaID++ headline, `metastable` their secondary metric and
+# the one the training reward uses.
+[stability]
+stable_ev_per_atom = 0.0
+metastable_ev_per_atom = 0.1
+
+# ---------------------------------------------------------------------------
+# Sampling. n prompts x r rollouts per track. `max_tokens_api` applies to
+# thinking API models (gemini-3.*), whose reasoning tokens count against the
+# completion cap and silently truncate rollouts at 4096.
+[sampling]
+n_prompts = 100
+rollouts_per_prompt = 8
+max_tokens = 4096
+max_tokens_api = 16384
+max_concurrency_api = 32
+
+# Multi-turn episode budget (matches the r3+ training configs).
+[multi_turn]
+max_turns = 10
+max_evaluations = 8
+
+# ---------------------------------------------------------------------------
+# Tracks. Five families x two lineages (st = single-turn, mt = multi-turn).
+#   id       composition-conditioned prompts from the MP-20 validation split
+#   ood      composition-conditioned prompts from WBM (never seen in training)
+#   uncond   n identical bare prompts; diversity comes from sampling
+#   bandgap  "band gap in <bin>", composition free
+#   bulk     "bulk modulus of at least <k> GPa", composition free
+[tracks.ood]
+wbm_parquet = "data/wbm/wbm-initial-structures.parquet"
+
+[tracks.bandgap]
+# "ladder" draws each prompt's bin from the training mix (wide 45 / moderate
+# 45 / low 10) and the report breaks results out per bin; a bin name ("wide",
+# "moderate", "low") pins every prompt to that one condition.
+condition = "ladder"
+
+[tracks.bulk]
+# A number pins every prompt to "at least <k> GPa"; "ladder" draws from the
+# training thresholds {150, 200, 300}. 325 is PLaID++'s reported bar and is
+# NOT in the training ladder (only 0.8% of MP-20 clears it), which is why it
+# is an eval-only condition and the default here.
+condition = 325.0
+
+# ---------------------------------------------------------------------------
+# Property scoring for the bandgap / bulk tracks, done at JUDGE time on each
+# judge's own relaxed geometry (not the rollout-time reward's 20-step relax):
+#   band gap      the served band-gap head (scripts/band_gap_server.py) — the
+#                 same model whose scale the prompt bins are written in
+#   bulk modulus  elastic fit (atomistics, +-0.5% strain) on that judge's own
+#                 total energies; an off-equilibrium fit counts as a miss
+# `base_rates` are the fraction of MP-20 satisfying each condition
+# (matrl/metrics/property_baseline.py); lift = hit_rate / base_rate.
+[property]
+band_gap_backend = "bandgap"
+
+[property.base_rates.band_gap]
+wide = 0.302
+moderate = 0.501
+low = 0.165
+
+[property.base_rates.bulk_modulus]
+"150" = 0.254
+"200" = 0.086
+"300" = 0.011
+"325" = 0.008

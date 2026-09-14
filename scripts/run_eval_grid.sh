@@ -1,4 +1,7 @@
 #!/bin/bash
+# LEGACY generation grid — superseded by evals/generate.py (track registry in
+# evals/tracks.py). Kept for reproducing the legacy results.
+#
 # Generalized 4-way eval grid (single/multi-turn x ID/OOD), n/r configurable.
 # Supersedes run_local_model_evals.sh for the 800-structure eval (n=100 r=8).
 #
