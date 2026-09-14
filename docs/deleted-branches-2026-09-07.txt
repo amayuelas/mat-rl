@@ -1,0 +1,15 @@
+# Merged branches deleted 2026-09-07 02:58:55
+# All were fully merged into main (ae544d4); restore with: git push origin <sha>:refs/heads/<name>
+
+add-claude-github-actions-1779213186142       10513ccfdfc553c3f58cc196d4e017a7757995b0
+agent/delta-h200-mlip                         5028959c39d35d2b89d18e75c0cbba5055b8647c
+codex/bulk-modulus-exponential-reward         027c32fb90e66bf432ca6bf2cf5cfc85c49ea088
+codex/fix-constraint-sun-gate                 e4328c78d99539dce97af1fcce1f41a2110c981e
+cursor/may26-multiturn-env-and-rubric         ce7d549bc606a3044deab8f7a317c01f040f80fe
+mlip-relax-batching                           ffe960dfbfa9f57926554abf980298c31fca4303
+mlip-service-and-benchmark                    c42ba22f745f961a4cea3545cd62554275ee534d
+plaid-property-tasks                          bada8ad52be8fdb8a5fd9c29b829530089a819d6
+property-tools-reward-mlip                    1dfe0951b52ee2808ef89c6d82bf41039b8dbd9d
+r4-eval-sft-campaign                          03416817ed6aa0f17372676fa40579403844f9de
+sft-scale-9b-27b                              ae544d4740d260b5ea8a9bedf5fcbb5c844cfa7d
+shuyi/property-predictors                     92a884037c2679d382705c4b091f3b5648d4b833
