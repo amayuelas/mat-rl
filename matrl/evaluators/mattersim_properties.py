@@ -84,6 +84,17 @@ class BandGapEvaluator:
         from torch_geometric.data import Batch
         from torch_runstats.scatter import scatter
 
+        # MatterSim one-hot encodes Z on-device with num_classes = max_z + 1
+        # (94). Z >= 95 does not raise here — it trips a CUDA assert that
+        # poisons the context, so every later call in the process fails while
+        # /health still answers. That silently zeroed band_gap_target for
+        # steps 60-115 of the 9B v2 RL run (2026-09-12). Refuse before the GPU.
+        max_z = int(self._backbone.max_z)
+        unsupported = sorted({z for z in structure.atomic_numbers if not 1 <= z <= max_z})
+        if unsupported:
+            raise ValueError(
+                f"unsupported atomic numbers {unsupported} (MatterSim max_z={max_z})"
+            )
         graph = self._convertor.convert(
             AtomsAdaptor.from_pymatgen_structure(structure)
         )
