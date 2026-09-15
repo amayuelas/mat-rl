@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """MatRL evaluation — the one entrypoint.
 
-    .venv/bin/python evals/run.py generate <name> --model <path|id> [--mode local|gemini|api]
+    .venv/bin/python evals/run.py generate <name> --model <path|id> [--mode local|gemini|api|openrouter]
                                   [--tracks id,ood,uncond,bandgap,bulk] [--lineage st|mt|both]
                                   [--gpus 0,1] [--detach]
     .venv/bin/python evals/run.py judge    <name> [--tracks ...] [--judges orb-mpa,esen[,eqv3]] [--force]
@@ -88,6 +88,7 @@ def cmd_generate(args) -> int:
         gpus=args.gpus, vllm_port=args.vllm_port, mem_util=args.gpu_mem_util,
         thinking=not args.no_thinking, xml_reasoning=not args.no_xml_reasoning,
         n_prompts=args.n_prompts, max_concurrent=args.max_concurrent,
+        sampling_args=json.loads(args.sampling_args) if args.sampling_args else None,
         resume=args.resume, log=log,
     )
     return 1 if failed else 0
@@ -158,6 +159,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="prompts per track, overriding the protocol (x rollouts_per_prompt = rollouts); recorded in the manifest")
     sp.add_argument("--max-concurrent", type=int, default=None,
                     help="cap on in-flight rollouts per track (vf-eval -c)")
+    sp.add_argument("--sampling-args", default=None,
+                    help="JSON merged into vf-eval --sampling-args, e.g. an OpenRouter reasoning limit "
+                         "'{\"extra_body\": {\"reasoning\": {\"effort\": \"medium\"}}}'; recorded in the manifest")
     sp.add_argument("--resume", action="store_true", help="skip tracks already complete in this run")
     sp.add_argument("--detach", action="store_true", help="run in the background (see status / stop)")
     sp.set_defaults(fn=cmd_generate)

@@ -44,7 +44,7 @@ VLLM_MAX_MODEL_LEN = 32768
 VLLM_STARTUP_TIMEOUT_S = 900
 PHASE_DIAGRAM = REPO / "data" / "2023-02-07-ppd-mp.pkl.gz"
 
-MODES = ("local", "gemini", "api")
+MODES = ("local", "gemini", "api", "openrouter")
 
 
 def run_dir(name: str) -> Path:
@@ -164,6 +164,8 @@ def preflight(
         add("GEMINI_API_KEY missing from .env")
     if mode == "api" and "OPENAI_API_KEY" not in env_text and not os.environ.get("OPENAI_API_KEY"):
         add("OPENAI_API_KEY missing from .env")
+    if mode == "openrouter" and "OPENROUTER_API_KEY" not in env_text and not os.environ.get("OPENROUTER_API_KEY"):
+        add("OPENROUTER_API_KEY missing from .env")
 
     if mode == "local":
         if not VLLM.is_file():
@@ -256,6 +258,7 @@ def vf_eval_cmd(
     track: Track, *, model_id: str, base_url: str, key_var: str, out_dir: Path,
     protocol: Protocol, mode: str, thinking: bool,
     n_prompts: int | None = None, max_concurrent: int | None = None,
+    sampling_args: dict | None = None,
 ) -> list[str]:
     s = protocol.sampling
     max_tokens = s.max_tokens if mode == "local" else s.max_tokens_api
@@ -273,10 +276,15 @@ def vf_eval_cmd(
     elif mode != "local":
         # A rate-limited rollout is a LOST rollout, not a slow one.
         cmd += ["-c", str(s.max_concurrency_api)]
+    sa: dict = {}
     if mode == "local" and not thinking:
-        cmd += ["--sampling-args", json.dumps(
-            {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}}
-        )]
+        sa["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
+    # Per-run extras (e.g. an API model's reasoning cap). extra_body is merged
+    # one level deep so they compose with the thinking switch above.
+    for k, v in (sampling_args or {}).items():
+        sa[k] = {**sa.get(k, {}), **v} if k == "extra_body" else v
+    if sa:
+        cmd += ["--sampling-args", json.dumps(sa)]
     return cmd
 
 
@@ -294,6 +302,7 @@ def generate(
     xml_reasoning: bool = True,
     n_prompts: int | None = None,
     max_concurrent: int | None = None,
+    sampling_args: dict | None = None,
     resume: bool = False,
     log=print,
 ) -> int:
@@ -325,6 +334,7 @@ def generate(
     manifest["n_prompts"] = n_prompts or protocol.sampling.n_prompts
     manifest["rollouts_per_prompt"] = protocol.sampling.rollouts_per_prompt
     manifest["max_concurrent"] = max_concurrent
+    manifest["sampling_args"] = sampling_args
     write_manifest(name, manifest)
 
     if mode != "local":
@@ -349,6 +359,8 @@ def generate(
             os.environ["DUMMY_KEY"] = "local"
         elif mode == "gemini":
             model_id, base_url, key_var = model, "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"
+        elif mode == "openrouter":
+            model_id, base_url, key_var = model, "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"
         else:
             model_id, base_url, key_var = model, "https://api.openai.com/v1", "OPENAI_API_KEY"
 
@@ -381,6 +393,7 @@ def generate(
                 track, model_id=model_id, base_url=base_url, key_var=key_var,
                 out_dir=out_dir, protocol=protocol, mode=mode, thinking=thinking,
                 n_prompts=n_prompts, max_concurrent=max_concurrent,
+                sampling_args=sampling_args,
             )
             log(f"=== {track.name}: {track.env_id} {json.dumps(track.env_args)} ===")
             t0 = time.monotonic()

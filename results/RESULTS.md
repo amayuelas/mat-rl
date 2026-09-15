@@ -84,6 +84,52 @@ Tracks:
 </details>
 
 
+## glm53-flash
+
+**Model:** `z-ai/glm-5.3-flash` · **mode:** openrouter · **run:** `runs/eval/glm53-flash` · **generated:** 2026-09-14 · tracks ok: 2/2
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 787 | 13 (1.6%) | 12 (1.5%) | 10 (1.2%) | 5 (0.6%) |
+| `mt_ood` | 800 | 796 | 14 (1.8%) | 20 (2.5%) | 19 (2.4%) | 10 (1.2%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 1.6% | 0.6% | +1.0 pp |
+| `mt_ood` | 1.8% | 1.2% | +0.5 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 787 | 68 (8.5%) | 100 (12.5%) | 82 (10.2%) | 62 (7.8%) |
+| `mt_ood` | 800 | 796 | 66 (8.2%) | 105 (13.1%) | 76 (9.5%) | 61 (7.6%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 787 | 28 | 198 | 14 | 13 | 13 | 68 | 97% |
+| `mt_id` | orb-mpa | 787 | 27 | 252 | 15 | 12 | 12 | 100 | 98% |
+| `mt_id` | esen | 787 | 29 | 244 | 15 | 10 | 10 | 82 | 77% |
+| `mt_ood` | equflashv2 | 796 | 27 | 157 | 15 | 14 | 14 | 66 | 99% |
+| `mt_ood` | orb-mpa | 796 | 37 | 200 | 21 | 20 | 20 | 105 | 99% |
+| `mt_ood` | esen | 796 | 35 | 194 | 20 | 19 | 19 | 76 | 86% |
+
+</details>
+
+
 ## rl-mt-9b-200
 
 **Model:** `runs/rl/qwen35_9b_mt_prop/weights/step_40` · **mode:** local · **run:** `runs/eval/rl-mt-9b-200` · **generated:** 2026-09-10 · tracks ok: 2/2
@@ -304,6 +350,52 @@ Tracks:
 | `mt_ood` | equflashv2 | 762 | 60 | 163 | 19 | 16 | 16 | 69 | 99% |
 | `mt_ood` | orb-mpa | 762 | 64 | 199 | 20 | 18 | 18 | 96 | 99% |
 | `mt_ood` | esen | 762 | 61 | 187 | 19 | 19 | 19 | 75 | 81% |
+
+</details>
+
+
+## teacher-gemini31
+
+**Model:** `gemini-3.1-pro-preview` · **mode:** gemini · **run:** `runs/eval/teacher-gemini31` · **generated:** 2026-09-14 · tracks ok: 2/2
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 794 | 16 (2.0%) | 21 (2.6%) | 20 (2.5%) | 17 (2.1%) |
+| `mt_ood` | 800 | 798 | 24 (3.0%) | 23 (2.9%) | 26 (3.2%) | 19 (2.4%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 2.0% | 2.1% | -0.1 pp |
+| `mt_ood` | 3.0% | 2.4% | +0.6 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 794 | 97 (12.1%) | 118 (14.8%) | 100 (12.5%) | 91 (11.4%) |
+| `mt_ood` | 800 | 798 | 92 (11.5%) | 93 (11.6%) | 96 (12.0%) | 82 (10.2%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 794 | 81 | 446 | 19 | 16 | 16 | 97 | 100% |
+| `mt_id` | orb-mpa | 794 | 97 | 492 | 24 | 21 | 21 | 118 | 100% |
+| `mt_id` | esen | 794 | 103 | 487 | 23 | 20 | 20 | 100 | 91% |
+| `mt_ood` | equflashv2 | 798 | 133 | 419 | 26 | 24 | 24 | 92 | 100% |
+| `mt_ood` | orb-mpa | 798 | 148 | 427 | 25 | 23 | 23 | 93 | 100% |
+| `mt_ood` | esen | 798 | 146 | 436 | 27 | 26 | 26 | 96 | 97% |
 
 </details>
 
