@@ -22,6 +22,12 @@ bash scripts/run_mlip_servers.sh --backends equflashv2,orb-mpa,esen,bandgap --gp
 .venv/bin/python evals/run.py generate rl-mt-r9 --model runs/rl/qwen35_mt_r9/weights/step_200 \
     --tracks id,ood,uncond,bandgap,bulk --lineage mt --gpus 0,1 --detach
 .venv/bin/python evals/run.py generate teacher --model gemini-3.1-pro-preview --mode gemini --detach
+# OpenRouter models; --sampling-args is recorded in the manifest (not the protocol stamp).
+# Reasoning models can spend the whole 16k completion cap thinking: limit them with
+# reasoning.effort (reasoning.max_tokens is ignored for GLM-5.3) and pin the provider.
+.venv/bin/python evals/run.py generate glm53-flash --model z-ai/glm-5.3-flash --mode openrouter \
+    --tracks id,ood --lineage mt --no-xml-reasoning \
+    --sampling-args '{"extra_body": {"reasoning": {"effort": "medium"}, "provider": {"order": ["z-ai"], "allow_fallbacks": false}}}' --detach
 .venv/bin/python evals/run.py status rl-mt-r9      # / stop
 
 # 3. judge (rebuilds the report when done)
