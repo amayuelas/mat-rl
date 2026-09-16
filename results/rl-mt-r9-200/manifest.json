@@ -98,9 +98,59 @@
       },
       "family": "ood",
       "lineage": "mt"
+    },
+    "mt_bandgap": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 13321.3,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+        "honest_stability": true,
+        "formula_frac": 0.0,
+        "unconditional_frac": 0.0,
+        "band_gap_frac": 1.0,
+        "rubric_weight_overrides": {
+          "band_gap_target": 0.5,
+          "bulk_modulus_target": 0.5
+        },
+        "max_turns": 10,
+        "max_evaluations": 8,
+        "property_tools": true
+      },
+      "family": "bandgap",
+      "lineage": "mt"
+    },
+    "mt_bulk": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 16638.9,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+        "honest_stability": true,
+        "formula_frac": 0.0,
+        "unconditional_frac": 0.0,
+        "bulk_modulus_frac": 1.0,
+        "bulk_modulus_threshold_gpa": 325.0,
+        "rubric_weight_overrides": {
+          "band_gap_target": 0.5,
+          "bulk_modulus_target": 0.5
+        },
+        "max_turns": 10,
+        "max_evaluations": 8,
+        "property_tools": true
+      },
+      "family": "bulk",
+      "lineage": "mt",
+      "generated_in": "rl-mt-r9-200-bulk (parallel lane, vLLM GPU 5)"
     }
   },
   "thinking": true,
   "xml_reasoning": false,
-  "finished": "2026-09-10T20:43:55"
+  "finished": "2026-09-15T19:16:00",
+  "n_prompts": 100,
+  "rollouts_per_prompt": 8,
+  "max_concurrent": null,
+  "sampling_args": null
 }
