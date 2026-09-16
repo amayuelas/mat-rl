@@ -53,6 +53,26 @@ Turn economics — read carefully, this is where episodes are lost:
 - This holds even when your last evaluation came back BAD: a poor candidate submitted still scores far better than nothing submitted. NEVER answer a bad final-turn result by proposing a new candidate — a proposal made on the final turn can never be submitted.
 {xml_reasoning_instructions}"""
 
+# Replaces the last turn-economics line above when the env is built with
+# final_turn_propose_hint=True (the turn-limit ablation). True for every
+# budget since the reward began honoring a propose_structure paired with its
+# submit in the final message (matrl/rubrics/multiturn.py
+# _materialize_trailing_proposals); the default prompt keeps the older,
+# conservative wording so the prompt of a running lineage does not change
+# under it. Candidate ids are assigned in emission order, c0, c1, ..., so the
+# id of a proposal in the same message is predictable.
+FINAL_TURN_PROPOSE_SENTENCE = (
+    "NEVER answer a bad final-turn result by proposing a new candidate — a "
+    "proposal made on the final turn can never be submitted."
+)
+FINAL_TURN_PROPOSE_HINT = (
+    "A proposal made on the final turn is only useful if you submit it in the "
+    "SAME message: candidate ids are assigned in order (c0, c1, ...), so pair "
+    "propose_structure(...) with submit(<its id>) — e.g. your first proposal "
+    "is c0. With a very small turn budget this propose-and-submit pair is the "
+    "whole episode."
+)
+
 # Gemini-era workaround, appended to SYSTEM_PROMPT_MULTITURN unless
 # MATRL_XML_REASONING=0. Gemini's OpenAI-compat endpoint exposes no reasoning
 # channel, so the r8 collection asked for reasoning as literal <reasoning> XML

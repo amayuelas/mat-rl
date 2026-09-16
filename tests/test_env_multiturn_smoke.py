@@ -7,6 +7,7 @@ manual / post-merge.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -635,6 +636,78 @@ async def test_trailing_submit_invalid_candidate_falls_back():
     }
     r2 = await submission_reward(state2, completion=_submit_completion_dicts("c0"))
     assert r2 == -0.5
+
+
+@pytest.mark.asyncio
+async def test_trailing_propose_paired_with_submit_is_honored():
+    """propose_structure + submit in the FINAL message (the only possible
+    episode under a 1-turn budget, and a legal final turn under any budget):
+    the proposal is materialized exactly as the tool would have registered
+    it — next id in order — and the submit earns full credit."""
+    s = _na_cl()
+    wyckoff = structure_to_wyckoff_text(s)
+    state: dict[str, Any] = {
+        "candidates": {}, "evaluations": {}, "submission": None,
+        "submission_structure": None, "best_evaluated": None,
+    }
+    completion = [
+        {"role": "user", "content": "go"},
+        {"role": "assistant", "content": "one shot", "tool_calls": [
+            {"function": {"name": "propose_structure",
+                          "arguments": json.dumps({"wyckoff_text": wyckoff})}},
+            {"function": {"name": "submit", "arguments": '{"candidate_id": "c0"}'}},
+        ]},
+    ]
+    r = await submission_reward(state, completion=completion)
+    assert r == 1.0
+    assert state["submission"] == "c0" and state["trailing_submit"] is True
+    assert state["trailing_proposals"] == 1
+    assert state["candidates"]["c0"]["trailing"] is True
+    assert state["structure"].composition.reduced_formula == "NaCl"
+    assert "chgnet" not in state   # never evaluated in-episode: the rubric relaxes it
+
+
+@pytest.mark.asyncio
+async def test_trailing_propose_ids_continue_the_executed_sequence():
+    """With c0 already registered by an executed turn, a final-message
+    proposal becomes c1 (emission order), matching evals/reconstruct.py."""
+    s, s2 = _na_cl(), _k_br()
+    state: dict[str, Any] = {
+        "candidates": {"c0": {"valid": True, "structure": s}},
+        "evaluations": {}, "submission": None, "submission_structure": None,
+        "best_evaluated": None,
+    }
+    completion = [
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "propose_structure",
+                          "arguments": json.dumps({"wyckoff_text": structure_to_wyckoff_text(s2)})}},
+            {"function": {"name": "submit", "arguments": '{"candidate_id": "c1"}'}},
+        ]},
+    ]
+    r = await submission_reward(state, completion=completion)
+    assert r == 1.0 and state["submission"] == "c1"
+    assert state["structure"].composition.reduced_formula == "KBr"
+    assert state["candidates"]["c0"]["structure"] is s   # untouched
+
+
+@pytest.mark.asyncio
+async def test_trailing_propose_unparseable_is_invalid_not_credited():
+    """Garbage Wyckoff text registers as an invalid candidate (like the tool)
+    and the paired submit falls through to the no-output penalty."""
+    state: dict[str, Any] = {
+        "candidates": {}, "evaluations": {}, "submission": None,
+        "submission_structure": None, "best_evaluated": None,
+    }
+    completion = [
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "propose_structure", "arguments": '{"wyckoff_text": "not a structure"}'}},
+            {"function": {"name": "submit", "arguments": '{"candidate_id": "c0"}'}},
+        ]},
+    ]
+    r = await submission_reward(state, completion=completion)
+    assert r == -0.5
+    assert state["candidates"]["c0"]["valid"] is False
+    assert state.get("submission") is None
 
 
 @pytest.mark.asyncio

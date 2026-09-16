@@ -50,10 +50,13 @@ def _last_assistant_tool_calls(completion: Any) -> list:
     return []
 
 
-def _trailing_submit_id(completion: Any) -> str | None:
-    """candidate_id of a ``submit`` call in the final assistant message."""
+def _last_assistant_calls(completion: Any) -> list[tuple[str, dict]]:
+    """``(name, parsed_args)`` for every tool call of the final assistant
+    message, in the order they were emitted (unparseable arguments are
+    dropped)."""
     import json as _json
 
+    out: list[tuple[str, dict]] = []
     for tc in _last_assistant_tool_calls(completion):
         name = getattr(tc, "name", None)
         args = getattr(tc, "arguments", None)
@@ -61,16 +64,82 @@ def _trailing_submit_id(completion: Any) -> str | None:
             fn = tc.get("function") or tc
             name = fn.get("name")
             args = fn.get("arguments")
-        if name != "submit":
-            continue
         if isinstance(args, str):
             try:
                 args = _json.loads(args)
             except _json.JSONDecodeError:
                 continue
-        if isinstance(args, dict) and args.get("candidate_id") is not None:
+        if name and isinstance(args, dict):
+            out.append((str(name), args))
+    return out
+
+
+def _trailing_submit_id(completion: Any) -> str | None:
+    """candidate_id of a ``submit`` call in the final assistant message."""
+    for name, args in _last_assistant_calls(completion):
+        if name == "submit" and args.get("candidate_id") is not None:
             return str(args["candidate_id"])
     return None
+
+
+def _materialize_trailing_proposals(state: dict[str, Any], completion: Any) -> int:
+    """Register ``propose_structure`` / ``substitute_element`` calls from the
+    final assistant message as if their tools had run.
+
+    The env stops at ``max_turns`` BEFORE executing the last turn's tools, so a
+    candidate proposed in the final message never existed as far as the tools
+    are concerned — and a ``submit`` paired with it in that same message could
+    not be honored. The offline metric (``evals/reconstruct.py``) replays every
+    assistant tool call, including the final turn's, so it already counts such
+    a pair as a submission. This mirrors ``propose_structure``'s registration
+    (same ``c<n>`` ids in emission order, same parse + charge-balance rules) so
+    the reward and the metric agree, and so a 1-turn budget — where NO tool
+    ever executes — is scorable at all. Returns the number of candidates added.
+    """
+    from matrl.wyckoff.parse import is_charge_balanced
+
+    candidates: dict[str, Any] = state.setdefault("candidates", {})
+    added = 0
+    for name, args in _last_assistant_calls(completion):
+        if name == "propose_structure":
+            cid = f"c{len(candidates)}"
+            wyckoff = str(args.get("wyckoff_text") or "").strip()
+            try:
+                struct = wyckoff_to_structure(wyckoff)
+            except Exception as e:  # noqa: BLE001 — mirror the tool: register as invalid
+                candidates[cid] = {
+                    "wyckoff": wyckoff, "structure": None, "valid": False,
+                    "reason": f"parse error: {e}", "trailing": True,
+                }
+                added += 1
+                continue
+            try:
+                balanced = bool(is_charge_balanced(struct))
+                reason = None if balanced else "not charge balanced"
+            except Exception as e:  # noqa: BLE001
+                balanced, reason = False, f"charge balance failed: {e}"
+            candidates[cid] = {
+                "wyckoff": wyckoff, "structure": struct, "valid": balanced,
+                "reason": reason, "trailing": True,
+            }
+            added += 1
+        elif name == "substitute_element":
+            cand = candidates.get(str(args.get("candidate_id")))
+            if not cand or cand.get("structure") is None:
+                continue
+            try:
+                s2 = cand["structure"].copy()
+                s2.replace(int(args["site_index"]), str(args["new_element"]))
+                balanced = bool(is_charge_balanced(s2))
+            except Exception:  # noqa: BLE001
+                continue
+            cand.update({
+                "structure": s2, "valid": balanced,
+                "reason": None if balanced else "not charge balanced",
+            })
+    if added:
+        state["trailing_proposals"] = added
+    return added
 
 
 async def submission_reward(
@@ -119,6 +188,11 @@ async def submission_reward(
         # submissions, so this aligns the reward with the metric.
         trailing_id = _trailing_submit_id(completion)
         if trailing_id is not None:
+            # A propose_structure in that same final message never executed
+            # either; register it so "propose + submit in one message" (the
+            # only possible episode under a 1-turn budget) is scorable.
+            _materialize_trailing_proposals(state, completion)
+            candidates = state.get("candidates") or {}   # re-read: `or {}` above may have detached an empty dict
             cand = candidates.get(trailing_id)
             if (
                 cand is not None

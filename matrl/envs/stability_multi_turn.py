@@ -14,6 +14,8 @@ import verifiers as vf
 
 from matrl.data.targets import (
     DEFAULT_WBM_MAX_ATOMS,
+    FINAL_TURN_PROPOSE_HINT,
+    FINAL_TURN_PROPOSE_SENTENCE,
     SYSTEM_PROMPT_MULTITURN,
     XML_REASONING_INSTRUCTIONS,
     xml_reasoning_enabled,
@@ -156,6 +158,7 @@ def _format_multiturn_system_prompt(
     property_tools: bool = False,
     band_gap_budget: int = 8,
     bulk_modulus_budget: int = 2,
+    final_turn_propose_hint: bool = False,
 ) -> str:
     prompt = SYSTEM_PROMPT_MULTITURN.format(
         max_evaluations=max_evaluations,
@@ -164,6 +167,12 @@ def _format_multiturn_system_prompt(
             XML_REASONING_INSTRUCTIONS if xml_reasoning_enabled() else ""
         ),
     )
+    if final_turn_propose_hint:
+        # Turn-limit ablation: tell the policy what the reward now honors
+        # (a propose paired with its submit in the final message), which under
+        # a 1-2 turn budget is the only way to submit anything at all.
+        assert FINAL_TURN_PROPOSE_SENTENCE in prompt
+        prompt = prompt.replace(FINAL_TURN_PROPOSE_SENTENCE, FINAL_TURN_PROPOSE_HINT)
     if property_tools:
         additions = (
             "- predict_band_gap(candidate_id): Predict band gap in eV. "
@@ -239,6 +248,10 @@ def load_environment(
     property_tools: bool = False,
     band_gap_budget: int = 8,
     bulk_modulus_budget: int = 2,
+    # Turn-limit ablation (ablations/turn_limit): rewrite the prompt's
+    # final-turn rule to say a propose paired with its submit in one message
+    # counts. Off by default so existing lineages keep their exact prompt.
+    final_turn_propose_hint: bool = False,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
@@ -414,6 +427,7 @@ def load_environment(
             property_tools=property_tools,
             band_gap_budget=band_gap_budget,
             bulk_modulus_budget=bulk_modulus_budget,
+            final_turn_propose_hint=final_turn_propose_hint,
         ),
         tools=[],
         max_turns=max_turns,
