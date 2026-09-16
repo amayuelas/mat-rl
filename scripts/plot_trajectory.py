@@ -860,6 +860,195 @@ def plot_storyboard(traj: Trajectory, run: str, track: str, idx: int, out_dir: s
     return out
 
 
+def plot_storyboard_vertical(traj: Trajectory, run: str, track: str, idx: int, out_dir: str = OUT_DIR,
+                             max_per_row: int = 4, width_in: float = 7.5, dpi: int = 300):
+    """Vertical storyboard: one row per turn with a tool call. The left column
+    says what the model did in that turn; the crystals it created (proposals
+    or substitutions) sit side by side on the right, captioned with the
+    in-episode MLIP e_above_hull they later received. Turns without crystals
+    are thin text rows. The submitted candidate is framed in blue, its
+    versions joined by an arrow, and repeated large in a final result row."""
+    import textwrap
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import ConnectionPatch
+
+    evaluated = [e for e in traj.events if e.kind == "evaluate" and e.e_hull is not None]
+    score_of: dict[tuple[str, int], tuple[float, int]] = {}
+    for e in evaluated:
+        vers = [t for t, _ in traj.candidates[e.cid].history if t <= e.turn]
+        if vers:
+            score_of.setdefault((e.cid, vers[-1]), (e.e_hull, e.turn))
+    by_turn: dict[tuple[int, str], list[Event]] = {}
+    for e in traj.events:
+        by_turn.setdefault((e.turn, e.kind), []).append(e)
+
+    rows: list[dict] = []  # {turn, lines[(text,key)], panels[[cid, ver, s, note]]}
+    for t in range(1, traj.n_turns + 1):
+        lines: list[tuple[str, bool]] = []
+        pans: list[list] = []
+        if (t, "retrieve") in by_turn:
+            lines.append(("looked up known materials", False))
+        if (t, "propose") in by_turn:
+            evs = by_turn[(t, "propose")]
+            bad = sum(1 for e in evs if e.valid is False)
+            lines.append((f"proposed {len(evs)} candidate{'s' if len(evs) != 1 else ''}"
+                          + (f" ({bad} invalid)" if bad else ""), False))
+            for e in evs:
+                c = traj.candidates.get(e.cid)
+                st = next((x for tt, x in c.history if tt == t), None) if c is not None else None
+                note = "" if e.valid else ("invalid: " + (e.detail or "").replace("parse error: ", ""))
+                pans.append([e.cid, t, st, note])
+        if (t, "novelty") in by_turn:
+            lines.append(("checked novelty of " + ", ".join(e.cid for e in by_turn[(t, "novelty")]), False))
+        if (t, "substitute") in by_turn:
+            for e in by_turn[(t, "substitute")]:
+                lines.append((f"substituted {e.cid}: " + e.detail.replace("->", "→"), True))
+                c = traj.candidates.get(e.cid)
+                st = next((x for tt, x in c.history if tt == t), None) if c is not None else None
+                if st is not None and not any(p[0] == e.cid and p[1] == t for p in pans):
+                    pans.insert(0, [e.cid, t, st, "edited"])  # edited version first: straight lineage arrow
+        if (t, "evaluate") in by_turn:
+            parts = [f"{e.cid} {e.e_hull:+.2f}" if e.e_hull is not None else f"{e.cid} failed"
+                     for e in by_turn[(t, "evaluate")]]
+            lines.append(("scored " + ", ".join(parts) + " eV/atom", False))
+        if (t, "submit") in by_turn:
+            for e in by_turn[(t, "submit")]:
+                lines.append((f"submitted {e.cid}" if e.valid else f"submit {e.cid} rejected", True))
+        if not lines:
+            continue
+        if len(pans) > max_per_row:
+            keep = [p for p in pans if p[2] is not None]
+            keep.sort(key=lambda p: score_of.get((p[0], p[1]), (math.inf, 0))[0])
+            dropped = len(pans) - (max_per_row - 1)
+            pans = keep[: max_per_row - 1] + [[f"+{dropped} more", t, None, "not shown"]]
+        rows.append({"turn": t, "lines": lines, "panels": pans})
+    if not rows:
+        raise ValueError("nothing to draw: no tool call in this rollout")
+
+    sub = traj.submitted
+    sub_turn = next((e.turn for e in traj.events if e.kind == "submit"), None)
+    final = traj.candidates[sub].structure if sub and traj.candidates[sub].structure is not None else None
+
+    # geometry (inches)
+    f_turn, f_head, f_cap, f_pill = 9.0, 7.0, 7.0, 6.5
+    left_w = 1.7
+    margin = 0.1
+    panel_w = (width_in - left_w - 2 * margin - 0.1 * (max_per_row - 1)) / max_per_row
+    cap_h = 0.34  # two caption lines above the render
+    pill_h = 0.16
+    line_h = 0.125
+    chars = int(left_w * 16.5)
+    wrapped_rows = []
+    for r in rows:
+        wl = []
+        for txt, key in r["lines"]:
+            for k, w in enumerate(textwrap.wrap(txt, chars, subsequent_indent="   ")):
+                wl.append((w, key))
+        r["wrapped"] = wl
+        text_h = 0.24 + line_h * len(wl)
+        r["h"] = max(text_h, cap_h + panel_w + pill_h + 0.12) if r["panels"] else text_h + 0.04
+        wrapped_rows.append(r)
+    result_h = 0.0
+    if final is not None:
+        res_w = panel_w * 1.35
+        result_h = cap_h + res_w + pill_h + 0.15
+    fig_h = margin + sum(r["h"] for r in rows) + 0.12 * (len(rows) - 1) + (0.2 + result_h if final is not None else 0) + margin
+    fig = plt.figure(figsize=(width_in, fig_h), facecolor=SURFACE)
+
+    render_dir = os.path.join(out_dir, run, track, f"roll{idx}_renders")
+    os.makedirs(render_dir, exist_ok=True)
+    axes: dict[tuple[str, int], object] = {}
+    y = fig_h - margin  # running top edge, inches from bottom
+    x_text = margin / width_in
+    for ri, r in enumerate(rows):
+        top = y
+        key_turn = any(k for _, k in r["lines"])
+        fig.text(x_text, (top - 0.02) / fig_h, f"turn {r['turn']}", fontsize=f_turn, color=INK, ha="left",
+                 va="top", weight="semibold")
+        ty = top - 0.22
+        for txt, key in r["wrapped"]:
+            fig.text(x_text, ty / fig_h, txt, fontsize=f_head, color=INK if key else INK2, ha="left", va="top",
+                     weight="semibold" if key else "normal")
+            ty -= line_h
+        for i, (cid, ver, st, note) in enumerate(r["panels"]):
+            x0 = margin + left_w + i * (panel_w + 0.1)
+            ax = fig.add_axes([x0 / width_in, (top - cap_h - panel_w) / fig_h, panel_w / width_in, panel_w / fig_h])
+            if st is None:
+                ax.set_axis_off()
+                ax.text(0.5, 0.55, cid, transform=ax.transAxes, ha="center", va="center", fontsize=f_cap, color=INK2)
+                ax.text(0.5, 0.42, "\n".join(textwrap.wrap(note, 24)), transform=ax.transAxes, ha="center",
+                        va="top", fontsize=f_pill, color=INK3)
+                continue
+            axes[(cid, ver)] = ax
+            try:
+                sg = st.get_space_group_info()[0]
+            except Exception:  # noqa: BLE001
+                sg = "?"
+            if (cid, ver) in score_of:
+                eh = score_of[(cid, ver)][0]
+                score = f"{eh:+.2f} eV/atom"  # the left column says which turn scored it
+            elif note.startswith("invalid"):
+                eh, score = None, "invalid"
+            else:
+                eh, score = None, "never scored"
+            title = f"{cid} · {st.composition.reduced_formula} · {sg}\n{score}"
+            try:
+                _render_structure(ax, st, title, highlight=False, cache_dir=render_dir, key=f"{cid}_t{ver}",
+                                  f_cap=f_cap, f_pill=f_pill)
+            except Exception as exc:  # noqa: BLE001
+                ax.set_axis_off()
+                ax.text(0.5, 0.5, f"render failed\n{exc}", transform=ax.transAxes, ha="center", va="center",
+                        fontsize=f_pill, color=INK3)
+            if eh is not None and eh < 0.1:
+                ax.text(0.97, 0.97, "metastable", transform=ax.transAxes, fontsize=f_pill, color=SERIES[2],
+                        ha="right", va="top", weight="semibold")
+            if cid == sub:
+                for side in ax.spines.values():
+                    side.set_visible(True)
+                    side.set_edgecolor(SERIES[0])
+                    side.set_linewidth(1.2)
+        y = top - r["h"] - 0.12
+        if ri < len(rows) - 1 or final is not None:
+            fig.add_artist(plt.Line2D([margin / width_in, 1 - margin / width_in], [(y + 0.06) / fig_h] * 2,
+                                      color=GRID, lw=0.6))
+
+    if final is not None:
+        top = y - 0.08
+        fig.text(x_text, (top - 0.02) / fig_h, "result", fontsize=f_turn, color=INK, ha="left", va="top",
+                 weight="semibold")
+        fig.text(x_text, (top - 0.22) / fig_h, f"submitted {sub} at turn {sub_turn}" if sub_turn else "submitted",
+                 fontsize=f_head, color=INK, ha="left", va="top", weight="semibold")
+        fin_ver = traj.candidates[sub].history[-1][0]
+        eh = score_of.get((sub, fin_ver), (None, None))[0]
+        try:
+            sg = final.get_space_group_info()[0]
+        except Exception:  # noqa: BLE001
+            sg = "?"
+        score = f"{eh:+.2f} eV/atom" if eh is not None else "not scored"
+        x0 = margin + left_w
+        axr = fig.add_axes([x0 / width_in, (top - cap_h - res_w) / fig_h, res_w / width_in, res_w / fig_h])
+        _render_structure(axr, final, f"{sub} · {final.composition.reduced_formula} · {sg}\n{score}",
+                          highlight=True, cache_dir=render_dir, key=f"{sub}_final", f_cap=f_cap + 1,
+                          f_pill=f_pill + 0.5)
+        chain = sorted([k for k in axes if k[0] == sub], key=lambda k: k[1])
+        for a, b in zip(chain, chain[1:]):
+            con = ConnectionPatch(xyA=(0.5, 0.0), coordsA=axes[a].transAxes, xyB=(0.5, 1.0),
+                                  coordsB=axes[b].transAxes, arrowstyle="-|>", color=SERIES[0], lw=1.2,
+                                  shrinkA=14, shrinkB=16, zorder=10)
+            fig.add_artist(con)
+
+    os.makedirs(os.path.join(out_dir, run, track), exist_ok=True)
+    out = os.path.join(out_dir, run, track, f"roll{idx}_vertical.png")
+    fig.savefig(out, dpi=dpi, facecolor=SURFACE)
+    fig.savefig(out[:-4] + ".pdf", facecolor=SURFACE)
+    plt.close(fig)
+    return out
+
+
 def plot_summary(runs: list[str], track: str, out_dir: str = OUT_DIR, max_turns: int = 10):
     """Best-so-far e_above_hull vs turn, median + IQR per run."""
     import matplotlib
@@ -928,8 +1117,8 @@ def main():
     ap.add_argument("--track", default="mt_id")
     ap.add_argument("--rollout", type=int, nargs="*", default=[], help="rollout line indices in results.jsonl")
     ap.add_argument("--max-panels", type=int, default=8)
-    ap.add_argument("--layout", choices=["storyboard", "timeline"], default="storyboard",
-                    help="storyboard: one column per turn with the crystals of that turn (default); "
+    ap.add_argument("--layout", choices=["storyboard", "vertical", "timeline"], default="storyboard",
+                    help="storyboard: turn strip + grouped columns (default); vertical: one row per turn; "
                          "timeline: tool-call strip + energy chart + render row")
     ap.add_argument("--summary", nargs="*", metavar="RUN", help="runs for the best-so-far-vs-turn summary")
     ap.add_argument("--out-dir", default=OUT_DIR)
@@ -943,6 +1132,8 @@ def main():
                 continue
             if args.layout == "storyboard":
                 out = plot_storyboard(replay(rows[i]), args.run, args.track, i, args.out_dir)
+            elif args.layout == "vertical":
+                out = plot_storyboard_vertical(replay(rows[i]), args.run, args.track, i, args.out_dir)
             else:
                 out = plot_rollout(replay(rows[i]), args.run, args.track, i, args.max_panels, args.out_dir)
             print(out)
