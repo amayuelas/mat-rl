@@ -71,14 +71,22 @@ class Track:
 
 def build_track(
     family: str, lineage: str, protocol: Protocol, n_prompts: int | None = None,
-    row_offset: int = 0,
+    row_offset: int = 0, max_turns: int | None = None,
+    env_overrides: dict[str, Any] | None = None,
 ) -> Track:
     """``n_prompts`` overrides the protocol's prompts-per-track (e.g. a larger
     unconditional sample for an external benchmark); it is recorded in the
     run manifest, not in the protocol stamp. ``row_offset`` skips that many
     eval rows first, so a second run can generate the prompts a first one did
     not reach (offset 100 + n 25 = prompts 100..124) and the two pool into one
-    larger sample."""
+    larger sample.
+
+    ``max_turns`` overrides the protocol's multi-turn episode budget for the
+    turn-limit ablation (ablations/turn_limit); ``env_overrides`` are extra
+    environment arguments merged LAST (e.g. the prompt hint that ablation's
+    policies were trained with). Both are recorded per track in the manifest
+    — they change what the number means, so a run carrying them must say so
+    in its name and must never be pooled with a protocol-default run."""
     if family not in FAMILIES:
         raise ValueError(f"unknown track family {family!r}; expected one of {FAMILIES}")
     if lineage not in LINEAGES:
@@ -123,6 +131,15 @@ def build_track(
         if family in ("bandgap", "bulk"):
             # predict_band_gap / calculate_bulk_modulus tools, as in training.
             args["property_tools"] = True
+        if max_turns is not None:
+            if int(max_turns) < 1:
+                raise ValueError(f"max_turns must be >= 1 (got {max_turns})")
+            args["max_turns"] = int(max_turns)
+    elif max_turns is not None:
+        raise ValueError("max_turns applies to multi-turn tracks only (--lineage mt)")
+
+    if env_overrides:
+        args.update(dict(env_overrides))
 
     return Track(family=family, lineage=lineage, env_id=ENV_IDS[lineage], env_args=args)
 
@@ -158,10 +175,11 @@ def parse_lineages(spec: str | None) -> list[str]:
 def select(
     tracks: str | None, lineage: str | None, protocol: Protocol,
     n_prompts: int | None = None, row_offset: int = 0,
+    max_turns: int | None = None, env_overrides: dict[str, Any] | None = None,
 ) -> list[Track]:
     """Tracks to run, grouped by family in FAMILIES order, st before mt."""
     return [
-        build_track(f, l, protocol, n_prompts, row_offset)
+        build_track(f, l, protocol, n_prompts, row_offset, max_turns, env_overrides)
         for f in parse_families(tracks)
         for l in parse_lineages(lineage)
     ]

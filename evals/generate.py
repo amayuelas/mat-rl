@@ -304,6 +304,8 @@ def generate(
     row_offset: int = 0,
     max_concurrent: int | None = None,
     sampling_args: dict | None = None,
+    max_turns: int | None = None,
+    env_overrides: dict | None = None,
     resume: bool = False,
     log=print,
 ) -> int:
@@ -336,6 +338,10 @@ def generate(
     manifest["rollouts_per_prompt"] = protocol.sampling.rollouts_per_prompt
     manifest["max_concurrent"] = max_concurrent
     manifest["sampling_args"] = sampling_args
+    # Deviations from the protocol's episode budget / env arguments (turn-limit
+    # ablation). Also stamped per track below, next to the env_args they changed.
+    manifest["max_turns"] = max_turns
+    manifest["env_overrides"] = env_overrides
     write_manifest(name, manifest)
 
     if mode != "local":
@@ -430,6 +436,8 @@ def generate(
                 "n_prompts": n_prompts or protocol.sampling.n_prompts,
                 "rollouts_per_prompt": protocol.sampling.rollouts_per_prompt,
                 "row_offset": row_offset,
+                "max_turns": max_turns,
+                "env_overrides": env_overrides,
             }
             write_manifest(name, manifest)
             log(f"  {track.name}: {status} — {nroll} rollouts in {wall/60:.1f} min" + (f" ({'; '.join(reasons)})" if reasons else ""))

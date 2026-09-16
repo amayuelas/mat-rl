@@ -59,6 +59,37 @@ def test_every_track_uses_the_honest_rubric():
         assert t.env_args["honest_stability"] is True
 
 
+def test_max_turns_override_is_mt_only_and_leaves_protocol_alone():
+    """Turn-limit ablation: --max-turns changes the MT env budget and nothing
+    else (max_evaluations, protocol stamp untouched); ST tracks refuse it."""
+    sel = tracks.select("id,bandgap", "mt", PROTO, max_turns=2)
+    for t in sel:
+        assert t.env_args["max_turns"] == 2
+        assert t.env_args["max_evaluations"] == PROTO.multi_turn.max_evaluations
+    assert sel[1].env_args["property_tools"] is True
+    default = tracks.build_track("id", "mt", PROTO)
+    assert default.env_args["max_turns"] == PROTO.multi_turn.max_turns
+    with pytest.raises(ValueError):
+        tracks.build_track("id", "st", PROTO, max_turns=2)
+    with pytest.raises(ValueError):
+        tracks.build_track("id", "mt", PROTO, max_turns=0)
+
+
+def test_env_overrides_merge_last():
+    t = tracks.build_track("ood", "mt", PROTO, env_overrides={"final_turn_propose_hint": True, "max_evaluations": 3})
+    assert t.env_args["final_turn_propose_hint"] is True
+    assert t.env_args["max_evaluations"] == 3
+    assert t.env_args["wbm_parquet"]  # the family's own args survive
+
+
+def test_reference_only_consensus_is_absent_not_vacuous():
+    """With zero held-out judges 'unanimous' would be true for every rollout;
+    report.py must see no consensus, not n."""
+    r = {"consensus": {"judges": [], "n": 800, "stable": None, "metastable": None}}
+    assert report._consensus(r, "stable") is None
+    assert report._consensus(r, "metastable") is None
+
+
 def test_multi_turn_carries_episode_budget():
     t = tracks.build_track("id", "mt", PROTO)
     assert t.env_id == "matrl-multiturn"

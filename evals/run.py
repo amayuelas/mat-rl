@@ -66,9 +66,13 @@ def cmd_fleet(args) -> int:
 
 def cmd_generate(args) -> int:
     protocol = load_protocol(args.protocol)
+    env_overrides = json.loads(args.env_args) if args.env_args else None
+    if env_overrides is not None and not isinstance(env_overrides, dict):
+        raise SystemExit("--env-args must be a JSON object")
     tracks = tracks_mod.select(
         args.tracks, args.lineage, protocol,
         n_prompts=args.n_prompts, row_offset=args.row_offset,
+        max_turns=args.max_turns, env_overrides=env_overrides,
     )
     if args.detach:
         # Re-exec ourselves in a new session so the shell can go away; the
@@ -93,6 +97,7 @@ def cmd_generate(args) -> int:
         n_prompts=args.n_prompts, row_offset=args.row_offset,
         max_concurrent=args.max_concurrent,
         sampling_args=json.loads(args.sampling_args) if args.sampling_args else None,
+        max_turns=args.max_turns, env_overrides=env_overrides,
         resume=args.resume, log=log,
     )
     return 1 if failed else 0
@@ -105,9 +110,12 @@ def cmd_judge(args) -> int:
     log = _log_to(gen.run_dir(args.name) / "judge.log")
     tracks = [t.name for t in tracks_mod.select(args.tracks, args.lineage, protocol)] if (args.tracks or args.lineage) else None
     judges = [j.strip() for j in args.judges.split(",") if j.strip()] if args.judges else None
+    if args.reference_only and judges:
+        raise SystemExit("--reference-only and --judges are mutually exclusive")
     asyncio.run(judge_mod.judge_run(
         args.name, protocol, tracks=tracks, judges=judges, force=args.force,
         allow_failed=args.allow_failed, log=log, export_n=args.export_n,
+        reference_only=args.reference_only,
     ))
     if not args.no_report:
         from evals import report
@@ -167,6 +175,12 @@ def main(argv: list[str] | None = None) -> int:
                          "adds prompts 100-124 to an existing 100-prompt track); recorded per track")
     sp.add_argument("--max-concurrent", type=int, default=None,
                     help="cap on in-flight rollouts per track (vf-eval -c)")
+    sp.add_argument("--max-turns", type=int, default=None,
+                    help="multi-turn episode budget, overriding the protocol's (turn-limit ablation, "
+                         "ablations/turn_limit); recorded per track in the manifest — name the run after it")
+    sp.add_argument("--env-args", default=None,
+                    help="JSON object of extra environment arguments merged into every track "
+                         "(e.g. '{\"final_turn_propose_hint\": true}' for policies trained with it); recorded in the manifest")
     sp.add_argument("--sampling-args", default=None,
                     help="JSON merged into vf-eval --sampling-args, e.g. an OpenRouter reasoning limit "
                          "'{\"extra_body\": {\"reasoning\": {\"effort\": \"medium\"}}}'; recorded in the manifest")
@@ -178,6 +192,9 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("name")
     track_args(sp)
     sp.add_argument("--judges", default=None, help="held-out judges to use (default: protocol heldout list)")
+    sp.add_argument("--reference-only", action="store_true",
+                    help="score with the training reward (REF) only — no held-out judges, no consensus. "
+                         "For quick internal comparisons (ablations); never for a headline number")
     sp.add_argument("--force", action="store_true", help="re-judge tracks that already have results")
     sp.add_argument("--allow-failed", action="store_true", help="judge tracks whose generation was marked failed")
     sp.add_argument("--export-n", type=int, default=None,

@@ -140,8 +140,14 @@ JUDGE_CLIENT_ENV = {
 }
 
 
-def build_judges(protocol: Protocol, requested: list[str] | None) -> tuple[Judge, list[Judge]]:
-    """(reference judge, held-out judges) from whatever fleet is up."""
+def build_judges(
+    protocol: Protocol, requested: list[str] | None, *, reference_only: bool = False,
+) -> tuple[Judge, list[Judge]]:
+    """(reference judge, held-out judges) from whatever fleet is up.
+
+    ``reference_only`` scores with the training reward alone (no held-out
+    judges, so no consensus) — the quick internal read for ablations, never a
+    headline number."""
     import os
 
     from matrl.evaluators.mp_convex_hull import global_hull_cache
@@ -150,7 +156,10 @@ def build_judges(protocol: Protocol, requested: list[str] | None) -> tuple[Judge
         os.environ.setdefault(k, v)
     fleet = fleet_mod.discover()
     print("[judge] fleet:\n" + fleet_mod.describe(fleet), file=sys.stderr)
-    heldout_names = list(requested) if requested else list(protocol.judges.heldout)
+    if reference_only:
+        heldout_names: list[str] = []
+    else:
+        heldout_names = list(requested) if requested else list(protocol.judges.heldout)
     for b in heldout_names:
         if b == protocol.judges.reference:
             raise SystemExit(f"{b} is the training reward; it is the reference column, not a held-out judge")
@@ -647,6 +656,11 @@ async def judge_track(
     names = [j.backend for j in heldout]
     consensus: dict[str, Any] = {"judges": names, "n": n}
     for key in thresholds:
+        if not names:
+            # Reference-only pass: "unanimous over zero judges" would be
+            # vacuously true for every rollout. There is no consensus.
+            consensus[key] = None
+            continue
         votes = [sum(bool(per_judge_flags[j][key][i]["sun"]) for j in names) for i in range(n)]
         need = len(names) // 2 + 1
         consensus[key] = {
@@ -654,7 +668,7 @@ async def judge_track(
             "SUN_majority": sum(1 for v in votes if v >= need),
             "SUN_any": sum(1 for v in votes if v > 0),
         }
-    if track.prop:
+    if track.prop and names:
         hit_votes = [
             sum(
                 out_judges[j]["property"]["hit_flags"][i] == "1"
@@ -699,7 +713,7 @@ async def judge_track(
 async def judge_run(
     name: str, protocol: Protocol, *, tracks: list[str] | None = None,
     judges: list[str] | None = None, force: bool = False, allow_failed: bool = False, log=print,
-    export_n: int | None = None,
+    export_n: int | None = None, reference_only: bool = False,
 ) -> None:
     manifest = read_manifest(name)
     stamp = manifest.get("protocol") or {}
@@ -716,11 +730,12 @@ async def judge_run(
     (out / "protocol.json").write_text(json.dumps(protocol.stamp(), indent=2))
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
 
-    ref, heldout = build_judges(protocol, judges)
+    ref, heldout = build_judges(protocol, judges, reference_only=reference_only)
     fleet = fleet_mod.discover()
     bg = fleet_mod.band_gap_server(fleet)
     band_gap_url = f"{bg.base_url}/band_gap" if bg else None
-    log(f"[judge] reference={ref.backend} held-out={[j.backend for j in heldout]} "
+    log(f"[judge] reference={ref.backend} held-out={[j.backend for j in heldout]}"
+        f"{' (REFERENCE ONLY — no consensus)' if reference_only else ''} "
         f"relax {protocol.relax.steps}/{protocol.relax.fmax} band-gap={'up' if bg else 'none'} "
         f"prototype-novelty={'on' if PROTOTYPE_NOVELTY else 'off'}")
 
@@ -744,7 +759,7 @@ async def judge_run(
         if not first:
             # Fresh evaluators per track so each track's timing (and the
             # failed-request fraction that gates suppression) is its own.
-            ref, heldout = build_judges(protocol, judges)
+            ref, heldout = build_judges(protocol, judges, reference_only=reference_only)
         first = False
         log(f"=== {tname}: {len(rows)} rollouts ===")
         result = await judge_track(

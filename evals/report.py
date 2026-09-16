@@ -193,6 +193,17 @@ def model_section(model_dir: Path, ref: str, heldout: list[str]) -> str:
             f"**run:** `runs/eval/{manifest.get('name')}` · **generated:** {str(manifest.get('started', ''))[:10]} · "
             f"tracks ok: {n_ok}/{len(tr)}\n"
         )
+        # Deviations from the protocol's episode budget / env args (turn-limit
+        # ablation): say so in the section, or the row reads as a protocol run.
+        mt_over = manifest.get("max_turns")
+        env_over = manifest.get("env_overrides")
+        if mt_over is not None or env_over:
+            bits = []
+            if mt_over is not None:
+                bits.append(f"**max_turns override:** {mt_over} (protocol default in `evals/protocol.toml`)")
+            if env_over:
+                bits.append(f"**env overrides:** `{json.dumps(env_over, sort_keys=True)}`")
+            parts.append("⚠ NOT a protocol-default run — " + " · ".join(bits) + ". Compare only within its ablation.\n")
     suppressed = [f"{t}/{j}: {e['suppressed']}" for t, r in results.items() for j, e in (r.get("judges") or {}).items() if e.get("suppressed")]
     if suppressed:
         parts.append("**Suppressed passes (re-run):** " + "; ".join(suppressed) + "\n")
