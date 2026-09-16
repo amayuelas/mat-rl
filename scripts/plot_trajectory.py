@@ -90,7 +90,7 @@ INK = "#0b0b0b"
 INK2 = "#52514e"
 INK3 = "#8a8983"
 GRID = "#e6e5e1"
-SURFACE = "#fcfcfb"
+SURFACE = "#ffffff"
 
 
 # ----------------------------------------------------------------------------
@@ -861,7 +861,8 @@ def plot_storyboard(traj: Trajectory, run: str, track: str, idx: int, out_dir: s
 
 
 def plot_storyboard_vertical(traj: Trajectory, run: str, track: str, idx: int, out_dir: str = OUT_DIR,
-                             max_per_row: int = 4, width_in: float = 7.5, dpi: int = 300):
+                             max_per_row: int = 3, width_in: float = 7.5, max_height_in: float = 9.5,
+                             min_panel_in: float = 1.3, dpi: int = 300):
     """Vertical storyboard: one row per turn with a tool call. The left column
     says what the model did in that turn; the crystals it created (proposals
     or substitutions) sit side by side on the right, captioned with the
@@ -874,7 +875,7 @@ def plot_storyboard_vertical(traj: Trajectory, run: str, track: str, idx: int, o
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib.patches import ConnectionPatch
+    from matplotlib.patches import FancyArrowPatch
 
     evaluated = [e for e in traj.events if e.kind == "evaluate" and e.e_hull is not None]
     score_of: dict[tuple[str, int], tuple[float, int]] = {}
@@ -933,30 +934,45 @@ def plot_storyboard_vertical(traj: Trajectory, run: str, track: str, idx: int, o
     sub_turn = next((e.turn for e in traj.events if e.kind == "submit"), None)
     final = traj.candidates[sub].structure if sub and traj.candidates[sub].structure is not None else None
 
-    # geometry (inches)
-    f_turn, f_head, f_cap, f_pill = 9.0, 7.0, 7.0, 6.5
-    left_w = 1.7
+    # geometry (inches); fonts are fixed in points, panels shrink to fit max_height_in
+    f_turn, f_head, f_cap, f_pill = 10.0, 8.0, 7.5, 7.0
+    left_w = 1.75
     margin = 0.1
-    panel_w = (width_in - left_w - 2 * margin - 0.1 * (max_per_row - 1)) / max_per_row
-    cap_h = 0.34  # two caption lines above the render
-    pill_h = 0.16
-    line_h = 0.125
-    chars = int(left_w * 16.5)
-    wrapped_rows = []
+    gap = 0.1
+    cap_h = 0.36  # two caption lines above the render
+    pill_h = 0.17
+    line_h = 0.14
+    chars = int(left_w * 14.5)  # ~ characters per line at 8 pt, in the left column
+    chars_full = int((width_in - left_w - 2 * margin) * 14.5)  # ... across the full row
+    # the result render goes into the submit turn's row when that row has no crystals
+    result_row = next((r for r in rows if r["turn"] == sub_turn and not r["panels"]), None) if final else None
     for r in rows:
+        # text-only rows run their text beside the turn label, across the full width
+        r["inline"] = (not r["panels"]) and r is not result_row
         wl = []
         for txt, key in r["lines"]:
-            for k, w in enumerate(textwrap.wrap(txt, chars, subsequent_indent="   ")):
+            for w in textwrap.wrap(txt, chars_full if r["inline"] else chars, subsequent_indent="   "):
                 wl.append((w, key))
         r["wrapped"] = wl
-        text_h = 0.24 + line_h * len(wl)
-        r["h"] = max(text_h, cap_h + panel_w + pill_h + 0.12) if r["panels"] else text_h + 0.04
-        wrapped_rows.append(r)
-    result_h = 0.0
-    if final is not None:
-        res_w = panel_w * 1.35
-        result_h = cap_h + res_w + pill_h + 0.15
-    fig_h = margin + sum(r["h"] for r in rows) + 0.12 * (len(rows) - 1) + (0.2 + result_h if final is not None else 0) + margin
+
+    def layout(panel_w: float):
+        res_w = panel_w * 1.15
+        for r in rows:
+            text_h = (0.2 + line_h * (len(r["wrapped"]) - 1) if r["inline"] else 0.24 + line_h * len(r["wrapped"]))
+            if r["panels"]:
+                r["h"] = max(text_h, cap_h + panel_w + pill_h + 0.1)
+            elif r is result_row:
+                r["h"] = max(text_h, cap_h + res_w + pill_h + 0.1)
+            else:
+                r["h"] = text_h
+        extra = (0.2 + cap_h + res_w + pill_h + 0.1) if (final is not None and result_row is None) else 0.0
+        return res_w, margin + sum(r["h"] for r in rows) + 0.1 * (len(rows) - 1) + extra + margin
+
+    panel_w = (width_in - left_w - 2 * margin - gap * (max_per_row - 1)) / max_per_row
+    res_w, fig_h = layout(panel_w)
+    while fig_h > max_height_in and panel_w > min_panel_in:
+        panel_w -= 0.02
+        res_w, fig_h = layout(panel_w)
     fig = plt.figure(figsize=(width_in, fig_h), facecolor=SURFACE)
 
     render_dir = os.path.join(out_dir, run, track, f"roll{idx}_renders")
@@ -966,16 +982,37 @@ def plot_storyboard_vertical(traj: Trajectory, run: str, track: str, idx: int, o
     x_text = margin / width_in
     for ri, r in enumerate(rows):
         top = y
-        key_turn = any(k for _, k in r["lines"])
-        fig.text(x_text, (top - 0.02) / fig_h, f"turn {r['turn']}", fontsize=f_turn, color=INK, ha="left",
-                 va="top", weight="semibold")
-        ty = top - 0.22
-        for txt, key in r["wrapped"]:
-            fig.text(x_text, ty / fig_h, txt, fontsize=f_head, color=INK if key else INK2, ha="left", va="top",
-                     weight="semibold" if key else "normal")
-            ty -= line_h
+        if r["inline"]:
+            fig.text(x_text, (top - 0.02) / fig_h, f"turn {r['turn']}", fontsize=f_turn, color=INK, ha="left",
+                     va="top", weight="semibold")
+            ty = top - 0.05
+            for txt, key in r["wrapped"]:
+                fig.text((margin + left_w) / width_in, ty / fig_h, txt, fontsize=f_head,
+                         color=INK if key else INK2, ha="left", va="top", weight="semibold" if key else "normal")
+                ty -= line_h
+        else:
+            fig.text(x_text, (top - 0.02) / fig_h, f"turn {r['turn']}", fontsize=f_turn, color=INK, ha="left",
+                     va="top", weight="semibold")
+            ty = top - 0.24
+            for txt, key in r["wrapped"]:
+                fig.text(x_text, ty / fig_h, txt, fontsize=f_head, color=INK if key else INK2, ha="left",
+                         va="top", weight="semibold" if key else "normal")
+                ty -= line_h
+        if r is result_row:
+            fin_ver = traj.candidates[sub].history[-1][0]
+            eh = score_of.get((sub, fin_ver), (None, None))[0]
+            try:
+                sg = final.get_space_group_info()[0]
+            except Exception:  # noqa: BLE001
+                sg = "?"
+            score = f"{eh:+.2f} eV/atom" if eh is not None else "not scored"
+            x0 = margin + left_w
+            axr = fig.add_axes([x0 / width_in, (top - cap_h - res_w) / fig_h, res_w / width_in, res_w / fig_h])
+            _render_structure(axr, final, f"result: {sub} · {final.composition.reduced_formula} · {sg}\n{score}",
+                              highlight=True, cache_dir=render_dir, key=f"{sub}_final", f_cap=f_cap + 0.5,
+                              f_pill=f_pill)
         for i, (cid, ver, st, note) in enumerate(r["panels"]):
-            x0 = margin + left_w + i * (panel_w + 0.1)
+            x0 = margin + left_w + i * (panel_w + gap)
             ax = fig.add_axes([x0 / width_in, (top - cap_h - panel_w) / fig_h, panel_w / width_in, panel_w / fig_h])
             if st is None:
                 ax.set_axis_off()
@@ -1011,12 +1048,12 @@ def plot_storyboard_vertical(traj: Trajectory, run: str, track: str, idx: int, o
                     side.set_visible(True)
                     side.set_edgecolor(SERIES[0])
                     side.set_linewidth(1.2)
-        y = top - r["h"] - 0.12
-        if ri < len(rows) - 1 or final is not None:
-            fig.add_artist(plt.Line2D([margin / width_in, 1 - margin / width_in], [(y + 0.06) / fig_h] * 2,
+        y = top - r["h"] - 0.1
+        if ri < len(rows) - 1 or (final is not None and result_row is None):
+            fig.add_artist(plt.Line2D([margin / width_in, 1 - margin / width_in], [(y + 0.05) / fig_h] * 2,
                                       color=GRID, lw=0.6))
 
-    if final is not None:
+    if final is not None and result_row is None:
         top = y - 0.08
         fig.text(x_text, (top - 0.02) / fig_h, "result", fontsize=f_turn, color=INK, ha="left", va="top",
                  weight="semibold")
@@ -1034,12 +1071,20 @@ def plot_storyboard_vertical(traj: Trajectory, run: str, track: str, idx: int, o
         _render_structure(axr, final, f"{sub} · {final.composition.reduced_formula} · {sg}\n{score}",
                           highlight=True, cache_dir=render_dir, key=f"{sub}_final", f_cap=f_cap + 1,
                           f_pill=f_pill + 0.5)
+    if sub:
+        # lineage arrow down the gutter left of the panel column, so it never
+        # crosses the full-width text of the turns in between
         chain = sorted([k for k in axes if k[0] == sub], key=lambda k: k[1])
+        xg = (margin + left_w - 0.06) / width_in
         for a, b in zip(chain, chain[1:]):
-            con = ConnectionPatch(xyA=(0.5, 0.0), coordsA=axes[a].transAxes, xyB=(0.5, 1.0),
-                                  coordsB=axes[b].transAxes, arrowstyle="-|>", color=SERIES[0], lw=1.2,
-                                  shrinkA=14, shrinkB=16, zorder=10)
-            fig.add_artist(con)
+            ba, bb = axes[a].get_position(fig), axes[b].get_position(fig)
+            ya = ba.y0 + 0.5 * (ba.y1 - ba.y0)
+            yb = bb.y0 + 0.5 * (bb.y1 - bb.y0)
+            fig.add_artist(plt.Line2D([ba.x0, xg, xg], [ya, ya, yb], transform=fig.transFigure, color=SERIES[0],
+                                      lw=1.2, zorder=10, solid_capstyle="round"))
+            fig.add_artist(FancyArrowPatch((xg, yb), (bb.x0, yb), transform=fig.transFigure, arrowstyle="-|>",
+                                           mutation_scale=9, color=SERIES[0], lw=1.2, shrinkA=0, shrinkB=1,
+                                           zorder=10))
 
     os.makedirs(os.path.join(out_dir, run, track), exist_ok=True)
     out = os.path.join(out_dir, run, track, f"roll{idx}_vertical.png")
