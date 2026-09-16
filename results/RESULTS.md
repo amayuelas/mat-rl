@@ -178,7 +178,7 @@ Tracks:
 
 ## rl-mt-r9-200
 
-**Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_200` · **mode:** local · **run:** `runs/eval/rl-mt-r9-200` · **generated:** 2026-09-10 · tracks ok: 2/2
+**Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_200` · **mode:** local · **run:** `runs/eval/rl-mt-r9-200` · **generated:** 2026-09-10 · tracks ok: 4/4
 
 ### Multi-turn
 
@@ -188,6 +188,8 @@ Tracks:
 |---|---:|---:|---:|---:|---:|---:|
 | `mt_id` | 800 | 795 | 26 (3.2%) | 18 (2.2%) | 20 (2.5%) | 15 (1.9%) |
 | `mt_ood` | 800 | 798 | 36 (4.5%) | 38 (4.8%) | 41 (5.1%) | 33 (4.1%) |
+| `mt_bandgap` | 800 | 797 | 44 (5.5%) | 58 (7.2%) | 69 (8.6%) | 55 (6.9%) |
+| `mt_bulk` | 800 | 797 | 25 (3.1%) | 33 (4.1%) | 46 (5.8%) | 32 (4.0%) |
 
 
 **Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
@@ -196,6 +198,8 @@ Tracks:
 |---|---:|---:|---:|
 | `mt_id` | 3.2% | 1.9% | +1.4 pp |
 | `mt_ood` | 4.5% | 4.1% | +0.4 pp |
+| `mt_bandgap` | 5.5% | 6.9% | -1.4 pp |
+| `mt_bulk` | 3.1% | 4.0% | -0.9 pp |
 
 
 <details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
@@ -204,6 +208,8 @@ Tracks:
 |---|---:|---:|---:|---:|---:|---:|
 | `mt_id` | 800 | 795 | 126 (15.8%) | 154 (19.2%) | 142 (17.8%) | 117 (14.6%) |
 | `mt_ood` | 800 | 798 | 118 (14.8%) | 137 (17.1%) | 132 (16.5%) | 113 (14.1%) |
+| `mt_bandgap` | 800 | 797 | 171 (21.4%) | 196 (24.5%) | 217 (27.1%) | 186 (23.2%) |
+| `mt_bulk` | 800 | 797 | 111 (13.9%) | 135 (16.9%) | 151 (18.9%) | 124 (15.5%) |
 
 </details>
 
@@ -218,8 +224,26 @@ Tracks:
 | `mt_ood` | equflashv2 | 798 | 77 | 260 | 37 | 36 | 36 | 118 | 99% |
 | `mt_ood` | orb-mpa | 798 | 89 | 293 | 39 | 38 | 38 | 137 | 99% |
 | `mt_ood` | esen | 798 | 90 | 295 | 42 | 41 | 41 | 132 | 86% |
+| `mt_bandgap` | equflashv2 | 797 | 120 | 381 | 51 | 44 | 44 | 171 | 100% |
+| `mt_bandgap` | orb-mpa | 797 | 154 | 450 | 63 | 58 | 58 | 196 | 100% |
+| `mt_bandgap` | esen | 797 | 186 | 502 | 77 | 69 | 69 | 217 | 99% |
+| `mt_bulk` | equflashv2 | 797 | 152 | 353 | 26 | 25 | 25 | 111 | 100% |
+| `mt_bulk` | orb-mpa | 797 | 187 | 404 | 36 | 33 | 33 | 135 | 100% |
+| `mt_bulk` | esen | 797 | 230 | 439 | 53 | 46 | 46 | 151 | 98% |
 
 </details>
+
+
+**Property-conditioned tracks (multi-turn)** — hit = predicted property inside the prompt's condition, on that judge's relaxed geometry; SUN∧hit = the PLaID++ quantity
+
+| track | condition | n | reward hit (REF, rollout) | hit orb-mpa | hit esen | SUN∧hit orb-mpa / esen | consensus /1000 | base rate | lift (orb-mpa) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_bandgap` | all | 800 | 38.5% | 328 (41.2%) | 328 (41.2%) | 27 / 31 | 31.2 | 37.3% | 1.1 |
+| `mt_bandgap` | moderate | 344 | 20.6% | 72 (21.0%) | 73 (21.3%) | 10 / 10 | – | – | – |
+| `mt_bandgap` | wide | 368 | 48.1% | 196 (53.4%) | 196 (53.4%) | 13 / 14 | – | – | – |
+| `mt_bandgap` | low | 88 | 68.2% | 60 (69.0%) | 59 (67.8%) | 4 / 7 | – | – | – |
+| `mt_bulk` | all | 800 | 0.1% | 5 (0.6%) | 8 (1.0%) | 0 / 0 | 0.0 | 0.8% | 0.78 |
+| `mt_bulk` | 325 | 800 | 0.1% | 5 (0.6%) | 8 (1.0%) | 0 / 0 | – | – | – |
 
 
 ## rl-mt-uncond-2500
