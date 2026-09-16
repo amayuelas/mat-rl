@@ -43,6 +43,7 @@ def load_environment(
     wbm_steps: list[int] | None = None,
     max_train_rows: int | None = None,
     max_eval_rows: int | None = None,
+    eval_row_offset: int = 0,
     rubric_weight_overrides: dict[str, float] | None = None,
     sun_gated_stability: bool = False,
     relaxed_ensemble_stability: bool = False,
@@ -136,6 +137,19 @@ def load_environment(
             bulk_modulus_threshold_gpa=bulk_modulus_threshold_gpa,
             max_rows=max_eval_rows,
         )
+
+    if eval_row_offset:
+        # Skip the prompts an earlier run already used, so a second lane
+        # complements it instead of repeating it — see the same block in
+        # stability_multi_turn.py. Declared explicitly rather than left to
+        # **kwargs below: swallowed there it would silently regenerate rows
+        # 0..n-1 and look like a successful complement.
+        if eval_row_offset >= len(eval_dataset):
+            raise ValueError(
+                f"eval_row_offset={eval_row_offset} is past the end of the eval "
+                f"set ({len(eval_dataset)} rows)"
+            )
+        eval_dataset = eval_dataset.select(range(eval_row_offset, len(eval_dataset)))
 
     parser = vf.XMLParser(["reasoning", "structure"], answer_field="structure")
     rubric = build_phase1_rubric(

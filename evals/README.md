@@ -57,6 +57,31 @@ GenBench scores structures as submitted and uses exactly 2,500 per model:
 protocol stamp, so the run stays on the same protocol. See the generated
 `structures/README.md` for which file to submit.
 
+### Adding samples to a track you already ran
+
+A property track's headline (`SUN∧hit per 1000`) is a count per 1,000 samples,
+so the default 100 × 8 = 800 makes it an extrapolation. `--row-offset` skips the
+prompts an earlier run already used, so a second lane *complements* it instead of
+repeating it (`get_eval_dataset` takes the first n rows, in order, never shuffled):
+
+```bash
+# the first run used --n-prompts 100 = prompts 0..99; this adds prompts 100..124
+.venv/bin/python evals/run.py generate rl-mt-r9-200-bg25 --model <weights> \
+    --tracks bandgap --lineage mt --n-prompts 25 --row-offset 100 --no-xml-reasoning --detach
+```
+
+Then concatenate the lane's `results.jsonl` into the first run's track directory
+(one file per track, or `judge` refuses it) and **re-judge the pooled set in one
+pass**: `unique` in S.U.N. means "no match *within the batch*", so judging the
+two halves separately and adding the counts overcounts.
+
+```bash
+.venv/bin/python evals/run.py judge rl-mt-r9-200 --tracks bandgap --lineage mt --force
+```
+
+`--n-prompts` / `--row-offset` are recorded per track, so one track can carry a
+larger sample than the rest of the run without relabelling the others.
+
 `<name>` is both the run directory (`runs/eval/<name>/`) and the results
 directory (`results/<name>/`). Pick something you will recognise in a table
 (`base`, `teacher`, `sft-mt-r9`, `rl-mt-r9-200`).

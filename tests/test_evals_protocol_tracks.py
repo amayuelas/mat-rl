@@ -87,6 +87,23 @@ def test_bulk_condition_pins_the_plaidpp_bar():
     assert "band_gap_bin_name" not in bg.env_args  # ladder
 
 
+def test_row_offset_complements_an_earlier_run():
+    # The extra-samples lane: offset 100 + n 25 asks the env for prompts
+    # 100..124, which pool with an earlier 100-prompt run of the same track
+    # into one 125-prompt sample instead of repeating prompts 0..24.
+    base = tracks.build_track("bandgap", "mt", PROTO)
+    assert "eval_row_offset" not in base.env_args  # default path unchanged
+    extra = tracks.build_track("bandgap", "mt", PROTO, 25, 100)
+    assert extra.env_args["eval_row_offset"] == 100
+    assert {k: v for k, v in extra.env_args.items() if k != "eval_row_offset"} == base.env_args
+    assert tracks.select("bandgap", "mt", PROTO, 25, 100)[0].env_args["eval_row_offset"] == 100
+
+
+def test_row_offset_rejected_when_every_prompt_is_identical():
+    with pytest.raises(ValueError):
+        tracks.build_track("uncond", "mt", PROTO, 25, 100)
+
+
 def test_uncond_and_ood_args():
     assert tracks.build_track("uncond", "st", PROTO).env_args["unconditional_eval_n"] == PROTO.sampling.n_prompts
     assert tracks.build_track("ood", "st", PROTO).env_args["wbm_parquet"].endswith(".parquet")

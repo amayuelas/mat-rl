@@ -70,11 +70,15 @@ class Track:
 
 
 def build_track(
-    family: str, lineage: str, protocol: Protocol, n_prompts: int | None = None
+    family: str, lineage: str, protocol: Protocol, n_prompts: int | None = None,
+    row_offset: int = 0,
 ) -> Track:
     """``n_prompts`` overrides the protocol's prompts-per-track (e.g. a larger
     unconditional sample for an external benchmark); it is recorded in the
-    run manifest, not in the protocol stamp."""
+    run manifest, not in the protocol stamp. ``row_offset`` skips that many
+    eval rows first, so a second run can generate the prompts a first one did
+    not reach (offset 100 + n 25 = prompts 100..124) and the two pool into one
+    larger sample."""
     if family not in FAMILIES:
         raise ValueError(f"unknown track family {family!r}; expected one of {FAMILIES}")
     if lineage not in LINEAGES:
@@ -104,6 +108,14 @@ def build_track(
             if cond != "ladder":
                 args["bulk_modulus_threshold_gpa"] = float(cond)
         args["rubric_weight_overrides"] = dict(PROPERTY_RUBRIC_WEIGHTS)
+
+    if row_offset:
+        if family == "uncond":
+            raise ValueError(
+                "row_offset is meaningless for the unconditional track — every "
+                "prompt is identical, so raise n_prompts instead"
+            )
+        args["eval_row_offset"] = int(row_offset)
 
     if lineage == "mt":
         args["max_turns"] = protocol.multi_turn.max_turns
@@ -144,11 +156,12 @@ def parse_lineages(spec: str | None) -> list[str]:
 
 
 def select(
-    tracks: str | None, lineage: str | None, protocol: Protocol, n_prompts: int | None = None
+    tracks: str | None, lineage: str | None, protocol: Protocol,
+    n_prompts: int | None = None, row_offset: int = 0,
 ) -> list[Track]:
     """Tracks to run, grouped by family in FAMILIES order, st before mt."""
     return [
-        build_track(f, l, protocol, n_prompts)
+        build_track(f, l, protocol, n_prompts, row_offset)
         for f in parse_families(tracks)
         for l in parse_lineages(lineage)
     ]

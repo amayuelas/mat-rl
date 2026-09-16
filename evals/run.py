@@ -66,7 +66,10 @@ def cmd_fleet(args) -> int:
 
 def cmd_generate(args) -> int:
     protocol = load_protocol(args.protocol)
-    tracks = tracks_mod.select(args.tracks, args.lineage, protocol, n_prompts=args.n_prompts)
+    tracks = tracks_mod.select(
+        args.tracks, args.lineage, protocol,
+        n_prompts=args.n_prompts, row_offset=args.row_offset,
+    )
     if args.detach:
         # Re-exec ourselves in a new session so the shell can go away; the
         # child records its process groups for `stop`.
@@ -87,7 +90,8 @@ def cmd_generate(args) -> int:
         args.name, model=args.model, mode=args.mode, tracks=tracks, protocol=protocol,
         gpus=args.gpus, vllm_port=args.vllm_port, mem_util=args.gpu_mem_util,
         thinking=not args.no_thinking, xml_reasoning=not args.no_xml_reasoning,
-        n_prompts=args.n_prompts, max_concurrent=args.max_concurrent,
+        n_prompts=args.n_prompts, row_offset=args.row_offset,
+        max_concurrent=args.max_concurrent,
         sampling_args=json.loads(args.sampling_args) if args.sampling_args else None,
         resume=args.resume, log=log,
     )
@@ -157,6 +161,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="drop the <reasoning>-XML instruction from the MT prompt (models trained r8+ with MATRL_XML_REASONING=0)")
     sp.add_argument("--n-prompts", type=int, default=None,
                     help="prompts per track, overriding the protocol (x rollouts_per_prompt = rollouts); recorded in the manifest")
+    sp.add_argument("--row-offset", type=int, default=0,
+                    help="skip this many eval rows before the first prompt, so this run COMPLEMENTS "
+                         "an earlier one instead of repeating it (--row-offset 100 --n-prompts 25 "
+                         "adds prompts 100-124 to an existing 100-prompt track); recorded per track")
     sp.add_argument("--max-concurrent", type=int, default=None,
                     help="cap on in-flight rollouts per track (vf-eval -c)")
     sp.add_argument("--sampling-args", default=None,

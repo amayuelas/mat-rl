@@ -227,6 +227,7 @@ def load_environment(
     wbm_steps: list[int] | None = None,
     max_train_rows: int | None = None,
     max_eval_rows: int | None = None,
+    eval_row_offset: int = 0,
     max_turns: int = DEFAULT_MAX_TURNS,
     max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
     turns_remaining_reminder: bool = True,
@@ -349,6 +350,21 @@ def load_environment(
             max_evaluations=max_evaluations,
             max_turns=max_turns,
         )
+
+    if eval_row_offset:
+        # Complement an existing eval run with prompts it never reached.
+        # vf-eval's -n takes the FIRST n rows of whatever this returns
+        # (Environment.get_eval_dataset -> select(range(n)), no shuffle), so
+        # offset 100 with -n 25 yields rows 100..124: disjoint from a previous
+        # n=100 run of the same track, and pooling the two gives exactly the
+        # n=125 eval set. Without this there is no way to extend a run without
+        # re-generating the prompts it already has.
+        if eval_row_offset >= len(eval_dataset):
+            raise ValueError(
+                f"eval_row_offset={eval_row_offset} is past the end of the eval "
+                f"set ({len(eval_dataset)} rows)"
+            )
+        eval_dataset = eval_dataset.select(range(eval_row_offset, len(eval_dataset)))
 
     parser = vf.XMLParser(fields=["reasoning"])
     rubric = build_phase1_rubric(

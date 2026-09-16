@@ -301,6 +301,7 @@ def generate(
     thinking: bool = True,
     xml_reasoning: bool = True,
     n_prompts: int | None = None,
+    row_offset: int = 0,
     max_concurrent: int | None = None,
     sampling_args: dict | None = None,
     resume: bool = False,
@@ -423,6 +424,12 @@ def generate(
                 "wall_s": round(wall, 1), "env_id": track.env_id,
                 "env_args": track.env_args, "family": track.family,
                 "lineage": track.lineage,
+                # Per TRACK, not per run: a complement lane runs one track at a
+                # different n / offset, and the run-level keys above would
+                # otherwise relabel every other track in this manifest.
+                "n_prompts": n_prompts or protocol.sampling.n_prompts,
+                "rollouts_per_prompt": protocol.sampling.rollouts_per_prompt,
+                "row_offset": row_offset,
             }
             write_manifest(name, manifest)
             log(f"  {track.name}: {status} — {nroll} rollouts in {wall/60:.1f} min" + (f" ({'; '.join(reasons)})" if reasons else ""))

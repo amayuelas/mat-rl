@@ -507,10 +507,35 @@ def write_export_readme(out: Path, manifest: dict, protocol: Protocol, judges: l
         for s in subsets
     )
     submit_dir = f"{subsets[0]}/" if subsets else ""
+
+    # Sampling shape is per track: a complement lane can take one track to a
+    # larger n than the rest of the run, and one run-level number would then
+    # mislabel every other track here.
+    def _shape(entry: dict) -> tuple[int, int, int]:
+        return (
+            entry.get("n_prompts", manifest.get("n_prompts", protocol.sampling.n_prompts)),
+            entry.get("rollouts_per_prompt",
+                      manifest.get("rollouts_per_prompt", protocol.sampling.rollouts_per_prompt)),
+            entry.get("row_offset", 0),
+        )
+
+    def _render(shape: tuple[int, int, int]) -> str:
+        n, r, off = shape
+        return f"{n} prompts × {r} rollouts" + (f", from eval row {off}" if off else "")
+
+    entries = manifest.get("tracks") or {}
+    shapes = {name: _shape(e) for name, e in entries.items()}
+    if len(set(shapes.values())) == 1:
+        sampling_line = f"{_render(next(iter(shapes.values())))} per track"
+    elif not shapes:
+        sampling_line = _render(_shape({}))
+    else:
+        sampling_line = " · ".join(f"`{k}` {_render(v)}" for k, v in sorted(shapes.items()))
+
     (d / "README.md").write_text(f"""# Exported structures — `{out.name}`
 
 Model `{manifest.get('model')}` · run `runs/eval/{manifest.get('name')}` ·
-{manifest.get('n_prompts', protocol.sampling.n_prompts)} prompts × {manifest.get('rollouts_per_prompt', protocol.sampling.rollouts_per_prompt)} rollouts per track ·
+{sampling_line} ·
 protocol `{protocol.name}` ({protocol.digest}): relax {protocol.relax.steps} steps / fmax {protocol.relax.fmax}, {protocol.relax.optimizer}.
 
 ## Files
