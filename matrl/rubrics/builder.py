@@ -14,6 +14,10 @@ from typing import Any
 import verifiers as vf
 
 from matrl.rubrics.diversity import group_diversity_reward
+from matrl.rubrics.global_diversity import (
+    composition_diversity_reward,
+    global_diversity_reward,
+)
 from matrl.rubrics.multiturn import efficiency_reward, submission_reward
 from matrl.rubrics.properties import (
     band_gap_target_reward,
@@ -62,6 +66,17 @@ PHASE1_WEIGHTS = {
     # S.U.N. count (the offline metric). See sun_group_marginal_bonus. Enable
     # with rubric_weight_overrides = { sun_marginal = 1.0, sun_bonus = 0 }.
     "sun_marginal": 0.0,
+    # Round-10. group_diversity only sees a rollout's 16 siblings, and measured
+    # on rl-mt-uncond-2500 (orb-mpa, E_hull<0.1) 11,199 of 11,233
+    # matcher-duplicate pairs (99.7%) are ACROSS groups while 97% of rollouts
+    # are already unique within their own. These two terms pay run-wide
+    # marginal credit -- 1/(1+prior count) -- for a structure
+    # (global_diversity) and for its anonymized formula
+    # (composition_diversity, targeting the 698/736-stable ABC collapse).
+    # Default 0.0 so every existing config and eval is bit-identical; enable
+    # with rubric_weight_overrides. See matrl/rubrics/global_diversity.py.
+    "global_diversity": 0.0,
+    "composition_diversity": 0.0,
 }
 
 
@@ -184,8 +199,21 @@ def build_phase1_rubric(
         # judge; also skips per-rollout MACE scoring for speed).
         funcs.append(mace_consistency)
         weights.append(w["mace"])
+    # efficiency stays registered at weight 0 (measured within-group SD
+    # contribution 0.0000, so it moves no advantage) because it is pure
+    # arithmetic over state and the results column is used for monitoring.
     funcs += [group_diversity_reward, efficiency_reward]
     weights += [w["group_diversity"], w["efficiency"]]
+    # Round-10 cross-group diversity. Registered only when weighted, like the
+    # property rewards: each carries a SQLite round-trip per group, and a
+    # zero-weight term would pay that for nothing. group_diversity above only
+    # sees the 16 siblings, and 99.7% of duplicate pairs are across groups.
+    if w["global_diversity"] != 0.0:
+        funcs.append(global_diversity_reward)
+        weights.append(w["global_diversity"])
+    if w["composition_diversity"] != 0.0:
+        funcs.append(composition_diversity_reward)
+        weights.append(w["composition_diversity"])
 
     rubric = MatRLRubric(funcs=funcs, weights=weights, parser=parser)
     rubric.add_class_object("chgnet", chgnet)

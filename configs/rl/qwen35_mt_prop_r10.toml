@@ -1,0 +1,461 @@
+# ROUND 10: CROSS-GROUP DIVERSITY + PROTOTYPE NOVELTY.
+#
+# Identical to r9 (qwen35_mt_prop_r9.toml) except max_steps 200 -> 150 and the
+# rubric weights at the bottom. SAME SFT init (step_423), same data mix, same
+# turn/eval budget, so r10-vs-r9 isolates the reward change. r9 kept DCP
+# checkpoints at step_50/100/150/200, so r9@150 is recoverable via
+# scripts/dcp_to_hf.py for a step-matched comparison.
+#
+# THE MEASUREMENTS THIS RUN IS BUILT ON (2026-09-21, from the saved eval
+# structures of rl-mt-uncond-2500 and rl-mt-r9-200 -- no new training):
+#
+#   uncond funnel, orb-mpa, E_hull <= 0:   733 stable
+#                                       ->  61 unique      -92%
+#                                       ->  58 novel-vs-MP  -5%
+#                                       ->   2 NEW PROTOTYPE -97%
+#
+# Two independent collapses, and r9's reward addresses neither:
+#
+# 1. CROSS-GROUP REPETITION owns the 733->61 step. 99.7% of the 11,233
+#    matcher-duplicate pairs are ACROSS prompt groups (only 34 pairs are
+#    within-group), and 97% of uncond rollouts are already unique INSIDE their
+#    own group. The policy learned exactly what it is paid for: being an
+#    in-group duplicate costs ~1.0 total reward (group_diversity 1.5, a third
+#    of the mean), while being a cross-group duplicate costs only ~0.15 --
+#    RepetitionMemory gates the stability term alone.
+#    NOT a key-granularity problem: (reduced_formula, spacegroup) and
+#    StructureMatcher cluster the 1,464 metastable uncond structures
+#    IDENTICALLY (508 vs 508 clusters, 0 missed pairs). The key is fine; the
+#    penalty's STRENGTH and HORIZON are not.
+#
+# 2. PROTOTYPE NOVELTY owns the 58->2 step. novelty_reward is saturated
+#    (0.978-0.995 in every arm = no gradient) because max_similarity() only
+#    compares against references sharing the identical reduced formula: invent
+#    a composition MP has not seen and novelty is 1.0 by default, however
+#    stock the framework. Measured, 56 of 58 uncond SUN structures are
+#    element-swaps on known motifs. Also 698/736 stable structures are ABC
+#    (1:1:1) -- the collapse is at the stoichiometry-ratio level too.
+#
+# WHY ONE SMALL CHANGE AND NOT A SWEEP: at 800-2560 rollouts per track the eval
+# cannot resolve small differences anyway (~15 stable hits on the conditioned
+# tracks = +-25-30% counting error), and each arm is ~24 h. One variable, read
+# out of the funnel's 733->61 step, is what this budget can actually measure.
+#
+# GRPO CONSTRAINT -- why these must be MARGINAL, not flat. A cross-group
+# penalty that lands equally on all 16 group members shifts the group's mean
+# and leaves the group-relative advantages untouched: felt, but not learnable.
+# This is exactly the r4 lesson recorded below ("the old all-or-nothing bonus
+# gave uniform 0 -> zero GRPO advantage"), which is why sun_marginal replaced
+# sun_bonus. global_diversity therefore awards 1/k marginal credit against the
+# run-wide registry, so it still varies WITHIN a group.
+#
+# DATA MIX: uncond 0.1 -> 0.3 (element_set 0.5 -> 0.3), so 30/20/30/10/10.
+# THIS MAKES r10-vs-r9 DELIBERATELY CONFOUNDED -- reward AND mix both move. The
+# reason is that the reward change cannot act on the conditioned tracks at all.
+# Measured (27B, orb-mpa, E_hull < 0.1), duplication is a DIFFERENT phenomenon
+# per track:
+#
+#   track        duplicate pairs   within-group        cross-group
+#   mt_uncond          11,233        34 ( 0.3%)     11,199 (99.7%)
+#   mt_id                  77        76 (98.7%)          1 ( 1.3%)
+#   mt_ood                 99        99 ( 100%)          0 ( 0.0%)
+#
+# A conditioned prompt FIXES the target composition, so two different prompts
+# cannot produce the same structure -- duplication is confined to the 8-16
+# siblings sharing one target, which group_diversity (1.5) already prices. Only
+# the unconditional mode, where every prompt is identical, can collapse across
+# groups. At uncond 0.1 the new term would have had almost nothing to score in
+# 90% of training, and a null result could not distinguish "wrong idea" from
+# "never got a chance".
+#
+# EXPECTATIONS PER TRACK, stated up front so the result is not over-read:
+#   mt_uncond  the only track with headroom (92% of stable structures die at
+#              the unique step). Headline for this run, and the track the
+#              PLaID++ comparison is actually about (de novo generation).
+#   mt_id      expect flat-to-DOWN. No cross-group duplication to fix, and
+#              conditioned training dropped from 70% to 50% of prompts.
+#   mt_ood     same as mt_id, and OOD was already the weakest axis.
+# If ID/OOD fall, that is the mix change, not the reward change. A clean reward-
+# only ablation (r9 mix + r10 reward) is a later arm, not this one.
+#
+# SCOPE OF THIS RUN: it addresses collapse (1) ONLY. Collapse (2), prototype
+# novelty, is NOT fixed here and the 58->2 step will very likely survive r10
+# unchanged -- do not read a flat prototype count as a failure of this run.
+#
+# Why it is deferred rather than bundled: a prototype tier needs references
+# indexed by ANONYMIZED formula ("all known structures shaped A2B3"), and
+# ReferenceDB can only query MP by exact formula or by chemsys, so the
+# references simply are not reachable through the current data path. It needs a
+# frozen offline snapshot (LeMat-Bulk or an MP dump) indexed by anonymized
+# formula -- the piece already recommended for reproducibility, since a
+# "beats PLaID++" novelty claim cannot rest on live API lookups anyway. Until
+# that index exists, any prototype tier would be scoped to same-chemistry
+# decorations and would measure something narrower than the 58->2 diagnostic.
+#
+# Every new term is ablatable by env var, in the house style:
+#   MATRL_GLOBAL_DIVERSITY=0   disable the run-wide marginal diversity term
+#   MATRL_REP_MEMORY_GATE=0    set by the launcher: cross-group repeats stop
+#                              gating stability, so they are priced ONCE (by
+#                              global_diversity) instead of three times. The
+#                              memory keeps running for the agent-visible
+#                              in-episode dup feedback (peek).
+#   MATRL_GLOBAL_DIV_DB=<path> REQUIRED: the shared registry. Unset means a
+#                              PER-PROCESS registry (logged as an error), which
+#                              refragments history across the 8 env workers --
+#                              the exact bug this run exists to fix.
+#   MATRL_HULL_FLOOR=-1.0      reject implausible e_above_hull (default). Empty
+#                              string restores r9 (clamp to 0 = best score).
+#
+# ---------------------------------------------------------------------------
+# INHERITED r8/r9 RATIONALE FOLLOWS, UNCHANGED.
+# ---------------------------------------------------------------------------
+#
+# ROUND 8: PROPERTY-CONDITIONED RL ON TOP OF THE REASONING-NATIVE COLD START.
+#
+# r8 = r7's task definitions (PLaID++ bins/ladder, unchanged and re-stated
+# below) run from a DIFFERENT starting policy: the r8 MT SFT checkpoint
+# (runs/sft/qwen35_mt_r9), which is the first cold start that trains the
+# model's NATIVE thinking channel — per-turn reasoning distilled into
+# reasoning_content rather than literal <reasoning> XML in visible output
+# (configs/sft/qwen35_mt_r9_cold_start.toml).
+#
+# WHY A SEPARATE CONFIG FROM r7: r7 deliberately pins the r5 step_447 init so
+# that r7-vs-r6 isolates the task definition. Swapping the init in place would
+# destroy that comparison. r7 stays as written; r8 is the run that actually
+# gets launched, and r8-vs-r6 confounds task definition WITH init by design —
+# it is the "best recipe we have" run, not a controlled ablation.
+#
+# THREE r8-SPECIFIC WATCH ITEMS, on top of r7's three below:
+#  4. Reasoning survival. The policy starts out emitting <think> per turn;
+#     RL has no term rewarding it. If mean completion length collapses toward
+#     bare tool calls in the first ~30 steps, the reasoning channel is being
+#     optimized away — check completion-length and the sampled rollouts, not
+#     just reward.
+#  5. Context growth. preserve_thinking_between_tool_calls (below) keeps every
+#     turn's think block in-window, so a 10-turn episode carries ~10 more
+#     blocks than r6/r7 did. seq_len 16384 was validated for the 8-eval/
+#     10-turn budget WITHOUT retained thinking; watch the truncation rate the
+#     way r4 had to (see the seq_len note further down) and raise seq_len
+#     before trusting a reward that rises alongside truncation.
+#  6. Prompt match. The env now appends a per-turn reasoning nudge to tool
+#     messages (matrl/envs/stability_multi_turn.py). The r8 corpus's batch 1
+#     predates that line; batches r8b/pilot and this run have it. Same tools,
+#     same tasks, one line of tool text — accepted mismatch.
+#
+# ---------------------------------------------------------------------------
+# ROUND 7: PROPERTY-CONDITIONED RL ON THE PLaID++ TASK DEFINITIONS.
+#
+# What changed from r6, and why. r6 asked for a property NEAR a value, inside a
+# tight window (+/-0.2 eV on band gap, +/-10% on bulk modulus), with the target
+# taken from the source row so it was achievable by construction. It did not
+# train: over 200 steps, band-gap lift went 4.31 (SFT) -> 3.29 (RL) and bulk
+# lift stayed flat at 2.09, while tool calls per rollout rose 59% / 22% — the
+# policy spent more effort and controlled the property no better.
+#
+# r7 adopts the task PLaID++ (arXiv 2509.07150) actually optimizes:
+#   band gap    -> one of three BINS: >=3 eV / 1-3 eV / 0.1-1 eV
+#   bulk modulus -> a one-sided THRESHOLD, "at least K GPa"
+# This is a strictly easier and much denser task (a bin is a ~1 eV window, not
+# a 0.2 eV one), and it makes our numbers directly comparable to their
+# published counts instead of measuring something harder that nobody else
+# reports. The hard windowed task is not being kept as a second track: it is
+# replaced, so train and eval populations stay one thing.
+#
+# THREE THINGS TO WATCH, all consequences of the switch:
+#  1. Copying. Under "at least 300 GPa" the shortest path to a hit is
+#     retrieve_materials -> submit a known superhard material. Novelty (0.5)
+#     and sun_marginal (1.0) push back, and the reported metric is
+#     novel_hits_per_1000, not the raw hit rate — check both.
+#  2. Mode collapse. The chemistry clearing 300 GPa is a narrow family
+#     (borides, carbides, B-C-N). PLaID++ needed temperature scaling as an
+#     entropy regularizer here; our lever is group_diversity, held at r6's 1.5
+#     for now. Raise it if per-mode diversity falls, do not pre-tune.
+#  3. OOD start. This checkpoint has only ever seen "near X +/- tol" wording.
+#     Expect the first steps to dip for prompt-novelty reasons, not task ones.
+#
+# The bulk threshold ladder is {150, 200, 300} GPa, NOT PLaID++'s 325: only
+# 0.8% of MP-20 clears 325, so a GRPO group of 8 would contain no hit and no
+# advantage. 325 is the eval bar (st_bulk325 / mt_bulk325 in run_eval_grid.sh).
+#
+# Init: the r8 MT SFT cold start (see the r8 header above), NOT r6/r7's r5
+# step_447. This is the deliberate difference between r7 and r8.
+#
+# Success criterion: novel-hit rate and lift improving on the property tracks
+# WITHOUT a stability regression on id/ood. Total reward is NOT the criterion
+# and will rise on its own — the new reward is denser by construction.
+#
+# REQUIRES, in the launch environment:
+#   MATRL_BAND_GAP_URL   served band-gap head (predict_band_gap + its grader)
+#   equflashv2 reward server (the elastic fit behind calculate_bulk_modulus
+#   and the bulk-modulus grader runs on it)
+#   MATRL_REBUILD_CACHE=1 on the FIRST launch is not needed — the dataset
+#   cache key carries a template version (tv3) that already separates these
+#   rows from r6's.
+
+# ROUND 3 matched-pair config: exact constraint gate + repetition memory +
+# "composed only of" wording (all from shared code @ HEAD). Same recipe both
+# lineages — first controlled ST-vs-MT comparison. Launch pending DFT verdict.
+# HONEST reward (2026), motivated by the DFT calibration:
+#   - DROP the MACE ensemble gate + mace_consistency (DFT showed MACE is an
+#     unreliable judge — it over-rejects real halide/oxide discoveries).
+#   - relaxed CHGNet stability (score the relaxed geometry, the S.U.N. property).
+#   - composition-novelty: down-weight polymorphs of already-on-hull compositions
+#     (the one real reward-hack DFT caught, VPt). Ablate via MATRL_COMPOSITION_NOVELTY=0.
+#   - harsher cross-rollout uniqueness + a terminal S.U.N.-conjunction bonus.
+#   - DFT stays the backstop (periodic scripts/dft_calibrate.py), not a 2nd MLIP.
+# Fresh from sft270 to 120 steps; A/B partner of qwen35_mt_ab_control (single-point)
+# and qwen35_mt_ab_relaxed (relaxed + MACE gate). Compare all three at n>=200,
+# and DFT-certify the honest arm's claimed S.U.N. discoveries.
+# REWARD ENGINE: source scripts/r3_reward_env.sh in the launch shell FIRST
+# (both lineages must score on the same MLIP; EXPECT_BACKEND makes a wrong
+# or missing server fail the launch instead of silently using CHGNet).
+#   cd /share/edc/home/aamayuelasfernandez/prime-rl-upgrade
+#   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE \
+#   CHGNET_DEVICE=cuda:7 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     /share/edc/home/aamayuelasfernandez/.uv-latest/uv run --no-sync rl \
+#     @ /share/edc/home/aamayuelasfernandez/mat-rl/configs/rl/qwen35_mt_honest.toml
+
+# Full training run: generous ceiling, stop on reward plateau (prime-rl
+# resume is broken, so over-provision and kill rather than extend). The old
+# 120 was the A/B decision budget, not convergence.
+max_steps = 150
+seq_len = 16384
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_prop_r10"
+
+[deployment]
+num_train_gpus = 3
+num_infer_gpus = 4
+
+[model]
+# r8 MT SFT cold start: Gemini-3.1-pro traces with per-turn reasoning moved
+# into the native thinking channel, PLaID++ property tasks, 3 epochs over the
+# 1493-row curated corpus (final checkpoint = step_561).
+# scripts/run_r9_chain.sh REWRITES this line to whichever step_* the SFT run
+# actually left, so a plateau-killed SFT still chains correctly.
+# The reward MUST stay at 20 steps / fmax 0.1 — the traces embed tool results
+# computed that way.
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_r9/weights/step_423"
+
+[inference]
+# 0.85: more KV cache -> more concurrent 8-turn episode generation (MT is
+# generation-bound). 0.65 dated from the ~16GB-squatter era.
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "qwen3.5"
+# Keep the student's own per-turn <think> blocks in-context across the
+# episode's tool cycle (one user turn, then A-T-...-A). This run's init (the r8 SFT cold start)
+# trains reasoning_content as a native channel; dropping it mid-episode at RL
+# time would both starve the policy of its own reasoning and break the
+# extension property (each drop forces a new training sample —
+# prime-rl docs/algorithms.md "Best-Effort Interleaving").
+preserve_thinking_between_tool_calls = true
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 512
+fsdp_cpu_offload = true
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+# 10, not r6/r7's 25: steps are ~8x heavier at batch_size 128, and prime-rl
+# resume is broken — checkpoints are the only recovery/plateau-kill points,
+# so keep their wall-clock cadence roughly what interval=25 gave r6.
+interval = 10
+# Retention (docs.primeintellect.ai/prime-rl/training): r6 accumulated 405G
+# of optimizer state that was deleted wholesale on 2026-08-30 — bound it at
+# write time instead. Rolling window of 3 + a permanent keep every 50 steps
+# (four sweep points across max_steps 200).
+keep_last = 3
+keep_interval = 50
+
+[orchestrator]
+# CORRECTION (2026-08-30, verified in prime-rl train_sink.py:104 and the r6
+# logs' "Trainable 16/16"): batch_size counts ROLLOUTS, not examples. r6/r7's
+# batch_size=16 with group 8 trained on TWO GRPO groups per step — a strong
+# candidate cause of r6's non-learning (2 groups -> extremely noisy advantage;
+# the prime-rl reference examples run 1024 rollouts/step = 64 groups).
+# r8: 128 rollouts/step = 16 groups of 8. Expect ~8x r6's wall-clock per step
+# gross, less in practice because generation is pipelined; the reward server
+# on GPU 7 is the other throughput bound (see run_reward_replicas.sh). Watch
+# step time at launch; if a step exceeds ~30 min, drop to 64 before dropping
+# group count.
+batch_size = 128
+# 16, up from r4-r7's 8 (prime-rl docs: 8 is the minimum, 16-32 typical).
+# Bigger groups make a within-group reward mix likelier — denser GRPO signal
+# — and give sun_marginal / group_diversity twice the rollouts to spread
+# over. At batch 128 this means 8 distinct tasks per step instead of 16.
+rollouts_per_example = 16
+# oversampling_factor 1.5 (added 2026-08-31 from r9 SMOKE measurements —
+# the criterion the earlier "deliberately unset" note demanded was met):
+# vLLM idled at step boundaries and batch-drain tails (0-20% util between
+# generation waves) while the reward server sat at 2% — i.e. the trainer/
+# generation pipeline bubble is real and the reward GPU has headroom.
+# 1.5 keeps 192 rollouts in flight so the next batch generates through the
+# trainer step; staleness stays bounded by max_off_policy_steps (default 8;
+# smoke showed Max Off-Policy 1). Revisit only if mismatch_kl grows.
+oversampling_factor = 1.5
+
+# zero_advantage is enforced POST-batch by default (r6 log) — a converged
+# group is dropped only after consuming a batch slot. Enforcing it PRE-batch
+# (as the wiki_search example does) refills those slots with useful groups
+# instead; oversampling_factor above provides the surplus to refill from.
+[[orchestrator.pre_batch_filters]]
+type = "zero_advantage"
+enforce = true
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+# 8, not "auto" (= ceil(128 inflight / 256) = ONE worker for 128 episodes).
+# Tool execution is GIL-serial per worker; one worker pegs its core, starves
+# its 30s heartbeat (patched to 900s in prime-rl-upgrade deps/verifiers,
+# 2026-08-30 — re-apply after any verifiers update) and every in-flight
+# rollout was silently discarded on each respawn. Same failure as the r9
+# collection; see memory sft-long-seq... / collect_mt_sft.sh NUM_WORKERS.
+num_workers = 8
+# Round-3 exploration capacity: max_evaluations 4 -> 8 (at 4 the policy
+# substituted blind: ~5.3 substitutions vs ~2.1 evals per rollout) and
+# max_turns 8 -> 10 to make the budget spendable — a candidate is only
+# evaluable the turn AFTER it is created, so with retrieve-first and
+# submit-last, 8 turns left ~6 eval slots. Token check (eval-rlmt-800):
+# ~427 tok/turn, 10-turn episodes p50 ~4.3k / max ~7.4k < seq_len 8192.
+# 2026-08-09 RERUN: that token check was measured on eval-rlmt-800 -- the
+# PREVIOUS RL-MT model -- not on the r4 MT SFT checkpoint this run starts
+# from. It does not hold. The r4 MT run (qwen35_mt_honest_r4) reached ~75%
+# truncation by step 250: mean sequence ~6.4k with three quarters pinned at
+# the 8192 cap, turns falling 9.9 -> 8.2 because episodes were being CUT OFF
+# rather than submitted, and reward rising with truncation (untrustworthy).
+# Root cause: max_evaluations was doubled 4 -> 8 and max_turns 8 -> 10 while
+# seq_len stayed at the value validated for the 8/4 budget. seq_len 16384
+# restores the ratio the 8/4 config had. Trainer peak was 11.0/40 GiB at
+# 8192, so the headroom is there. max_model_len 32768 still bounds it.
+# ROUND 5: the r4 result said duplication, not stability, gates S.U.N.
+# (r4b funnel: ~430/786 stable, ~89 unique). Two changes, both in a8ec19f:
+#   - sun_marginal replaces sun_bonus: group sum == distinct-S.U.N. count,
+#     so a group converged on one structure gets gradient toward deviating
+#     (the old all-or-nothing bonus gave uniform 0 -> zero GRPO advantage).
+#   - propose_structure warns the agent about duplicates in-episode
+#     (MATRL_DUP_FEEDBACK=1 by default).
+# Same init checkpoint as r4b so r5-vs-r4b isolates the reward change.
+# (Alternative considered: init from the RL-MT step_400 winner — rejected for
+# this run to keep the comparison controlled.)
+# Mode mix unchanged from r6 (50/20/10/10/10 element_set/formula/uncond/
+# band_gap/bulk) so the only moving part is what a property prompt ASKS.
+#   ^^ NO LONGER TRUE IN r10: the mix is 30/20/30/10/10 (uncond 0.1 -> 0.3,
+#      element_set 0.5 -> 0.3). See "DATA MIX" in the r10 header above.
+# band_gap_min_ev / band_gap_agreement_max_ev are gone: bins are populated
+# by construction, so there is nothing left to filter for achievability.
+# WEIGHTS -- LEAN SPEC. One term added, one removed, one gate replaced.
+#
+# Chosen from the MEASURED gradient, not from taste. Under GRPO the advantage is
+# group-relative, so a term's influence is its WEIGHTED WITHIN-GROUP SD; a term
+# every sibling scores alike is a constant offset. On r9's 800 mt_id rollouts
+# (100 groups of 8):
+#
+#   term                      w     mean   w*within-group SD   share
+#   stability_reward_honest  4.0   0.119        0.4841          64%
+#   group_diversity_reward   1.5   0.366        0.1916          25%
+#   validity_reward          1.0   0.985        0.0397           5%
+#   novelty_reward           0.5   0.978        0.0267         3.5%
+#   submission_reward        0.5   0.993        0.0091         1.2%
+#   efficiency_reward        0.0   0.117        0.0000           0%
+#   format_reward_func       -     0.200        0.0000           0%
+#
+# Two terms carry 89% of the gradient. (sun_marginal is absent from that table
+# because evals deliberately pass no weight overrides so rows stay comparable,
+# so it is not registered there; its sun_conjunction proxy has SD ~0.14.)
+#
+#   global_diversity = 0.5   NEW, and the ONLY addition. Run-wide marginal
+#                            credit 1/(1+k) in the PRIOR count of this
+#                            (reduced_formula, spacegroup) across every group so
+#                            far, from a SQLite registry shared by all 8 env
+#                            workers.
+#
+#                            0.5, walked DOWN from 1.5 then 1.0, because the
+#                            repeats turn out to be the GOOD structures. Per
+#                            DISTINCT structure on the uncond track (orb-mpa,
+#                            one vote each so a 68x repeat cannot dominate):
+#
+#                              singletons  n=1198  median E_hull 0.198   5.1% stable
+#                              repeated    n= 248  median E_hull 0.057  22.6% stable
+#
+#                            A repeated structure is 4.4x more likely to be
+#                            stable, and per-rollout it is 49.7% vs 5.1% -- the
+#                            MOST-repeated are the most stable. (Cross-check:
+#                            1353*49.7% + 1198*5.1% = 733 = orb-mpa's reported
+#                            stable count, so the decomposition is consistent.)
+#
+#                            So the recycling is SELECTION, not laziness: the
+#                            policy has ~250 stable motifs and returns to what
+#                            works. Paying less for repetition pushes it toward
+#                            singletons, which are 4.4x less likely to be
+#                            stable. That is the 4B->27B pattern already on
+#                            record (27B: duplication loss 38% vs the 4B's 63%,
+#                            but 39 raw stable vs 66) -- diversity traded
+#                            against stability and SUN came out flat.
+#
+#                            Hence a deliberately SMALL weight: enough to test
+#                            whether the cross-group asymmetry matters at all,
+#                            small enough that if the trade-off dominates this
+#                            run loses little. EXPECT AT MOST A MODEST GAIN;
+#                            flat is a plausible honest outcome, and the
+#                            diagnostic below distinguishes the cases.
+#
+# READ THE FUNNEL, NOT THE SUN COUNT, at the first checkpoint:
+#   unique UP, raw stable FLAT  -> it worked
+#   unique UP, raw stable DOWN  -> traded off; the binding constraint is the
+#                                  policy's stable REPERTOIRE, not its
+#                                  willingness to repeat, and no reward weight
+#                                  can manufacture motifs it does not know
+#   unique FLAT                 -> the term never bit; check the registry
+#                                  actually populated ($RUNDIR/global_diversity.sqlite)
+#   novelty = 0.0            DROPPED AS AN ADDITIVE TERM. Saturated at 0.978
+#                            (3.5% of gradient, and that 3.5% is noise around a
+#                            constant). Its real job is the MULTIPLICATIVE gate
+#                            inside stability, which is untouched: novelty_reward
+#                            still runs (builder registers it unconditionally,
+#                            before stability, so state["novelty"] is set) and
+#                            still gates stability. This removes an offset, not
+#                            a mechanism.
+#   group_diversity = 1.5    unchanged. 25% of the gradient, and the term
+#                            measurably responsible for the 97% in-group
+#                            uniqueness the policy already has.
+#   sun_marginal = 1.0       unchanged.
+#   validity 1.0 / submission 0.5 (defaults) KEPT despite ~5% and ~1% gradient.
+#                            These are RAILS, not signals: their variance is low
+#                            BECAUSE they are satisfied. The base model submits
+#                            3 times in 2,880 rollouts, so submission_reward is
+#                            what stands between the policy and that collapse.
+#                            A satisfied constraint is not a dead term.
+#   composition_diversity    NOT USED (weight 0). Dropped from the lean spec:
+#                            correlated with global_diversity, and the ABC
+#                            collapse may simply be downstream of structural
+#                            collapse. The 698/736 ABC concentration therefore
+#                            goes unaddressed in r10 -- a known gap, not an
+#                            oversight.
+#
+# ALSO SET IN THE LAUNCH ENV (scripts/run_rl_prop_r10.sh), not here:
+#   MATRL_REP_MEMORY_GATE=0  Stop cross-group repeats from ALSO gating
+#                            stability (0.05x) and zeroing the sun freshness
+#                            check. With global_diversity on, leaving it at 1
+#                            priced one repeat THREE times. The memory itself
+#                            keeps running so propose_structure's in-episode
+#                            "you are repeating" feedback (peek) survives.
+#                            In-group duplicates still gate -- 0.3% of pairs.
+#   MATRL_GLOBAL_DIV_DB      REQUIRED. Unset = per-process registry = the
+#                            8-way fragmentation this run exists to fix.
+#
+# NOT raising stability (4.0) or adding a second stability term: the 27B showed
+# graded stability credit rising (+0.035 OOD) while the E_hull<=0 crossing rate
+# FELL (8.3% -> 4.9%), i.e. smoother credit buys proximity, not crossings.
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, formula_frac = 0.2, unconditional_frac = 0.3, band_gap_frac = 0.1, bulk_modulus_frac = 0.1, property_tools = true, rubric_weight_overrides = { group_diversity = 1.5, global_diversity = 0.5, novelty = 0.0, sun_marginal = 1.0, sun_bonus = 0.0, band_gap_target = 0.5, bulk_modulus_target = 0.5 }, honest_stability = true }

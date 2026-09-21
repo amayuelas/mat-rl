@@ -439,6 +439,35 @@ async def _honest_single(state, chgnet, use_composition_novelty: bool) -> float:
     e_hull = res.get("e_above_hull", float("nan"))
     if e_hull != e_hull:
         return 0.0
+    # Round 10: reject physically impossible hull energies instead of clamping
+    # them to the BEST possible score. `max(e_hull, 0.0)` below treats any
+    # negative value as perfectly on-hull, so an equflashv2 relaxation blow-up
+    # earns the maximum stability reward. Measured on the 27B eval (2026-09-21):
+    # readings down to -10.6 eV/atom (mt_id) and -30.9 (mt_ood) — 0.4% and 1.0%
+    # of episodes, but ALL THREE of mt_id's worst cases tie for the single
+    # highest reward in the track (6.21, stability 0.989), i.e. the artifact
+    # owns the top of the reward distribution, which is exactly where GRPO's
+    # group-relative advantage concentrates. The policy is not fooled — the top
+    # rollout's own closing message calls it "likely ... an ML artifact" and
+    # submits it anyway over a plausible candidate at +0.30.
+    # Held-out judges rejected all three, so the published SUN numbers are
+    # clean; this only removes the training-time incentive.
+    # A blow-up is a FAILED MEASUREMENT, so return 0.0 rather than routing it
+    # through _require_mlip_measurement: that promotes infrastructure failures
+    # and would drop the whole GRPO group for what is a per-structure result.
+    floor_raw = os.environ.get("MATRL_HULL_FLOOR", "-1.0")
+    if floor_raw.strip():
+        try:
+            floor = float(floor_raw)
+        except ValueError:
+            floor = -1.0
+        if e_hull < floor:
+            logger.warning(
+                "implausible e_above_hull %.3f eV/atom (< floor %.3f) — scoring 0; "
+                "relax blow-up, not a discovery", e_hull, floor,
+            )
+            state["hull_rejected"] = float(e_hull)
+            return 0.0
     e_hull = max(e_hull, 0.0)
     sharp = math.exp(-e_hull / TAU_SHARP_EV_PER_ATOM)
     soft = 1.0 / (1.0 + e_hull / TAU_SOFT_EV_PER_ATOM)
@@ -464,16 +493,38 @@ async def stability_reward_honest(states, chgnet, **kwargs) -> list[float]:
     )
     keys = _group_keys(states)
     memory = _repetition_memory()
+    # check_and_add still runs when the GATE is off: the memory must stay
+    # populated so propose_structure's `peek` can keep telling the agent
+    # in-episode that it is repeating itself (MATRL_DUP_FEEDBACK, round 4).
+    # That feedback is what makes duplicate-avoidance learnable rather than
+    # merely punished, and it is independent of how repeats are scored.
     rep_hits = memory.check_and_add(keys) if memory else [False] * len(keys)
     n_hits = sum(rep_hits)
     if n_hits:
         logger.info("repetition memory: %d/%d structures seen recently", n_hits, len(keys))
+    # Round 10: MATRL_REP_MEMORY_GATE=0 stops CROSS-group repeats from gating
+    # stability, because global_diversity_reward now prices them properly.
+    # Measured, the ring-buffer gate is worse on every axis: a flat 0.05 cliff
+    # (no GRPO gradient once a whole group repeats) vs marginal 1/(1+k);
+    # per-process across 8 env workers vs a shared registry; a ~8-step ring
+    # buffer vs whole-run history. Leaving both on penalised a cross-group
+    # repeat THREE times (this gate, the sun freshness check, and the new
+    # marginal term) and pushed diversity's share of the reward past
+    # stability's -- so this REPLACES rather than stacks.
+    # IN-GROUP duplicates keep the gate: that is the 0.3%-of-pairs case, it is
+    # cheap, and group_diversity already prices it.
+    gate_on = os.environ.get("MATRL_REP_MEMORY_GATE", "1") != "0"
     out: list[float] = []
     for i, (base, key) in enumerate(zip(bases, keys)):
         dup = key is not None and keys.count(key) > 1
-        gate = HONEST_UNIQ_DUP_FACTOR if (dup or rep_hits[i]) else 1.0
+        cross = rep_hits[i] if gate_on else False
+        gate = HONEST_UNIQ_DUP_FACTOR if (dup or cross) else 1.0
         states[i]["uniq_stability_gate"] = gate
-        states[i]["repetition_hit"] = bool(rep_hits[i])
+        # `repetition_hit` drives the `fresh` check in sun_conjunction_bonus and
+        # sun_group_marginal_bonus. Under the replacement it must not zero those
+        # too, or the cross-group repeat is still double-priced.
+        states[i]["repetition_hit"] = bool(rep_hits[i]) if gate_on else False
+        states[i]["repetition_seen"] = bool(rep_hits[i])  # observability, unused in scoring
         out.append(base * gate)
     return out
 
