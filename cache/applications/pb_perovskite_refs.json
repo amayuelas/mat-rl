@@ -2,24 +2,24 @@
   "references": [
     {
       "formula": "CsPbI3",
-      "band_gap": 1.5,
-      "mp_id": "mp-aaaciwec",
+      "band_gap": 1.410437,
+      "mp_id": "mp-1069538",
       "spacegroup_number": 221,
-      "gap_scale": "MEGNet-BandGap-mfi PBE (surrogate)"
+      "gap_scale": "MatterSim fine-tuned head: weights/band_gap.pt"
     },
     {
       "formula": "CsPbBr3",
-      "band_gap": 2.156,
-      "mp_id": "mp-aaabidsj",
+      "band_gap": 1.743295,
+      "mp_id": "mp-600089",
       "spacegroup_number": 221,
-      "gap_scale": "MEGNet-BandGap-mfi PBE (surrogate)"
+      "gap_scale": "MatterSim fine-tuned head: weights/band_gap.pt"
     },
     {
       "formula": "CsPbCl3",
-      "band_gap": 2.282,
-      "mp_id": "mp-aaaabicb",
+      "band_gap": 2.20457,
+      "mp_id": "mp-23037",
       "spacegroup_number": 221,
-      "gap_scale": "MEGNet-BandGap-mfi PBE (surrogate)"
+      "gap_scale": "MatterSim fine-tuned head: weights/band_gap.pt"
     }
   ]
 }

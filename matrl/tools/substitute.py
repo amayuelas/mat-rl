@@ -96,6 +96,28 @@ def make_substitute_tool() -> Callable:
         cand["reason"] = reason
         cand["substituted"] = True
 
+        # Every structure-dependent result belongs to the pre-substitution
+        # geometry and chemistry. Retaining any of it lets the edited material
+        # inherit another material's stability, band gap, or novelty evidence.
+        for key in (
+            "relaxed_structure",
+            "properties",
+            "max_similarity_to_known",
+            "nearest_known",
+        ):
+            cand.pop(key, None)
+        state.setdefault("evaluations", {}).pop(candidate_id, None)
+        state.setdefault("properties", {}).pop(candidate_id, None)
+        if state.get("best_evaluated") == candidate_id:
+            remaining = state["evaluations"]
+            finite = [
+                (float(record["e_above_hull"]), cid)
+                for cid, record in remaining.items()
+                if record.get("e_above_hull") is not None
+                and _is_finite(record.get("e_above_hull"))
+            ]
+            state["best_evaluated"] = min(finite)[1] if finite else None
+
         try:
             comp = new_struct.composition.reduced_formula
             n_atoms = len(new_struct)
@@ -114,3 +136,12 @@ def make_substitute_tool() -> Callable:
         }
 
     return substitute_element
+
+
+def _is_finite(value: Any) -> bool:
+    try:
+        import math
+
+        return math.isfinite(float(value))
+    except (TypeError, ValueError):
+        return False

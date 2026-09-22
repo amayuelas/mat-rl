@@ -24,6 +24,8 @@ from matrl.metrics.application import (
     is_pb_free,
 )
 from matrl.metrics.sun import constraint_satisfied
+from matrl.rubrics.multiturn import submission_reward
+from matrl.tools.submit import make_submit_tool
 
 _REFS = [
     {"formula": "CsPbI3", "band_gap": 1.50, "spacegroup_number": 221},
@@ -104,6 +106,111 @@ def test_band_gap_hit_tolerance():
     assert not band_gap_hit(1.75, target=1.50, tolerance=0.2)
     assert not band_gap_hit(None, target=1.50, tolerance=0.2)
     assert not band_gap_hit(float("nan"), target=1.50, tolerance=0.2)
+
+
+# --- opt-in application submit guard ----------------------------------------
+
+
+def _submit_state(structure, *, target_type="pb_free_perovskite"):
+    return {
+        "info": {"target_type": target_type, "forbidden_elements": ["Pb"]},
+        "candidates": {"c0": {"valid": True, "structure": structure}},
+        "evaluations": {},
+        "properties": {},
+    }
+
+
+@pytest.mark.asyncio
+async def test_application_submit_guard_is_opt_in():
+    state = _submit_state(_perovskite("Cs", "Pb", "I"))
+    out = await make_submit_tool()("c0", state=state)
+    assert out["submitted"] is True
+
+
+@pytest.mark.asyncio
+async def test_application_submit_guard_does_not_affect_other_tasks():
+    state = _submit_state(_na_cl(), target_type="formula")
+    out = await make_submit_tool(strict_application_submit=True)("c0", state=state)
+    assert out["submitted"] is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("structure", "reason"),
+    [
+        (_perovskite("Cs", "Pb", "I"), "forbidden element"),
+        (_na_cl(), "not ternary ABX3"),
+    ],
+)
+async def test_application_submit_guard_rejects_composition(structure, reason):
+    state = _submit_state(structure)
+    out = await make_submit_tool(strict_application_submit=True)("c0", state=state)
+    assert out["submitted"] is False
+    assert reason in out["reason"]
+    assert state.get("submission") is None
+
+
+@pytest.mark.asyncio
+async def test_application_submit_guard_requires_completed_checks():
+    submit = make_submit_tool(strict_application_submit=True)
+    state = _submit_state(_perovskite())
+
+    out = await submit("c0", state=state)
+    assert out["submitted"] is False
+    assert "evaluate_structure" in out["reason"]
+
+    state["evaluations"]["c0"] = {"e_above_hull": 0.03}
+    out = await submit("c0", state=state)
+    assert out["submitted"] is False
+    assert "predict_band_gap" in out["reason"]
+
+    # Match the real MatterSim evaluator/tool schema.
+    state["properties"]["c0"] = {"band_gap_ev": 1.42}
+    out = await submit("c0", state=state)
+    assert out["submitted"] is True
+    assert state["submission"] == "c0"
+
+
+def _trailing_submit(candidate_id):
+    return [
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "function": {
+                        "name": "submit",
+                        "arguments": json.dumps({"candidate_id": candidate_id}),
+                    }
+                }
+            ],
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_strict_application_trailing_submit_uses_same_guard():
+    state = _submit_state(_perovskite())
+    state["strict_application_submit"] = True
+    state["best_evaluated"] = None
+    state["submission"] = None
+    state["submission_structure"] = None
+
+    reward = await submission_reward(
+        state, completion=_trailing_submit("c0")
+    )
+    assert reward == -0.5
+    assert state.get("submission") is None
+    assert "evaluate_structure" in state["trailing_submit_rejection_reason"]
+
+    state["evaluations"]["c0"] = {"e_above_hull": 0.03}
+    state["properties"]["c0"] = {"band_gap_ev": 1.42}
+    reward = await submission_reward(
+        state, completion=_trailing_submit("c0")
+    )
+    assert reward == 1.0
+    assert state["submission"] == "c0"
+    assert state["trailing_submit"] is True
 
 
 # --- aggregation -------------------------------------------------------------

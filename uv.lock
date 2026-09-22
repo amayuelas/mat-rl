@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.11, <3.14"
 resolution-markers = [
     "python_full_version >= '3.13' and sys_platform == 'win32'",
@@ -254,6 +254,23 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/aa/36/cfe17324ea701d2caa479f25b134c54aeb36998443fd88c13e4f1af06f52/ase-3.29.0.tar.gz", hash = "sha256:ef4e2caa38169e3fbbc4164764a060d1877a6692519a4bed82521328eeb0d9aa", size = 2466051, upload-time = "2026-06-21T16:03:06.499Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/66/a6/a3d29378618d3d9ba0962473f8bbf09a5ad15eb8b210c5153fb88d0b8aad/ase-3.29.0-py3-none-any.whl", hash = "sha256:7b9dd103f007810339c24acfee2f6b677c0c48443b21d3c98e52959246cf4ebf", size = 3014724, upload-time = "2026-06-21T16:03:03.794Z" },
+]
+
+[[package]]
+name = "atomistics"
+version = "0.3.9"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "ase" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "spglib" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e3/6d/c769e8e4bdcb3f9c1c763b93eb63fddeb6d681f6cce2083e9c22155d8c03/atomistics-0.3.9.tar.gz", hash = "sha256:7a21716541b2c1b5a24ffd8d1303c1caab34aeb02ff8e755a632241cc8cee709", size = 74384, upload-time = "2026-09-12T04:08:35.957Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/dd/c2/e330f1af8ba2c0281fd1abf96ba979ac3bbc8a8ff8bf2ca0a614667cd00a/atomistics-0.3.9-py3-none-any.whl", hash = "sha256:dcbb95e4cc68c6903a22189ee1e65028e86a82489dac7eb17ca3c017e11d26eb", size = 97027, upload-time = "2026-09-12T04:08:34.708Z" },
 ]
 
 [[package]]
@@ -1711,12 +1728,18 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
+    { name = "atomistics" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
+]
+properties = [
+    { name = "atomistics" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "atomistics", marker = "extra == 'dev'", specifier = ">=0.3.8" },
+    { name = "atomistics", marker = "extra == 'properties'", specifier = ">=0.3.8" },
     { name = "chgnet", specifier = ">=0.3.0" },
     { name = "datasets", specifier = ">=2.16.0" },
     { name = "mace-torch", specifier = ">=0.3.0" },
@@ -1731,7 +1754,7 @@ requires-dist = [
     { name = "torch", specifier = ">=2.1.0" },
     { name = "verifiers", git = "https://github.com/PrimeIntellect-ai/verifiers.git" },
 ]
-provides-extras = ["dev"]
+provides-extras = ["dev", "properties"]
 
 [[package]]
 name = "matscipy"

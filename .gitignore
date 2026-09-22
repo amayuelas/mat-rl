@@ -241,6 +241,7 @@ report-results/mlip_bench/
 .mlip-envs/
 .mlip-envs-delta/
 .cluster-cache/
+/models/
 
 # macOS
 .DS_Store

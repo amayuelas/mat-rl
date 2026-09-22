@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from matrl.tools.submit import submission_rejection_reason
 from matrl.wyckoff.parse import wyckoff_to_structure
 
 # Submitted e_above_hull (eV/atom) at or below which the efficiency bonus
@@ -194,11 +195,14 @@ async def submission_reward(
             _materialize_trailing_proposals(state, completion)
             candidates = state.get("candidates") or {}   # re-read: `or {}` above may have detached an empty dict
             cand = candidates.get(trailing_id)
-            if (
-                cand is not None
-                and cand.get("valid")
-                and cand.get("structure") is not None
-            ):
+            rejection = submission_rejection_reason(
+                trailing_id,
+                state,
+                strict_application_submit=bool(
+                    state.get("strict_application_submit", False)
+                ),
+            )
+            if rejection is None:
                 state["submission"] = trailing_id
                 state["submission_structure"] = cand["structure"]
                 state["trailing_submit"] = True
@@ -208,6 +212,7 @@ async def submission_reward(
                 if trailing_id in evaluations:
                     state["chgnet"] = evaluations[trailing_id]
                 return 1.0
+            state["trailing_submit_rejection_reason"] = rejection
 
         # No explicit submit: fall back to the best-so-far evaluated candidate.
         best_id = state.get("best_evaluated")
