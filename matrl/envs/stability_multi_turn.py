@@ -6,6 +6,7 @@ phase-1 stability-first rubric.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from typing import Any
@@ -49,6 +50,17 @@ DEFAULT_MAX_TURNS = 8
 DEFAULT_MAX_EVALUATIONS = 8
 
 
+def _state_target_type(state: vf.State) -> str | None:
+    """Read dataset metadata whether verifiers supplied it as JSON or a dict."""
+    info = state.get("info") or {}
+    if isinstance(info, str):
+        try:
+            info = json.loads(info)
+        except (TypeError, json.JSONDecodeError):
+            return None
+    return info.get("target_type") if isinstance(info, dict) else None
+
+
 class StabilityMultiTurnEnv(vf.StatefulToolEnv):
     """StatefulToolEnv with hidden ``state`` injection for all tools."""
 
@@ -57,13 +69,19 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
         *,
         max_evaluations: int = DEFAULT_MAX_EVALUATIONS,
         turns_remaining_reminder: bool = True,
+        strict_application_submit: bool = False,
         **kwargs,
     ):
         super().__init__(**kwargs)
         self.max_evaluations = int(max_evaluations)
         self.turns_remaining_reminder = bool(turns_remaining_reminder)
+        self.strict_application_submit = bool(strict_application_submit)
 
     async def setup_state(self, state: vf.State) -> vf.State:
+        # Rubric scoring happens after the last tool-execution opportunity.
+        # Persist the env option so its trailing-submit bridge can enforce the
+        # exact same policy as the live submit tool.
+        state["strict_application_submit"] = self.strict_application_submit
         state.setdefault("candidates", {})
         state.setdefault("evaluations", {})
         state.setdefault("evaluations_used", 0)
@@ -110,15 +128,26 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
             # candidate) can only be retried if a turn remains to read the
             # error.
             if remaining <= 2:
-                notes.append(
-                    f"[Submit now] Only {remaining} turn(s) left — your next "
-                    "message MUST include a submit(candidate_id) tool call. "
-                    "You may pair it with other calls in the same message "
-                    "(e.g. evaluate_structure(c) AND submit(c) together); do "
-                    "NOT spend this turn on a check alone, because its result "
-                    "arrives after the episode ends. An unevaluated "
-                    "submission beats no submission."
-                )
+                if (
+                    self.strict_application_submit
+                    and _state_target_type(state) == "pb_free_perovskite"
+                ):
+                    notes.append(
+                        f"[Submit now] Only {remaining} turn(s) left. Submit "
+                        "a Pb-free ABX3 candidate that has ALREADY completed "
+                        "evaluate_structure and predict_band_gap successfully. "
+                        "The submit guard rejects missing evidence."
+                    )
+                else:
+                    notes.append(
+                        f"[Submit now] Only {remaining} turn(s) left — your next "
+                        "message MUST include a submit(candidate_id) tool call. "
+                        "You may pair it with other calls in the same message "
+                        "(e.g. evaluate_structure(c) AND submit(c) together); do "
+                        "NOT spend this turn on a check alone, because its result "
+                        "arrives after the episode ends. An unevaluated "
+                        "submission beats no submission."
+                    )
             else:
                 notes.append(
                     f"[{remaining} of {self.max_turns} turns left] Submit "
@@ -156,6 +185,7 @@ def _format_multiturn_system_prompt(
     property_tools: bool = False,
     band_gap_budget: int = 8,
     bulk_modulus_budget: int = 2,
+    strict_application_submit: bool = False,
 ) -> str:
     prompt = SYSTEM_PROMPT_MULTITURN.format(
         max_evaluations=max_evaluations,
@@ -203,6 +233,15 @@ def _format_multiturn_system_prompt(
             "accurate enough here; the measured number is what counts.\n\n"
             "Novelty is required, not optional:",
         )
+    if strict_application_submit:
+        prompt = (
+            f"{prompt.rstrip()}\n\n"
+            "For Pb-free-perovskite tasks only, submit is accepted only for "
+            "a parsed Pb-free ternary ABX3 candidate that has already "
+            "completed both evaluate_structure and predict_band_gap "
+            "successfully. Run those tools in an earlier tool round; do not "
+            "submit an unevaluated or unmeasured candidate.\n"
+        )
     if suffix:
         prompt = f"{prompt.rstrip()}\n\n{suffix.strip()}\n"
     return prompt
@@ -238,9 +277,16 @@ def load_environment(
     property_tools: bool = False,
     band_gap_budget: int = 8,
     bulk_modulus_budget: int = 2,
+    strict_application_submit: bool = False,
     **kwargs: Any,
 ) -> vf.Environment:
     vf.ensure_keys(["MP_API_KEY"])
+
+    if strict_application_submit and not property_tools:
+        raise ValueError(
+            "strict_application_submit=True requires property_tools=True "
+            "so predict_band_gap is available"
+        )
 
     # ONE shared selection path for the reward engine (equflashv2 remote vs
     # local CHGNet) — see build_reward_engine: matched-pair ST/MT runs must
@@ -374,7 +420,9 @@ def load_environment(
     evaluate_tool = make_evaluate_tool(
         chgnet=chgnet, ref_db=ref_db, budget=max_evaluations
     )
-    submit_tool = make_submit_tool()
+    submit_tool = make_submit_tool(
+        strict_application_submit=strict_application_submit
+    )
     property_tool_fns = []
     if property_tools:
         property_tool_fns = [
@@ -387,6 +435,7 @@ def load_environment(
     env = StabilityMultiTurnEnv(
         max_evaluations=max_evaluations,
         turns_remaining_reminder=turns_remaining_reminder,
+        strict_application_submit=strict_application_submit,
         dataset=_build_train_dataset,
         eval_dataset=eval_dataset,
         rubric=rubric,
@@ -398,6 +447,7 @@ def load_environment(
             property_tools=property_tools,
             band_gap_budget=band_gap_budget,
             bulk_modulus_budget=bulk_modulus_budget,
+            strict_application_submit=strict_application_submit,
         ),
         tools=[],
         max_turns=max_turns,
