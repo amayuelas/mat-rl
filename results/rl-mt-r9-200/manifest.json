@@ -102,8 +102,8 @@
     "mt_bandgap": {
       "status": "ok",
       "reasons": [],
-      "rollouts": 800,
-      "wall_s": 13321.3,
+      "rollouts": 1000,
+      "wall_s": 16951.9,
       "env_id": "matrl-multiturn",
       "env_args": {
         "honest_stability": true,
@@ -119,7 +119,11 @@
         "property_tools": true
       },
       "family": "bandgap",
-      "lineage": "mt"
+      "lineage": "mt",
+      "n_prompts": 125,
+      "rollouts_per_prompt": 8,
+      "row_offset": 0,
+      "complemented_by": "rl-mt-r9-200-bg25 (eval rows 100..124, +200 rollouts)"
     },
     "mt_bulk": {
       "status": "ok",

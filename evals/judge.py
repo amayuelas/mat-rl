@@ -628,15 +628,7 @@ async def judge_track(
             "timing": judge.ev.timing_stats(),
         }
         for key, fl in flags.items():
-            entry[key] = {
-                "threshold": thresholds[key],
-                "stable": sum(1 for f in fl if f["stable"]),
-                "unique": sum(1 for f in fl if f["unique"]),
-                "novel": sum(1 for f in fl if f["novel"]),
-                "novel_prototype": sum(1 for f in fl if f.get("novel_prototype")),
-                "SUN": sum(1 for f in fl if f["sun"]),
-                "sun_flags": "".join("-" if s is None else ("1" if f["sun"] else "0") for s, f in zip(j_structs, fl)),
-            }
+            entry[key] = sun_entry(fl, j_structs, thresholds[key])
         ff = failed_frac(entry["timing"])
         if ff > MAX_FAILED_FRAC:
             entry["suppressed"] = f"{ff*100:.0f}% of relax requests failed — re-run this pass"
@@ -651,37 +643,9 @@ async def judge_track(
             f"  converged {entry['relax']['converged_frac']}"
             + (f"  hits {entry['property']['sun_hits']} SUN∧hit" if track.prop else ""))
 
-    # Held-out consensus: unanimous / majority / any over the held-out judges
-    # only. The reference never votes.
-    names = [j.backend for j in heldout]
-    consensus: dict[str, Any] = {"judges": names, "n": n}
-    for key in thresholds:
-        if not names:
-            # Reference-only pass: "unanimous over zero judges" would be
-            # vacuously true for every rollout. There is no consensus.
-            consensus[key] = None
-            continue
-        votes = [sum(bool(per_judge_flags[j][key][i]["sun"]) for j in names) for i in range(n)]
-        need = len(names) // 2 + 1
-        consensus[key] = {
-            "SUN_unanimous": sum(1 for v in votes if v == len(names)),
-            "SUN_majority": sum(1 for v in votes if v >= need),
-            "SUN_any": sum(1 for v in votes if v > 0),
-        }
-    if track.prop and names:
-        hit_votes = [
-            sum(
-                out_judges[j]["property"]["hit_flags"][i] == "1"
-                and per_judge_flags[j]["stable"][i]["sun"]
-                for j in names
-            )
-            for i in range(n)
-        ]
-        consensus["property"] = {
-            "sun_hits_unanimous": sum(1 for v in hit_votes if v == len(names)),
-            "sun_hits_any": sum(1 for v in hit_votes if v > 0),
-            "sun_hits_unanimous_per_1000": round(1000.0 * sum(1 for v in hit_votes if v == len(names)) / n, 1) if n else None,
-        }
+    consensus = held_out_consensus(
+        [j.backend for j in heldout], per_judge_flags, out_judges, thresholds, n, track.prop
+    )
 
     if export_dir is not None and not submit_fallback:
         paths = await asyncio.to_thread(
@@ -703,7 +667,60 @@ async def judge_track(
         "judges": out_judges,
         "consensus": consensus,
         "judged_at": datetime.now().isoformat(timespec="seconds"),
+        "uniqueness": UNIQUENESS,
     }
+
+
+UNIQUENESS = "class-representative (sun.py 2026-09-24)"
+
+
+def sun_entry(fl: list[dict], j_structs: list, threshold: float) -> dict[str, Any]:
+    return {
+        "threshold": threshold,
+        "stable": sum(1 for f in fl if f["stable"]),
+        "unique": sum(1 for f in fl if f["unique"]),
+        "novel": sum(1 for f in fl if f["novel"]),
+        "novel_prototype": sum(1 for f in fl if f.get("novel_prototype")),
+        "SUN": sum(1 for f in fl if f["sun"]),
+        "sun_flags": "".join("-" if s is None else ("1" if f["sun"] else "0") for s, f in zip(j_structs, fl)),
+    }
+
+
+def held_out_consensus(
+    names: list[str], per_judge_flags: dict[str, dict[str, list[dict]]],
+    out_judges: dict[str, Any], thresholds: dict[str, float], n: int, prop: str | None,
+) -> dict[str, Any]:
+    """Unanimous / majority / any over the held-out judges only. The
+    reference never votes."""
+    consensus: dict[str, Any] = {"judges": names, "n": n}
+    for key in thresholds:
+        if not names:
+            # Reference-only pass: "unanimous over zero judges" would be
+            # vacuously true for every rollout. There is no consensus.
+            consensus[key] = None
+            continue
+        votes = [sum(bool(per_judge_flags[j][key][i]["sun"]) for j in names) for i in range(n)]
+        need = len(names) // 2 + 1
+        consensus[key] = {
+            "SUN_unanimous": sum(1 for v in votes if v == len(names)),
+            "SUN_majority": sum(1 for v in votes if v >= need),
+            "SUN_any": sum(1 for v in votes if v > 0),
+        }
+    if prop and names:
+        hit_votes = [
+            sum(
+                out_judges[j]["property"]["hit_flags"][i] == "1"
+                and per_judge_flags[j]["stable"][i]["sun"]
+                for j in names
+            )
+            for i in range(n)
+        ]
+        consensus["property"] = {
+            "sun_hits_unanimous": sum(1 for v in hit_votes if v == len(names)),
+            "sun_hits_any": sum(1 for v in hit_votes if v > 0),
+            "sun_hits_unanimous_per_1000": round(1000.0 * sum(1 for v in hit_votes if v == len(names)) / n, 1) if n else None,
+        }
+    return consensus
 
 
 # ---------------------------------------------------------------------------
@@ -780,3 +797,124 @@ async def judge_run(
         [ref.backend, *(j.backend for j in heldout)], ref.backend,
     )
     log("[judge] done")
+
+
+# ---------------------------------------------------------------------------
+# rescore: recompute S.U.N. from the exported relaxed structures, no relaxing
+
+
+def rescore_run(name: str, protocol: Protocol, *, tracks: list[str] | None = None, log=print) -> None:
+    """Recompute every S.U.N. count of an already-judged run from the relaxed
+    structures it exported (structures/<track>_relaxed_<judge>.csv), without
+    touching a relax server. For when the S.U.N. definition changes, not the
+    relaxation (2026-09-24: uniqueness went from "matches nothing else" to one
+    representative per class). E_hull, relax stats and property predictions
+    are kept; the pre-rescore counts are kept under each entry's "pre_rescore".
+
+    A track judged before structure export existed has no CSVs and is
+    skipped with a warning — it needs a real `judge --force`.
+    """
+    import csv
+
+    from pymatgen.core import Structure
+
+    out = results_dir(name)
+    raws = sorted(p for p in (out / "raw").glob("*.json") if not p.stem.endswith("_fb"))
+    csv.field_size_limit(1 << 30)
+    for raw_path in raws:
+        tname = raw_path.stem
+        if tracks and tname not in tracks:
+            continue
+        result = json.loads(raw_path.read_text())
+        n = result["n"]
+        judges = list(result["judges"])
+        sdir = out / "structures"
+        missing = [j for j in judges if not (sdir / f"{tname}_relaxed_{j}.csv").is_file()]
+        if missing:
+            log(f"  {name}/{tname}: no relaxed-structure export for {missing} — SKIPPED (needs judge --force)")
+            continue
+
+        per_judge: dict[str, tuple[list, list]] = {}
+        for j in judges:
+            structs: list = [None] * n
+            ehull: list = [None] * n
+            with open(sdir / f"{tname}_relaxed_{j}.csv", newline="") as fh:
+                for rec in csv.DictReader(fh):
+                    i = int(rec["rollout_index"])
+                    if rec["relax_ok"] != "True" or rec["e_above_hull_ev_per_atom"] in ("", None):
+                        continue
+                    structs[i] = Structure.from_dict(json.loads(rec["structure"]))
+                    ehull[i] = float(rec["e_above_hull_ev_per_atom"])
+            # The export must be the judged pass: same E_hull the raw file holds.
+            saved = result["judges"][j]["e_above_hull"]
+            bad = sum(1 for a, b in zip(ehull, saved)
+                      if (a is None) != (b is None) or (a is not None and abs(round(a, 4) - b) > 1e-4))
+            if bad:
+                raise SystemExit(f"{name}/{tname}/{j}: export disagrees with raw E_hull on {bad} rows — refusing")
+            per_judge[j] = (structs, ehull)
+
+        generated = [s for j in judges for s in per_judge[j][0] if s is not None]
+        train = novelty_reference(generated)
+        thresholds = {k: result["judges"][judges[0]][k]["threshold"] for k in ("stable", "metastable")}
+        jobs = {(j, k): (per_judge[j][0], per_judge[j][1], thr) for j in judges for k, thr in thresholds.items()}
+        t0 = time.perf_counter()
+        all_flags = sun_flags_parallel(jobs, train)
+
+        per_judge_flags: dict[str, dict[str, list[dict]]] = {}
+        rows = None
+        for j in judges:
+            entry = result["judges"][j]
+            flags = {k: all_flags[(j, k)] for k in thresholds}
+            per_judge_flags[j] = flags
+            # setdefault: a second rescore keeps the ORIGINAL judged counts.
+            entry.setdefault("pre_rescore", {k: {f: entry[k][f] for f in ("unique", "SUN")} for k in thresholds})
+            for k in thresholds:
+                entry[k] = sun_entry(flags[k], per_judge[j][0], thresholds[k])
+            if result.get("property") and "property" in entry:
+                if rows is None:
+                    rows = load_rows(run_dir(name) / tname)
+                # Hits are NOT re-derived: the off_equilibrium verdict behind
+                # them is not stored (bulk: re-deriving turned 5 hits into 25).
+                # The judged per-rollout hit_flags are authoritative; only the
+                # S.U.N. gate on them changes.
+                prop = entry["property"]
+                entry["pre_rescore"].setdefault("property_sun_hits", prop.get("sun_hits"))
+                hf = prop["hit_flags"]
+                stable_sun = flags["stable"]
+                prop["sun_hits"] = sum(1 for i in range(n) if hf[i] == "1" and stable_sun[i].get("sun"))
+                prop["sun_hits_per_1000"] = round(1000.0 * prop["sun_hits"] / n, 1) if n else None
+                for c in prop["per_condition"].values():
+                    c["sun_hits"] = 0
+                for i, row in enumerate(rows):
+                    cond = condition_of(row_info(row), result["property"])
+                    if cond and hf[i] == "1" and stable_sun[i].get("sun"):
+                        prop["per_condition"][cond[0]]["sun_hits"] += 1
+        names = [j for j in judges if result["judges"][j]["role"] == "heldout"]
+        result.setdefault("consensus_pre_rescore", result.get("consensus"))
+        result["consensus"] = held_out_consensus(
+            names, per_judge_flags, result["judges"], thresholds, n, result.get("property")
+        )
+        result["rescored_at"] = datetime.now().isoformat(timespec="seconds")
+        result["uniqueness"] = UNIQUENESS
+        raw_path.write_text(json.dumps(result, indent=1))
+
+        # Keep the exported CSVs' S.U.N. columns in step with the raw file.
+        for j in judges:
+            for path in [sdir / f"{tname}_relaxed_{j}.csv", *sdir.glob(f"genbench_n*/{tname}_relaxed_{j}.csv")]:
+                with open(path, newline="") as fh:
+                    recs = list(csv.DictReader(fh))
+                for rec in recs:
+                    i = int(rec["rollout_index"])
+                    rec["sun_stable"] = bool(per_judge_flags[j]["stable"][i].get("sun"))
+                    rec["sun_metastable"] = bool(per_judge_flags[j]["metastable"][i].get("sun"))
+                with open(path, "w", newline="") as fh:
+                    w = csv.DictWriter(fh, fieldnames=list(recs[0]) if recs else ["structure"])
+                    w.writeheader()
+                    w.writerows(recs)
+
+        summary = "  ".join(
+            f"{j} {result['judges'][j]['pre_rescore']['stable']['SUN']}->{result['judges'][j]['stable']['SUN']}"
+            f"/{result['judges'][j]['pre_rescore']['metastable']['SUN']}->{result['judges'][j]['metastable']['SUN']}"
+            for j in judges
+        )
+        log(f"  {name}/{tname}: SUN (<=0 / <0.1) {summary}  [{(time.perf_counter() - t0)/60:.1f} min]")

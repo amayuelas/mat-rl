@@ -124,6 +124,20 @@ def cmd_judge(args) -> int:
     return 0
 
 
+def cmd_rescore(args) -> int:
+    from evals import judge as judge_mod
+
+    protocol = load_protocol(args.protocol)
+    log = _log_to(gen.run_dir(args.name) / "judge.log")
+    tracks = [t.strip() for t in args.tracks.split(",")] if args.tracks else None
+    judge_mod.rescore_run(args.name, protocol, tracks=tracks, log=log)
+    if not args.no_report:
+        from evals import report
+
+        print(f"wrote {report.build()}")
+    return 0
+
+
 def cmd_report(args) -> int:
     from evals import report
 
@@ -201,6 +215,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="also export exactly N structures per file to structures/genbench_n<N>/ (first N in rollout order)")
     sp.add_argument("--no-report", action="store_true")
     sp.set_defaults(fn=cmd_judge)
+
+    sp = sub.add_parser("rescore", help="recompute S.U.N. from a judged run's exported relaxed structures (no relaxing)")
+    sp.add_argument("name")
+    sp.add_argument("--tracks", default=None, help="comma list of track names, e.g. mt_id,mt_ood (default: all judged)")
+    sp.add_argument("--no-report", action="store_true")
+    sp.set_defaults(fn=cmd_rescore)
 
     sp = sub.add_parser("report", help="rebuild results/RESULTS.md")
     sp.set_defaults(fn=cmd_report)

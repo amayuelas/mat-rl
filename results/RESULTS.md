@@ -28,9 +28,448 @@ Tracks:
 - `bandgap` — conditioned on a band-gap bin (wide / moderate / low), composition free
 - `bulk` — conditioned on a bulk-modulus threshold, composition free
 
+## 27b-rl-overall170
+
+**Model:** `amayuelas/Qwen3.8-27B-MatRL-MT-RL` · **mode:** local · **run:** `runs/eval/27b-rl-overall170` · **generated:** 2026-09-20 · tracks ok: 2/2
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 800 | 19 (2.4%) | 23 (2.9%) | 16 (2.0%) | 13 (1.6%) |
+| `mt_ood` | 800 | 800 | 30 (3.8%) | 40 (5.0%) | 41 (5.1%) | 32 (4.0%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 2.4% | 1.6% | +0.8 pp |
+| `mt_ood` | 3.8% | 4.0% | -0.2 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 800 | 131 (16.4%) | 173 (21.6%) | 141 (17.6%) | 120 (15.0%) |
+| `mt_ood` | 800 | 800 | 130 (16.2%) | 149 (18.6%) | 143 (17.9%) | 128 (16.0%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 800 | 39 | 239 | 22 | 19 | 19 | 131 | 99% |
+| `mt_id` | orb-mpa | 800 | 45 | 288 | 28 | 23 | 23 | 173 | 99% |
+| `mt_id` | esen | 800 | 43 | 280 | 20 | 16 | 16 | 141 | 82% |
+| `mt_ood` | equflashv2 | 800 | 67 | 237 | 32 | 30 | 30 | 130 | 99% |
+| `mt_ood` | orb-mpa | 800 | 80 | 268 | 42 | 40 | 40 | 149 | 100% |
+| `mt_ood` | esen | 800 | 76 | 267 | 42 | 41 | 41 | 143 | 86% |
+
+</details>
+
+
+## 9b-rl-overall200
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_9b_mt_prop_v2_overall200` · **mode:** local · **run:** `runs/eval/9b-rl-overall200` · **generated:** 2026-09-18 · tracks ok: 2/2
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 798 | 18 (2.2%) | 17 (2.1%) | 19 (2.4%) | 14 (1.8%) |
+| `mt_ood` | 800 | 793 | 28 (3.5%) | 28 (3.5%) | 27 (3.4%) | 25 (3.1%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 2.2% | 1.8% | +0.5 pp |
+| `mt_ood` | 3.5% | 3.1% | +0.4 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 798 | 105 (13.1%) | 127 (15.9%) | 111 (13.9%) | 93 (11.6%) |
+| `mt_ood` | 800 | 793 | 86 (10.8%) | 105 (13.1%) | 85 (10.6%) | 81 (10.1%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 798 | 67 | 281 | 20 | 18 | 18 | 105 | 98% |
+| `mt_id` | orb-mpa | 798 | 63 | 323 | 19 | 17 | 17 | 127 | 98% |
+| `mt_id` | esen | 798 | 71 | 334 | 19 | 19 | 19 | 111 | 82% |
+| `mt_ood` | equflashv2 | 793 | 87 | 286 | 30 | 28 | 28 | 86 | 99% |
+| `mt_ood` | orb-mpa | 793 | 91 | 329 | 29 | 28 | 28 | 105 | 99% |
+| `mt_ood` | esen | 793 | 97 | 316 | 28 | 27 | 27 | 85 | 88% |
+
+</details>
+
+
+## 9b-rl-overall300
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_9b_mt_prop_v2_from70/weights/step_230` · **mode:** local · **run:** `runs/eval/9b-rl-overall300` · **generated:** 2026-09-18 · tracks ok: 2/2
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 796 | 34 (4.2%) | 20 (2.5%) | 20 (2.5%) | 14 (1.8%) |
+| `mt_ood` | 800 | 795 | 40 (5.0%) | 27 (3.4%) | 29 (3.6%) | 21 (2.6%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 4.2% | 1.8% | +2.5 pp |
+| `mt_ood` | 5.0% | 2.6% | +2.4 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 796 | 158 (19.8%) | 155 (19.4%) | 145 (18.1%) | 118 (14.8%) |
+| `mt_ood` | 800 | 795 | 116 (14.5%) | 128 (16.0%) | 113 (14.1%) | 98 (12.2%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 796 | 73 | 337 | 34 | 34 | 34 | 158 | 98% |
+| `mt_id` | orb-mpa | 796 | 65 | 365 | 21 | 20 | 20 | 155 | 98% |
+| `mt_id` | esen | 796 | 71 | 358 | 23 | 20 | 20 | 145 | 78% |
+| `mt_ood` | equflashv2 | 795 | 101 | 287 | 41 | 40 | 40 | 116 | 98% |
+| `mt_ood` | orb-mpa | 795 | 94 | 310 | 27 | 27 | 27 | 128 | 99% |
+| `mt_ood` | esen | 795 | 104 | 309 | 32 | 29 | 29 | 113 | 79% |
+
+</details>
+
+
+## 9b-sft-lr2e5
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_9b_mt_lr2e5/weights/step_420` · **mode:** local · **run:** `runs/eval/9b-sft-lr2e5` · **generated:** 2026-09-18 · tracks ok: 2/2
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 765 | 21 (2.6%) | 21 (2.6%) | 22 (2.8%) | 17 (2.1%) |
+| `mt_ood` | 800 | 768 | 15 (1.9%) | 27 (3.4%) | 21 (2.6%) | 18 (2.2%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 2.6% | 2.1% | +0.5 pp |
+| `mt_ood` | 1.9% | 2.2% | -0.4 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 765 | 87 (10.9%) | 112 (14.0%) | 104 (13.0%) | 78 (9.8%) |
+| `mt_ood` | 800 | 768 | 69 (8.6%) | 89 (11.1%) | 88 (11.0%) | 64 (8.0%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 765 | 44 | 242 | 23 | 21 | 21 | 87 | 98% |
+| `mt_id` | orb-mpa | 765 | 45 | 293 | 24 | 21 | 21 | 112 | 98% |
+| `mt_id` | esen | 765 | 62 | 295 | 28 | 22 | 22 | 104 | 81% |
+| `mt_ood` | equflashv2 | 768 | 57 | 209 | 17 | 15 | 15 | 69 | 99% |
+| `mt_ood` | orb-mpa | 768 | 76 | 243 | 28 | 27 | 27 | 89 | 99% |
+| `mt_ood` | esen | 768 | 66 | 246 | 21 | 21 | 21 | 88 | 84% |
+
+</details>
+
+
+## abl-turns-T10
+
+**Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_200` · **mode:** local · **run:** `runs/eval/abl-turns-T10` · **generated:** 2026-09-16 · tracks ok: 1/1
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+⚠ NOT a protocol-default run — **max_turns override:** 10 (protocol default in `evals/protocol.toml`). Compare only within its ablation.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 799 | 43 (5.4%) | – | – | – |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 799 | 128 (16.0%) | – | – | – |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 799 | 87 | 260 | 43 | 43 | 43 | 128 | 99% |
+
+</details>
+
+
+## abl-turns-T2
+
+**Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_200` · **mode:** local · **run:** `runs/eval/abl-turns-T2` · **generated:** 2026-09-16 · tracks ok: 1/1
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+⚠ NOT a protocol-default run — **max_turns override:** 2 (protocol default in `evals/protocol.toml`). Compare only within its ablation.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 40 | 1 (0.1%) | – | – | – |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 40 | 3 (0.4%) | – | – | – |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 40 | 1 | 4 | 1 | 1 | 1 | 3 | 100% |
+
+</details>
+
+
+## abl-turns-T2-gemini31
+
+**Model:** `gemini-3.1-pro-preview` · **mode:** gemini · **run:** `runs/eval/abl-turns-T2-gemini31` · **generated:** 2026-09-17 · tracks ok: 1/1
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+⚠ NOT a protocol-default run — **max_turns override:** 2 (protocol default in `evals/protocol.toml`). Compare only within its ablation.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 115 | 9 (1.1%) | – | – | – |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 115 | 25 (3.1%) | – | – | – |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 115 | 11 | 45 | 11 | 9 | 9 | 25 | 99% |
+
+</details>
+
+
+## abl-turns-T20
+
+**Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_200` · **mode:** local · **run:** `runs/eval/abl-turns-T20` · **generated:** 2026-09-16 · tracks ok: 1/1
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+⚠ NOT a protocol-default run — **max_turns override:** 20 (protocol default in `evals/protocol.toml`). Compare only within its ablation.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 798 | 40 (5.0%) | – | – | – |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 798 | 128 (16.0%) | – | – | – |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 798 | 81 | 260 | 40 | 40 | 40 | 128 | 99% |
+
+</details>
+
+
+## abl-turns-T20-gemini31
+
+**Model:** `gemini-3.1-pro-preview` · **mode:** gemini · **run:** `runs/eval/abl-turns-T20-gemini31` · **generated:** 2026-09-17 · tracks ok: 1/1
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+⚠ NOT a protocol-default run — **max_turns override:** 20 (protocol default in `evals/protocol.toml`). Compare only within its ablation.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 798 | 18 (2.2%) | – | – | – |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 798 | 84 (10.5%) | – | – | – |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 798 | 169 | 443 | 20 | 18 | 18 | 84 | 100% |
+
+</details>
+
+
+## abl-turns-T5
+
+**Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_200` · **mode:** local · **run:** `runs/eval/abl-turns-T5` · **generated:** 2026-09-16 · tracks ok: 1/1
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+⚠ NOT a protocol-default run — **max_turns override:** 5 (protocol default in `evals/protocol.toml`). Compare only within its ablation.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 798 | 16 (2.0%) | – | – | – |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 798 | 66 (8.2%) | – | – | – |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 798 | 40 | 156 | 17 | 16 | 16 | 66 | 99% |
+
+</details>
+
+
+## abl-turns-T5-gemini31
+
+**Model:** `gemini-3.1-pro-preview` · **mode:** gemini · **run:** `runs/eval/abl-turns-T5-gemini31` · **generated:** 2026-09-17 · tracks ok: 1/1
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+⚠ NOT a protocol-default run — **max_turns override:** 5 (protocol default in `evals/protocol.toml`). Compare only within its ablation.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 795 | 10 (1.2%) | – | – | – |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 795 | 55 (6.9%) | – | – | – |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 795 | 100 | 358 | 12 | 10 | 10 | 55 | 100% |
+
+</details>
+
+
 ## base-4b
 
 **Model:** `Qwen/Qwen3.5-4B` · **mode:** local · **run:** `runs/eval/base-4b` · **generated:** 2026-09-11 · tracks ok: 2/2
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
 
 ### Multi-turn
 
@@ -84,9 +523,69 @@ Tracks:
 </details>
 
 
+## base-9b
+
+**Model:** `Qwen/Qwen3.5-9B` · **mode:** local · **run:** `runs/eval/base-9b` · **generated:** 2026-09-18 · tracks ok: 2/2
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 292 | 11 (1.4%) | 12 (1.5%) | 5 (0.6%) | 3 (0.4%) |
+| `mt_ood` | 800 | 292 | 5 (0.6%) | 2 (0.2%) | 1 (0.1%) | 0 (0.0%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 1.4% | 0.4% | +1.0 pp |
+| `mt_ood` | 0.6% | 0.0% | +0.6 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 292 | 24 (3.0%) | 45 (5.6%) | 28 (3.5%) | 16 (2.0%) |
+| `mt_ood` | 800 | 292 | 9 (1.1%) | 27 (3.4%) | 18 (2.2%) | 8 (1.0%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 292 | 13 | 27 | 13 | 11 | 11 | 24 | 96% |
+| `mt_id` | orb-mpa | 292 | 13 | 52 | 13 | 12 | 12 | 45 | 96% |
+| `mt_id` | esen | 292 | 6 | 39 | 6 | 5 | 5 | 28 | 61% |
+| `mt_ood` | equflashv2 | 292 | 5 | 9 | 5 | 5 | 5 | 9 | 98% |
+| `mt_ood` | orb-mpa | 292 | 2 | 30 | 2 | 2 | 2 | 27 | 99% |
+| `mt_ood` | esen | 292 | 3 | 22 | 1 | 1 | 1 | 18 | 67% |
+
+</details>
+
+
+<details><summary>Multi-turn last-proposed fallback (diagnostic: submit rate was low)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 635 | 27 (3.4%) | 21 (2.6%) | 10 (1.2%) | 6 (0.8%) |
+| `mt_ood` | 800 | 667 | 14 (1.8%) | 12 (1.5%) | 5 (0.6%) | 2 (0.2%) |
+
+</details>
+
+
 ## glm53-flash
 
 **Model:** `z-ai/glm-5.3-flash` · **mode:** openrouter · **run:** `runs/eval/glm53-flash` · **generated:** 2026-09-14 · tracks ok: 2/2
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
 
 ### Multi-turn
 
@@ -134,6 +633,8 @@ Tracks:
 
 **Model:** `runs/rl/qwen35_9b_mt_prop/weights/step_40` · **mode:** local · **run:** `runs/eval/rl-mt-9b-200` · **generated:** 2026-09-10 · tracks ok: 2/2
 
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
 ### Multi-turn
 
 **S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
@@ -176,6 +677,100 @@ Tracks:
 </details>
 
 
+## rl-mt-r10-overall150
+
+**Model:** `runs/rl/qwen35_mt_prop_r10_from90/weights/step_60` · **mode:** local · **run:** `runs/eval/rl-mt-r10-overall150` · **generated:** 2026-09-23 · tracks ok: 3/3
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 796 | 16 (2.0%) | 17 (2.1%) | 21 (2.6%) | 16 (2.0%) |
+| `mt_ood` | 800 | 794 | 31 (3.9%) | 36 (4.5%) | 33 (4.1%) | 32 (4.0%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 2.0% | 2.0% | +0.0 pp |
+| `mt_ood` | 3.9% | 4.0% | -0.1 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 796 | 118 (14.8%) | 145 (18.1%) | 121 (15.1%) | 104 (13.0%) |
+| `mt_ood` | 800 | 794 | 108 (13.5%) | 135 (16.9%) | 119 (14.9%) | 103 (12.9%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 796 | 59 | 310 | 19 | 16 | 16 | 118 | 98% |
+| `mt_id` | orb-mpa | 796 | 59 | 366 | 22 | 17 | 17 | 145 | 98% |
+| `mt_id` | esen | 796 | 82 | 360 | 26 | 21 | 21 | 121 | 84% |
+| `mt_ood` | equflashv2 | 794 | 89 | 282 | 32 | 31 | 31 | 108 | 99% |
+| `mt_ood` | orb-mpa | 794 | 102 | 319 | 36 | 36 | 36 | 135 | 99% |
+| `mt_ood` | esen | 794 | 100 | 312 | 34 | 33 | 33 | 119 | 87% |
+
+</details>
+
+
+## rl-mt-r10-uncond-2500
+
+**Model:** `runs/rl/qwen35_mt_prop_r10_from90/weights/step_60` · **mode:** local · **run:** `runs/eval/rl-mt-r10-uncond-2500` · **generated:** 2026-09-23 · tracks ok: 1/1
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_uncond`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | 2560 | 2554 | 25 (1.0%) | 30 (1.2%) | 30 (1.2%) | 29 (1.1%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_uncond` | 1.0% | 1.1% | -0.2 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | 2560 | 2554 | 80 (3.1%) | 88 (3.4%) | 92 (3.6%) | 87 (3.4%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | equflashv2 | 2554 | 1928 | 2276 | 25 | 25 | 25 | 80 | 100% |
+| `mt_uncond` | orb-mpa | 2554 | 2208 | 2395 | 30 | 30 | 30 | 88 | 100% |
+| `mt_uncond` | esen | 2554 | 2240 | 2404 | 32 | 30 | 30 | 92 | 100% |
+
+</details>
+
+
+## rl-mt-r9-150
+
+**Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_150` · **mode:** local · **run:** `runs/eval/rl-mt-r9-150` · **generated:** 2026-09-23 · tracks ok: 2/2
+
 ## rl-mt-r9-200
 
 **Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_200` · **mode:** local · **run:** `runs/eval/rl-mt-r9-200` · **generated:** 2026-09-10 · tracks ok: 4/4
@@ -186,30 +781,30 @@ Tracks:
 
 | track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
 |---|---:|---:|---:|---:|---:|---:|
-| `mt_id` | 800 | 795 | 26 (3.2%) | 18 (2.2%) | 20 (2.5%) | 15 (1.9%) |
-| `mt_ood` | 800 | 798 | 36 (4.5%) | 38 (4.8%) | 41 (5.1%) | 33 (4.1%) |
-| `mt_bandgap` | 800 | 797 | 44 (5.5%) | 58 (7.2%) | 69 (8.6%) | 55 (6.9%) |
-| `mt_bulk` | 800 | 797 | 25 (3.1%) | 33 (4.1%) | 46 (5.8%) | 32 (4.0%) |
+| `mt_id` | 800 | 795 | 35 (4.4%) | 28 (3.5%) | 31 (3.9%) | 22 (2.8%) |
+| `mt_ood` | 800 | 798 | 48 (6.0%) | 52 (6.5%) | 55 (6.9%) | 43 (5.4%) |
+| `mt_bandgap` | 1000 | 997 | 80 (8.0%) | 94 (9.4%) | 112 (11.2%) | 87 (8.7%) |
+| `mt_bulk` | 800 | 797 | 58 (7.2%) | 69 (8.6%) | 82 (10.2%) | 59 (7.4%) |
 
 
 **Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
 
 | track | equflashv2 (reward) | held-out consensus | gap |
 |---|---:|---:|---:|
-| `mt_id` | 3.2% | 1.9% | +1.4 pp |
-| `mt_ood` | 4.5% | 4.1% | +0.4 pp |
-| `mt_bandgap` | 5.5% | 6.9% | -1.4 pp |
-| `mt_bulk` | 3.1% | 4.0% | -0.9 pp |
+| `mt_id` | 4.4% | 2.8% | +1.6 pp |
+| `mt_ood` | 6.0% | 5.4% | +0.6 pp |
+| `mt_bandgap` | 8.0% | 8.7% | -0.7 pp |
+| `mt_bulk` | 7.2% | 7.4% | -0.1 pp |
 
 
 <details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
 
 | track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
 |---|---:|---:|---:|---:|---:|---:|
-| `mt_id` | 800 | 795 | 126 (15.8%) | 154 (19.2%) | 142 (17.8%) | 117 (14.6%) |
-| `mt_ood` | 800 | 798 | 118 (14.8%) | 137 (17.1%) | 132 (16.5%) | 113 (14.1%) |
-| `mt_bandgap` | 800 | 797 | 171 (21.4%) | 196 (24.5%) | 217 (27.1%) | 186 (23.2%) |
-| `mt_bulk` | 800 | 797 | 111 (13.9%) | 135 (16.9%) | 151 (18.9%) | 124 (15.5%) |
+| `mt_id` | 800 | 795 | 174 (21.8%) | 206 (25.8%) | 195 (24.4%) | 164 (20.5%) |
+| `mt_ood` | 800 | 798 | 163 (20.4%) | 188 (23.5%) | 184 (23.0%) | 161 (20.1%) |
+| `mt_bandgap` | 1000 | 997 | 263 (26.3%) | 296 (29.6%) | 322 (32.2%) | 281 (28.1%) |
+| `mt_bulk` | 800 | 797 | 174 (21.8%) | 198 (24.8%) | 216 (27.0%) | 185 (23.1%) |
 
 </details>
 
@@ -218,18 +813,18 @@ Tracks:
 
 | track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mt_id` | equflashv2 | 795 | 66 | 280 | 29 | 26 | 26 | 126 | 98% |
-| `mt_id` | orb-mpa | 795 | 54 | 338 | 20 | 18 | 18 | 154 | 99% |
-| `mt_id` | esen | 795 | 66 | 329 | 22 | 20 | 20 | 142 | 81% |
-| `mt_ood` | equflashv2 | 798 | 77 | 260 | 37 | 36 | 36 | 118 | 99% |
-| `mt_ood` | orb-mpa | 798 | 89 | 293 | 39 | 38 | 38 | 137 | 99% |
-| `mt_ood` | esen | 798 | 90 | 295 | 42 | 41 | 41 | 132 | 86% |
-| `mt_bandgap` | equflashv2 | 797 | 120 | 381 | 51 | 44 | 44 | 171 | 100% |
-| `mt_bandgap` | orb-mpa | 797 | 154 | 450 | 63 | 58 | 58 | 196 | 100% |
-| `mt_bandgap` | esen | 797 | 186 | 502 | 77 | 69 | 69 | 217 | 99% |
-| `mt_bulk` | equflashv2 | 797 | 152 | 353 | 26 | 25 | 25 | 111 | 100% |
-| `mt_bulk` | orb-mpa | 797 | 187 | 404 | 36 | 33 | 33 | 135 | 100% |
-| `mt_bulk` | esen | 797 | 230 | 439 | 53 | 46 | 46 | 151 | 98% |
+| `mt_id` | equflashv2 | 795 | 65 | 278 | 38 | 35 | 35 | 174 | 98% |
+| `mt_id` | orb-mpa | 795 | 55 | 337 | 30 | 28 | 28 | 206 | 99% |
+| `mt_id` | esen | 795 | 67 | 333 | 34 | 31 | 31 | 195 | 81% |
+| `mt_ood` | equflashv2 | 798 | 76 | 259 | 49 | 48 | 48 | 163 | 99% |
+| `mt_ood` | orb-mpa | 798 | 89 | 290 | 53 | 52 | 52 | 188 | 99% |
+| `mt_ood` | esen | 798 | 91 | 296 | 56 | 55 | 55 | 184 | 88% |
+| `mt_bandgap` | equflashv2 | 997 | 163 | 493 | 87 | 80 | 80 | 263 | 100% |
+| `mt_bandgap` | orb-mpa | 997 | 208 | 575 | 100 | 94 | 94 | 296 | 100% |
+| `mt_bandgap` | esen | 997 | 252 | 645 | 125 | 112 | 112 | 322 | 99% |
+| `mt_bulk` | equflashv2 | 797 | 152 | 353 | 59 | 58 | 58 | 174 | 100% |
+| `mt_bulk` | orb-mpa | 797 | 187 | 404 | 72 | 69 | 69 | 198 | 100% |
+| `mt_bulk` | esen | 797 | 230 | 439 | 90 | 82 | 82 | 216 | 98% |
 
 </details>
 
@@ -238,10 +833,10 @@ Tracks:
 
 | track | condition | n | reward hit (REF, rollout) | hit orb-mpa | hit esen | SUN∧hit orb-mpa / esen | consensus /1000 | base rate | lift (orb-mpa) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mt_bandgap` | all | 800 | 38.5% | 328 (41.2%) | 328 (41.2%) | 27 / 31 | 31.2 | 37.3% | 1.1 |
-| `mt_bandgap` | moderate | 344 | 20.6% | 72 (21.0%) | 73 (21.3%) | 10 / 10 | – | – | – |
-| `mt_bandgap` | wide | 368 | 48.1% | 196 (53.4%) | 196 (53.4%) | 13 / 14 | – | – | – |
-| `mt_bandgap` | low | 88 | 68.2% | 60 (69.0%) | 59 (67.8%) | 4 / 7 | – | – | – |
+| `mt_bandgap` | all | 1000 | 40.6% | 427 (42.8%) | 427 (42.8%) | 49 / 53 | 44.0 | 37.0% | 1.16 |
+| `mt_bandgap` | moderate | 424 | 21.7% | 93 (22.0%) | 91 (21.5%) | 11 / 12 | – | – | – |
+| `mt_bandgap` | wide | 456 | 49.6% | 245 (53.8%) | 250 (54.9%) | 23 / 25 | – | – | – |
+| `mt_bandgap` | low | 120 | 73.3% | 89 (74.8%) | 86 (72.3%) | 15 / 16 | – | – | – |
 | `mt_bulk` | all | 800 | 0.1% | 5 (0.6%) | 8 (1.0%) | 0 / 0 | 0.0 | 0.8% | 0.78 |
 | `mt_bulk` | 325 | 800 | 0.1% | 5 (0.6%) | 8 (1.0%) | 0 / 0 | – | – | – |
 
@@ -256,21 +851,21 @@ Tracks:
 
 | track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
 |---|---:|---:|---:|---:|---:|---:|
-| `mt_uncond` | 2560 | 2554 | 52 (2.0%) | 58 (2.3%) | 81 (3.2%) | 57 (2.2%) |
+| `mt_uncond` | 2560 | 2554 | 108 (4.2%) | 122 (4.8%) | 151 (5.9%) | 110 (4.3%) |
 
 
 **Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
 
 | track | equflashv2 (reward) | held-out consensus | gap |
 |---|---:|---:|---:|
-| `mt_uncond` | 2.0% | 2.2% | -0.2 pp |
+| `mt_uncond` | 4.2% | 4.3% | -0.1 pp |
 
 
 <details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
 
 | track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
 |---|---:|---:|---:|---:|---:|---:|
-| `mt_uncond` | 2560 | 2554 | 252 (9.8%) | 287 (11.2%) | 343 (13.4%) | 279 (10.9%) |
+| `mt_uncond` | 2560 | 2554 | 411 (16.1%) | 452 (17.7%) | 513 (20.0%) | 434 (17.0%) |
 
 </details>
 
@@ -279,9 +874,9 @@ Tracks:
 
 | track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mt_uncond` | equflashv2 | 2554 | 570 | 1262 | 55 | 52 | 52 | 252 | 100% |
-| `mt_uncond` | orb-mpa | 2554 | 733 | 1461 | 61 | 58 | 58 | 287 | 100% |
-| `mt_uncond` | esen | 2554 | 847 | 1570 | 92 | 81 | 81 | 343 | 100% |
+| `mt_uncond` | equflashv2 | 2554 | 570 | 1262 | 113 | 108 | 108 | 411 | 100% |
+| `mt_uncond` | orb-mpa | 2554 | 733 | 1461 | 127 | 122 | 122 | 452 | 100% |
+| `mt_uncond` | esen | 2554 | 847 | 1570 | 163 | 151 | 151 | 513 | 100% |
 
 </details>
 
@@ -289,6 +884,8 @@ Tracks:
 ## sft-mt-9b
 
 **Model:** `runs/sft/qwen35_9b_mt/weights/step_420` · **mode:** local · **run:** `runs/eval/sft-mt-9b` · **generated:** 2026-09-11 · tracks ok: 2/2
+
+> ⚠ **Old S.U.N. uniqueness rule** on `mt_id`, `mt_ood`: every copy of a repeated structure was dropped, so SUN is undercounted vs the fixed rows. `evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.
 
 ### Multi-turn
 
@@ -342,24 +939,24 @@ Tracks:
 
 | track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
 |---|---:|---:|---:|---:|---:|---:|
-| `mt_id` | 800 | 752 | 20 (2.5%) | 17 (2.1%) | 16 (2.0%) | 10 (1.2%) |
-| `mt_ood` | 800 | 762 | 16 (2.0%) | 18 (2.2%) | 19 (2.4%) | 14 (1.8%) |
+| `mt_id` | 800 | 752 | 27 (3.4%) | 24 (3.0%) | 24 (3.0%) | 16 (2.0%) |
+| `mt_ood` | 800 | 762 | 31 (3.9%) | 33 (4.1%) | 34 (4.2%) | 29 (3.6%) |
 
 
 **Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
 
 | track | equflashv2 (reward) | held-out consensus | gap |
 |---|---:|---:|---:|
-| `mt_id` | 2.5% | 1.2% | +1.2 pp |
-| `mt_ood` | 2.0% | 1.8% | +0.2 pp |
+| `mt_id` | 3.4% | 2.0% | +1.4 pp |
+| `mt_ood` | 3.9% | 3.6% | +0.2 pp |
 
 
 <details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
 
 | track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
 |---|---:|---:|---:|---:|---:|---:|
-| `mt_id` | 800 | 752 | 86 (10.8%) | 111 (13.9%) | 86 (10.8%) | 61 (7.6%) |
-| `mt_ood` | 800 | 762 | 69 (8.6%) | 96 (12.0%) | 75 (9.4%) | 59 (7.4%) |
+| `mt_id` | 800 | 752 | 117 (14.6%) | 146 (18.2%) | 123 (15.4%) | 91 (11.4%) |
+| `mt_ood` | 800 | 762 | 107 (13.4%) | 133 (16.6%) | 114 (14.2%) | 92 (11.5%) |
 
 </details>
 
@@ -368,12 +965,12 @@ Tracks:
 
 | track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mt_id` | equflashv2 | 752 | 42 | 186 | 22 | 20 | 20 | 86 | 97% |
-| `mt_id` | orb-mpa | 752 | 40 | 237 | 19 | 17 | 17 | 111 | 98% |
-| `mt_id` | esen | 752 | 45 | 220 | 20 | 16 | 16 | 86 | 75% |
-| `mt_ood` | equflashv2 | 762 | 60 | 163 | 19 | 16 | 16 | 69 | 99% |
-| `mt_ood` | orb-mpa | 762 | 64 | 199 | 20 | 18 | 18 | 96 | 99% |
-| `mt_ood` | esen | 762 | 61 | 187 | 19 | 19 | 19 | 75 | 81% |
+| `mt_id` | equflashv2 | 752 | 42 | 186 | 29 | 27 | 27 | 117 | 97% |
+| `mt_id` | orb-mpa | 752 | 40 | 237 | 27 | 24 | 24 | 146 | 98% |
+| `mt_id` | esen | 752 | 45 | 220 | 29 | 24 | 24 | 123 | 75% |
+| `mt_ood` | equflashv2 | 762 | 60 | 163 | 34 | 31 | 31 | 107 | 99% |
+| `mt_ood` | orb-mpa | 762 | 64 | 199 | 35 | 33 | 33 | 133 | 99% |
+| `mt_ood` | esen | 762 | 61 | 187 | 34 | 34 | 34 | 114 | 81% |
 
 </details>
 
@@ -388,24 +985,24 @@ Tracks:
 
 | track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
 |---|---:|---:|---:|---:|---:|---:|
-| `mt_id` | 800 | 794 | 16 (2.0%) | 21 (2.6%) | 20 (2.5%) | 17 (2.1%) |
-| `mt_ood` | 800 | 798 | 24 (3.0%) | 23 (2.9%) | 26 (3.2%) | 19 (2.4%) |
+| `mt_id` | 800 | 794 | 31 (3.9%) | 38 (4.8%) | 38 (4.8%) | 33 (4.1%) |
+| `mt_ood` | 800 | 798 | 51 (6.4%) | 55 (6.9%) | 56 (7.0%) | 48 (6.0%) |
 
 
 **Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
 
 | track | equflashv2 (reward) | held-out consensus | gap |
 |---|---:|---:|---:|
-| `mt_id` | 2.0% | 2.1% | -0.1 pp |
-| `mt_ood` | 3.0% | 2.4% | +0.6 pp |
+| `mt_id` | 3.9% | 4.1% | -0.2 pp |
+| `mt_ood` | 6.4% | 6.0% | +0.4 pp |
 
 
 <details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
 
 | track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
 |---|---:|---:|---:|---:|---:|---:|
-| `mt_id` | 800 | 794 | 97 (12.1%) | 118 (14.8%) | 100 (12.5%) | 91 (11.4%) |
-| `mt_ood` | 800 | 798 | 92 (11.5%) | 93 (11.6%) | 96 (12.0%) | 82 (10.2%) |
+| `mt_id` | 800 | 794 | 178 (22.2%) | 205 (25.6%) | 188 (23.5%) | 170 (21.2%) |
+| `mt_ood` | 800 | 798 | 177 (22.1%) | 179 (22.4%) | 183 (22.9%) | 165 (20.6%) |
 
 </details>
 
@@ -414,12 +1011,12 @@ Tracks:
 
 | track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mt_id` | equflashv2 | 794 | 81 | 446 | 19 | 16 | 16 | 97 | 100% |
-| `mt_id` | orb-mpa | 794 | 97 | 492 | 24 | 21 | 21 | 118 | 100% |
-| `mt_id` | esen | 794 | 103 | 487 | 23 | 20 | 20 | 100 | 91% |
-| `mt_ood` | equflashv2 | 798 | 133 | 419 | 26 | 24 | 24 | 92 | 100% |
-| `mt_ood` | orb-mpa | 798 | 148 | 427 | 25 | 23 | 23 | 93 | 100% |
-| `mt_ood` | esen | 798 | 146 | 436 | 27 | 26 | 26 | 96 | 97% |
+| `mt_id` | equflashv2 | 794 | 81 | 446 | 34 | 31 | 31 | 178 | 100% |
+| `mt_id` | orb-mpa | 794 | 97 | 492 | 41 | 38 | 38 | 205 | 100% |
+| `mt_id` | esen | 794 | 103 | 487 | 42 | 38 | 38 | 188 | 91% |
+| `mt_ood` | equflashv2 | 798 | 133 | 419 | 55 | 51 | 51 | 177 | 100% |
+| `mt_ood` | orb-mpa | 798 | 148 | 427 | 58 | 55 | 55 | 179 | 100% |
+| `mt_ood` | esen | 798 | 146 | 436 | 58 | 56 | 56 | 183 | 97% |
 
 </details>
 

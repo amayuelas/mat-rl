@@ -193,6 +193,17 @@ def model_section(model_dir: Path, ref: str, heldout: list[str]) -> str:
             f"**run:** `runs/eval/{manifest.get('name')}` · **generated:** {str(manifest.get('started', ''))[:10]} · "
             f"tracks ok: {n_ok}/{len(tr)}\n"
         )
+        # S.U.N. uniqueness changed 2026-09-24 (one representative per class,
+        # was "matches nothing else"): a track judged before that and never
+        # rescored undercounts SUN and must not be compared with fixed rows.
+        stale = sorted(t for t, r in _load(model_dir).items()
+                       if not t.endswith("_fb") and "uniqueness" not in r)
+        if stale:
+            parts.append(
+                f"> ⚠ **Old S.U.N. uniqueness rule** on {', '.join(f'`{t}`' for t in stale)}: every copy of a "
+                "repeated structure was dropped, so SUN is undercounted vs the fixed rows. "
+                "`evals/run.py rescore` (needs exported structures) or `judge --force` fixes it.\n"
+            )
         # Deviations from the protocol's episode budget / env args (turn-limit
         # ablation): say so in the section, or the row reads as a protocol run.
         mt_over = manifest.get("max_turns")

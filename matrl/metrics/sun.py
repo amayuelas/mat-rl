@@ -42,23 +42,38 @@ def _is_stable(e_hull: float | None, threshold: float) -> bool:
     return float(e_hull) <= threshold
 
 
-def _has_non_self_match(
-    index: int,
+def _class_representatives(
+    indices: Sequence[int],
     structures: Sequence[Any],
     matcher: StructureMatcher,
-) -> bool:
-    si = structures[index]
-    if si is None:
-        return False
-    for j, sj in enumerate(structures):
-        if j == index or sj is None:
+) -> set[int]:
+    """First occurrence of every StructureMatcher equivalence class among
+    ``indices`` — uniqueness as PLaID++ / MatterGen / LeMat-GenBench define it:
+    a motif generated k times counts once, not zero times.
+
+    (Until 2026-09-24 a structure was unique only if it matched NO other
+    structure in the batch, which dropped every copy of a repeated motif and
+    undercounted S.U.N. on collapsed samples: r9 uncond eSEN 151 -> 81.)
+    Candidates are bucketed by reduced formula first; the default matcher
+    never fits across compositions, so this only skips impossible pairs.
+    """
+    reps: dict[str, list[int]] = {}
+    out: set[int] = set()
+    for i in indices:
+        si = structures[i]
+        if si is None:
             continue
-        try:
-            if matcher.fit(si, sj):
-                return True
-        except Exception:
-            continue
-    return False
+        bucket = reps.setdefault(si.composition.reduced_formula, [])
+        for j in bucket:
+            try:
+                if matcher.fit(structures[j], si):
+                    break
+            except Exception:
+                continue
+        else:
+            bucket.append(i)
+            out.add(i)
+    return out
 
 
 def _matches_any_train(
@@ -195,21 +210,29 @@ def compute_sun_metrics(
     ]
     metrics.n_stable = sum(stable_flags)
 
-    unique_flags: list[bool] = []
-    for i in range(n):
-        if not stable_flags[i]:
-            unique_flags.append(False)
-            continue
-        unique_flags.append(not _has_non_self_match(i, structs, m))
+    # Unique = one representative per equivalence class among the STABLE
+    # structures (LeMat-GenBench's stable -> unique -> novel funnel), so an
+    # unstable copy of a motif cannot cancel its stable twin.
+    reps = _class_representatives([i for i in range(n) if stable_flags[i]], structs, m)
+    unique_flags = [i in reps for i in range(n)]
     metrics.n_unique = sum(unique_flags)
 
     train = list(train_structures or [])
+    # Bucket the reference by reduced formula: the default matcher never fits
+    # across compositions, so a candidate only needs its own formula's bucket
+    # (an uncond batch spans thousands of chemical systems; scanning all of
+    # them per candidate took >50 min per run).
+    train_by_formula: dict[str, list] = {}
+    for t in train:
+        if t is not None:
+            train_by_formula.setdefault(t.composition.reduced_formula, []).append(t)
     novel_flags: list[bool] = []
     for i in range(n):
         if not stable_flags[i] or not unique_flags[i]:
             novel_flags.append(False)
             continue
-        novel_flags.append(not _matches_any_train(structs[i], train, m))
+        bucket = train_by_formula.get(structs[i].composition.reduced_formula, [])
+        novel_flags.append(not _matches_any_train(structs[i], bucket, m))
     metrics.n_novel = sum(novel_flags)
 
     # Novelty split: among novel structures, which are new *prototypes*?

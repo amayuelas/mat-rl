@@ -153,6 +153,24 @@ def test_novelty_split_new_prototype_counted():
     assert m.n_novel_prototype == 1
 
 
+def test_duplicated_motif_counts_once_not_zero():
+    """A stable motif generated three times is ONE S.U.N. class (PLaID++ /
+    MatterGen / LeMat); an unstable copy must not cancel the stable one."""
+    gen = _rocksalt(["K", "Br"], 6.6)
+    other = _rocksalt(["Na", "Cl"], 5.64)
+    recs = [
+        StructureRecord(gen.copy(), e_above_hull=0.3),   # unstable copy first
+        StructureRecord(gen.copy(), e_above_hull=0.0),
+        StructureRecord(gen.copy(), e_above_hull=-0.01),
+        StructureRecord(other, e_above_hull=0.0),
+    ]
+    m = compute_sun_metrics(recs, train_structures=[])
+    assert m.n_stable == 3
+    assert m.n_unique == 2
+    assert m.n_sun == 2
+    assert [p["sun"] for p in m.per_structure] == [False, True, False, True]
+
+
 def test_novelty_split_off_by_default():
     gen = _rocksalt(["K", "Br"], 6.6)
     m = compute_sun_metrics(
