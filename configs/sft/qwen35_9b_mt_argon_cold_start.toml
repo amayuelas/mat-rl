@@ -1,0 +1,52 @@
+# Gemini 4 Argon cold-start SFT for Qwen3.5-9B (2026-11-04). Copy of
+# qwen35_9b_mt_cold_start_lr2e5.toml (the 9B recipe that was carried into RL:
+# lr 2e-5, 8 GPUs dp2 x cp4 ulysses, no CPU offload, batch 8, 3 epochs) with
+# ONLY the corpus and output_dir changed. Same corpus file as the Argon 4B arm
+# (Qwen3.5-4B and -9B tokenizers are identical).
+# SEQ_LEN 32768 (2026-11-04): Argon traces are ~2x r9's length, measured
+# through the qwen3.5 renderer on the subset: p50 20.5k / p90 25.8k / p99 39.3k.
+# At 16384 only 207/1354 fit; at 32768, 1326/1354. cp=4 -> 8192-token shard per
+# GPU, so the fp32 full-logits tensor is ~8.1 GiB (same as r9 4B's cp2@16k).
+# Untested memory: run `run_sft_scale.sh <arm> --smoke` first; the launcher
+# retries once with fsdp_cpu_offload on OOM. Serve checkpoints with
+# max_model_len >= 32768 for eval/RL.
+# Corpus: datasets/sft_mt_argon_subset_clean.jsonl (subset minus 16 traces with
+# malformed tool names) render-filtered -> datasets/matrl_sft_mt_argon_render.
+#
+# Launch: setsid bash scripts/run_sft_scale.sh argon-9b &
+#
+max_steps = 492
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_9b_mt_argon"
+
+[deployment]
+num_gpus = 8
+
+[renderer]
+name = "qwen3.5"
+preserve_thinking_between_tool_calls = true
+
+[model]
+name = "Qwen/Qwen3.5-9B"
+attn = "flash_attention_2"
+cp = 4
+cp_style = "ulysses"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 32768
+
+fsdp_cpu_offload = false
+
+[model.ac]
+freq = 1
+
+[ckpt]
+interval = 164   # ~one checkpoint per epoch
+
+[data]
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/datasets/matrl_sft_mt_argon_render"
+seq_len = 32768
+batch_size = 8
+
+[optim]
+lr = 2e-5

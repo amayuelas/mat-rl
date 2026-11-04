@@ -15,17 +15,21 @@ present — the dummy is only a fallback, at the cost of the model's carried
 reasoning context.
 
 ``install()`` runs automatically on ``import matrl``; it is a no-op for
-non-gemini-3 models and for repeat calls.
+pre-Gemini-3 models and for repeat calls.
 """
 
 from __future__ import annotations
 
 import functools
+import re
 from typing import Any
 
 DUMMY_SIGNATURE = "context_engineering_is_the_way_to_go"
 
 _installed = False
+
+# Gemini 3 and later (gemini-3*, gemini-4-argon, ...) require signatures.
+_NEEDS_SIGNATURE = re.compile(r"gemini-([3-9]|[1-9]\d)")
 
 
 def _with_signature(message: Any) -> Any:
@@ -69,7 +73,7 @@ def _patch_body(path: Any, body: Any) -> Any:
     messages = body.get("messages")
     if (
         isinstance(model, str)
-        and model.startswith("gemini-3")
+        and _NEEDS_SIGNATURE.match(model)
         and isinstance(messages, (list, tuple))
     ):
         body = {**body, "messages": [_with_signature(m) for m in messages]}

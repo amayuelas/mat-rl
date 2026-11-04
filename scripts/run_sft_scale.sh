@@ -52,13 +52,27 @@ case "$ARM" in
     RENDERER="default"
     PRESERVE=""
     ;;
-  *) echo "unknown arm '$ARM' (want 9b or 27b)"; exit 1 ;;
+  argon-4b|argon-9b)
+    # Gemini 4 Argon corpus (2026-11-04): r9 recipes with only the corpus swapped.
+    # Both arms share one render-filtered corpus (identical tokenizers); the
+    # source is the coverage-balanced subset, filtered here at true render length.
+    if [ "$ARM" = argon-4b ]; then
+      MODEL="Qwen/Qwen3.5-4B"; CFG="$REPO/configs/sft/qwen35_mt_argon_cold_start.toml"; RUN="qwen35_mt_argon"
+    else
+      MODEL="Qwen/Qwen3.5-9B"; CFG="$REPO/configs/sft/qwen35_9b_mt_argon_cold_start.toml"; RUN="qwen35_9b_mt_argon"
+    fi
+    DATASET_DIR="$REPO/datasets/matrl_sft_mt_argon_render"
+    SRC_CORPUS="$REPO/datasets/sft_mt_argon_subset_clean.jsonl"   # minus 16 traces with malformed tool names
+    RENDERER="qwen3.5"
+    PRESERVE="--preserve-thinking"
+    ;;
+  *) echo "unknown arm '$ARM' (want 9b, 9b-lr2e5, 27b, argon-4b, argon-9b)"; exit 1 ;;
 esac
 
 LOG=$REPO/runs/sft_scale_${ARM}.log
 TRAINLOG=$REPO/runs/sft_scale_${ARM}_train.log
 PGID=$REPO/runs/.sft_scale_${ARM}_pgid
-SRC_CORPUS=$REPO/datasets/matrl_sft_mt_r9/train.jsonl
+SRC_CORPUS=${SRC_CORPUS:-$REPO/datasets/matrl_sft_mt_r9/train.jsonl}
 say(){ echo "[sft-$ARM] $(date '+%F %T') $*" | tee -a "$LOG"; }
 
 if [ "${2:-}" = "--stop" ]; then

@@ -48,6 +48,13 @@ NATIVE_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ge
 _CALL_CACHE: dict[str, dict] = {}
 _CACHE_LOCK = threading.Lock()
 
+# --thinking-level (None = leave the model default; keeps 3.1 Pro collections
+# byte-identical). Gemini 4 Argon does NOT think by default, and
+# includeThoughts alone returns no thoughts for it (verified 2026-11-03).
+_THINKING_LEVEL: str | None = None
+# --empty-resamples: re-request a turn that returns neither text nor tool calls.
+_EMPTY_RESAMPLES = 0
+
 _SCHEMA_DROP = {"$schema", "additionalProperties", "strict", "title"}
 
 
@@ -113,6 +120,8 @@ def _to_native(body: dict) -> tuple[dict, str]:
             )
 
     gen_cfg: dict = {"thinkingConfig": {"includeThoughts": True}}
+    if _THINKING_LEVEL:
+        gen_cfg["thinkingConfig"]["thinkingLevel"] = _THINKING_LEVEL
     if body.get("max_completion_tokens") or body.get("max_tokens"):
         gen_cfg["maxOutputTokens"] = int(
             body.get("max_completion_tokens") or body["max_tokens"]
@@ -170,6 +179,18 @@ def _from_native(resp: dict, model: str) -> dict:
             text_chunks.append(p["text"])
 
     finish = cand.get("finishReason", "STOP")
+    if finish != "STOP" or not (tool_calls or text_chunks):
+        # Diagnostic (2026-11-04): a non-STOP finish (e.g. MALFORMED_FUNCTION_CALL)
+        # or a thought-only reply reaches verifiers as an empty "stop" turn and
+        # silently ends the episode; log it so the rate is measurable.
+        u0 = resp.get("usageMetadata") or {}
+        print(
+            f"[gemini-native-proxy] finish={finish} tool_calls={len(tool_calls)} "
+            f"text={sum(map(len, text_chunks))} thoughts={len(reasoning_chunks)} "
+            f"thought_tok={u0.get('thoughtsTokenCount', 0)} out_tok={u0.get('candidatesTokenCount', 0)} "
+            f"msg={str(cand.get('finishMessage', ''))[:200]!r}",
+            flush=True,
+        )
     finish_reason = {
         "STOP": "tool_calls" if tool_calls else "stop",
         "MAX_TOKENS": "length",
@@ -249,11 +270,22 @@ class Handler(BaseHTTPRequestHandler):
             headers={"Content-Type": "application/json"},
         )
         last_err = None
-        for attempt in range(4):
+        resamples = 0
+        for attempt in range(4 + _EMPTY_RESAMPLES):
             try:
                 with urllib.request.urlopen(req, timeout=600) as r:
-                    self._send(200, _from_native(json.load(r), model))
-                    return
+                    out = _from_native(json.load(r), model)
+                msg = out["choices"][0]["message"]
+                if not (msg.get("content") or msg.get("tool_calls")) and resamples < _EMPTY_RESAMPLES:
+                    # Thought-only / empty turn (Argon: thinking runs to the
+                    # output cap, finish=MAX_TOKENS, 3/276 turns in the
+                    # 2026-11-04 pilot). verifiers would end the episode on it;
+                    # resample the turn instead.
+                    resamples += 1
+                    print(f"[gemini-native-proxy] empty turn -> resample {resamples}/{_EMPTY_RESAMPLES}", flush=True)
+                    continue
+                self._send(200, out)
+                return
             except urllib.error.HTTPError as e:
                 detail = e.read().decode(errors="replace")[:2000]
                 last_err = f"upstream {e.code}: {detail}"
@@ -275,9 +307,16 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8399)
+    ap.add_argument("--thinking-level", default=None, choices=["low", "medium", "high"],
+                    help="generationConfig.thinkingConfig.thinkingLevel (default: model default)")
+    ap.add_argument("--empty-resamples", type=int, default=0,
+                    help="re-request a turn that returns no text and no tool calls, up to N times (default 0)")
     args = ap.parse_args()
+    global _THINKING_LEVEL, _EMPTY_RESAMPLES
+    _THINKING_LEVEL = args.thinking_level
+    _EMPTY_RESAMPLES = args.empty_resamples
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"[gemini-native-proxy] listening on 127.0.0.1:{args.port}", flush=True)
+    print(f"[gemini-native-proxy] listening on 127.0.0.1:{args.port} thinking_level={_THINKING_LEVEL} empty_resamples={_EMPTY_RESAMPLES}", flush=True)
     srv.serve_forever()
 
 
