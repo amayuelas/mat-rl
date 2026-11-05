@@ -91,5 +91,34 @@ else
   say "  SKIP band-gap: no server at $BG_HEALTH"
 fi
 
+# Round 11: second-opinion MLIP (MATRL_MLIP2_SCORE_URL). When set, the stability
+# reward uses the worse of two hull energies; if this server cannot score, the
+# rubric silently falls back to the engine alone — exactly the degraded-signal
+# case this script exists to catch.
+M2_URL="${MATRL_MLIP2_SCORE_URL:-}"
+if [ -n "$M2_URL" ]; then
+  M2_HEALTH="${M2_URL%/score}/health"
+  if curl -sf --max-time 5 "$M2_HEALTH" >/dev/null 2>&1; then
+    if .venv/bin/python - "$M2_URL" "${MATRL_MLIP2_EXPECT_BACKEND:-orb-mpa}" <<'PY' >/dev/null 2>&1
+import json, sys, urllib.request
+from pymatgen.core import Lattice, Structure
+url, expect = sys.argv[1], sys.argv[2]
+h = json.load(urllib.request.urlopen(url[: -len("/score")] + "/health", timeout=30))
+if h.get("backend") != expect:
+    raise SystemExit(f"backend {h.get('backend')!r} != {expect!r}")
+cif = Structure(Lattice.cubic(4.2), ["Na","Cl"], [[0,0,0],[0.5,0.5,0.5]]).to(fmt="cif")
+b = json.dumps({"cifs":[cif]}).encode()
+r = json.load(urllib.request.urlopen(urllib.request.Request(
+    url, data=b, headers={"Content-Type":"application/json"}), timeout=300))
+e = (r.get("energies_ev") or [None])[0]
+raise SystemExit(0 if (e is not None and e == e) else 1)
+PY
+    then say "  OK   second-opinion MLIP: $M2_URL serves ${MATRL_MLIP2_EXPECT_BACKEND:-orb-mpa} and returned a finite energy"
+    else say "  FAIL second-opinion MLIP: $M2_URL is up but wrong backend or no finite energy"; rc=1
+    fi
+  else
+    say "  FAIL second-opinion MLIP: MATRL_MLIP2_SCORE_URL set but no server at $M2_HEALTH"; rc=1
+  fi
+fi
 [ "$rc" -eq 0 ] && say "reward components OK" || say "REWARD COMPONENTS DEGRADED — a run started now trains on a partial signal"
 exit $rc

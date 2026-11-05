@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -422,6 +423,136 @@ def _composition_is_known_stable(struct) -> bool:
         return False
 
 
+# ---------------------------------------------------------------------------
+# Round 11 (2026-11-04): two env-gated changes aimed at the HEADLINE metric
+# (stable S.U.N., E_hull <= 0), both OFF by default so r9-r10 stay reproducible.
+#
+# Diagnosis they answer (report-results/analysis/rl_scale_diagnosis.md): across
+# 4B/9B/27B, RL moved the held-out e_hull mass from 0.1-0.5 to <0.1 (+10 pp at
+# every scale) and left <=0 nearly untouched (+1.5 pp), because (a) the score
+# above saturates at e<=0 and the S.U.N. bonuses fire at 0.1, and (b) more
+# steps on the 9B bought equflashv2-only stability (ref 18->34, held-out 14->14).
+#
+#   MATRL_SUN_TIER=1      S.U.N. bonuses pay 1.0 at e<=0, 0.5 at e<0.1, else 0
+#                         (today: 1.0 at e<=0.1). A gradient AT the headline.
+#   MATRL_MLIP2_SCORE_URL second-opinion MLIP (held-out judge, e.g. orb-mpa):
+#                         single-point score of the engine-relaxed geometry; the
+#                         reward uses the WORSE hull energy of the two. The policy
+#                         cannot climb by finding one potential's blind spots,
+#                         which is what a longer run needs to mean something.
+SUN_STABLE_EV_PER_ATOM = 0.0       # the eval protocol's "stable" line
+SUN_TIER_METASTABLE_CREDIT = 0.5   # credit for 0 < e_hull < ENS_THRESH under MATRL_SUN_TIER
+
+
+def _sun_tier(e_hull: float) -> float:
+    """Credit multiplier the S.U.N. bonuses apply for a hull energy.
+
+    Default (no MATRL_SUN_TIER): the historical boolean, 1.0 iff
+    e_hull <= ENS_THRESH_EV_PER_ATOM. With MATRL_SUN_TIER=1: 1.0 at the
+    protocol's stable line, SUN_TIER_METASTABLE_CREDIT in the metastable band
+    (strict <, matching the eval's `metastable < 0.1`), 0 above it.
+    """
+    if e_hull != e_hull:  # NaN
+        return 0.0
+    if os.environ.get("MATRL_SUN_TIER", "0") != "1":
+        return 1.0 if e_hull <= ENS_THRESH_EV_PER_ATOM else 0.0
+    if e_hull <= SUN_STABLE_EV_PER_ATOM:
+        return 1.0
+    if e_hull < ENS_THRESH_EV_PER_ATOM:
+        return SUN_TIER_METASTABLE_CREDIT
+    return 0.0
+
+
+def _reward_e_hull(state) -> float:
+    """Hull energy the bonuses judge: the second-opinion-adjusted value when
+    ``_honest_single`` recorded one, else the reward engine's own."""
+    v = state.get("e_hull_reward")
+    if v is None:
+        v = (state.get("chgnet") or {}).get("e_above_hull", float("nan"))
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+_SECOND_OPINION: Any = None
+_SECOND_OPINION_MISSING = 0
+
+
+def _second_opinion():
+    """Lazily built held-out MLIP client (MATRL_MLIP2_SCORE_URL), or None.
+
+    Shares the frozen MP hull with the reward engine, so both hull energies
+    are on the same reference. Backend is verified against
+    MATRL_MLIP2_EXPECT_BACKEND (default orb-mpa) so a misrouted URL fails the
+    first reward instead of quietly double-counting equflashv2.
+    """
+    global _SECOND_OPINION
+    url = os.environ.get("MATRL_MLIP2_SCORE_URL", "").strip()
+    if not url:
+        return None
+    if _SECOND_OPINION is None:
+        from matrl.evaluators.mp_convex_hull import global_hull_cache
+        from matrl.evaluators.remote_mlip import RemoteMLIPEvaluator
+
+        ev = RemoteMLIPEvaluator(
+            score_url=url,
+            # Never let a stray relax fall through to the ENGINE's replicas.
+            relax_url=url.replace("/score", "/relax"),
+            hull_cache=global_hull_cache(),
+            expect_backend=os.environ.get("MATRL_MLIP2_EXPECT_BACKEND", "orb-mpa").strip() or None,
+        )
+        served = ev.check_backend()
+        logger.info("stability second opinion: %s at %s", served, url)
+        _SECOND_OPINION = ev
+    return _SECOND_OPINION
+
+
+async def _apply_second_opinion(state, e_hull: float, floor: float | None) -> float:
+    """Return the hull energy the reward should use after the second opinion.
+
+    max(engine, second) when both measured; the engine's value when the second
+    opinion could not score the structure (logged, counted, flagged on the
+    state — the rail stays up, the hack-guard lapses for that one structure);
+    NaN when the second opinion is below the blow-up floor (failed measurement,
+    scored 0 like an engine blow-up).
+    """
+    ev = _second_opinion()
+    if ev is None:
+        return e_hull
+    global _SECOND_OPINION_MISSING
+    res = await ev.score(state["structure"])
+    state["mlip2"] = {k: res[k] for k in (
+        "formation_energy", "e_above_hull", "valid",
+        "failure_kind", "error_code", "error",
+    ) if k in res}
+    e2 = res.get("e_above_hull", float("nan"))
+    try:
+        e2 = float(e2)
+    except (TypeError, ValueError):
+        e2 = float("nan")
+    if e2 != e2:
+        _SECOND_OPINION_MISSING += 1
+        state["mlip2_missing"] = True
+        n = _SECOND_OPINION_MISSING
+        if n in (1, 10, 100) or n % 1000 == 0:
+            logger.warning(
+                "second-opinion MLIP returned no hull energy (%d so far; %s: %s) — "
+                "falling back to the reward engine's value for this structure",
+                n, res.get("error_code"), res.get("error"),
+            )
+        return e_hull
+    if floor is not None and e2 < floor:
+        logger.warning(
+            "second-opinion e_above_hull %.3f eV/atom (< floor %.3f) — scoring 0; "
+            "relax/score blow-up, not a discovery", e2, floor,
+        )
+        state["hull_rejected_mlip2"] = e2
+        return float("nan")
+    state["e_hull_components"] = {"engine": float(e_hull), "second": e2}
+    return max(e_hull, e2)
+
+
 async def _honest_single(state, chgnet, use_composition_novelty: bool) -> float:
     if not state.get("valid"):
         return 0.0
@@ -456,6 +587,7 @@ async def _honest_single(state, chgnet, use_composition_novelty: bool) -> float:
     # through _require_mlip_measurement: that promotes infrastructure failures
     # and would drop the whole GRPO group for what is a per-structure result.
     floor_raw = os.environ.get("MATRL_HULL_FLOOR", "-1.0")
+    floor: float | None = None
     if floor_raw.strip():
         try:
             floor = float(floor_raw)
@@ -468,6 +600,12 @@ async def _honest_single(state, chgnet, use_composition_novelty: bool) -> float:
             )
             state["hull_rejected"] = float(e_hull)
             return 0.0
+    # Round 11: held-out second opinion on the relaxed geometry (no-op unless
+    # MATRL_MLIP2_SCORE_URL is set). The bonuses below read e_hull_reward.
+    e_hull = await _apply_second_opinion(state, e_hull, floor)
+    if e_hull != e_hull:
+        return 0.0
+    state["e_hull_reward"] = float(e_hull)
     e_hull = max(e_hull, 0.0)
     sharp = math.exp(-e_hull / TAU_SHARP_EV_PER_ATOM)
     soft = 1.0 / (1.0 + e_hull / TAU_SOFT_EV_PER_ATOM)
@@ -538,16 +676,16 @@ async def sun_conjunction_bonus(states, **kwargs) -> list[float]:
     keys = _group_keys(states)
     out: list[float] = []
     for i, state in enumerate(states):
-        chg = state.get("chgnet") or {}
-        e_hull = chg.get("e_above_hull", float("nan"))
-        stable = (e_hull == e_hull) and (e_hull <= ENS_THRESH_EV_PER_ATOM)
+        # Round 11: tiered credit on the second-opinion-adjusted hull energy
+        # (both default to the historical e<=0.1 boolean on the engine value).
+        tier = _sun_tier(_reward_e_hull(state))
         novel = _novelty_gate(state) >= 0.5
         key = keys[i]
         unique = key is not None and keys.count(key) == 1
         # Round 2: a structure recycled from recent groups (repetition memory,
         # set by stability) is not a fresh discovery — no terminal bonus.
         fresh = not state.get("repetition_hit", False)
-        bonus = 1.0 if (stable and novel and unique and fresh) else 0.0
+        bonus = tier if (novel and unique and fresh) else 0.0
         # Constraint-gated like the stability term: an off-prompt discovery
         # must not collect the terminal bonus (state factor set by stability;
         # recompute if stability didn't run on this state).
@@ -628,12 +766,12 @@ async def sun_group_marginal_bonus(states, **kwargs) -> list[float]:
         if structs[i] is None:
             out.append(0.0)
             continue
-        chg = state.get("chgnet") or {}
-        e_hull = chg.get("e_above_hull", float("nan"))
-        stable = (e_hull == e_hull) and (e_hull <= ENS_THRESH_EV_PER_ATOM)
+        # Round 11: tiered credit on the second-opinion-adjusted hull energy
+        # (both default to the historical e<=0.1 boolean on the engine value).
+        tier = _sun_tier(_reward_e_hull(state))
         novel = _novelty_gate(state) >= 0.5
         fresh = not state.get("repetition_hit", False)
-        if not (stable and novel and fresh):
+        if tier == 0.0 or not (novel and fresh):
             out.append(0.0)
             continue
         k = cluster_size[find(i)]
@@ -642,7 +780,7 @@ async def sun_group_marginal_bonus(states, **kwargs) -> list[float]:
             cf = _constraint_factor(state)
         constraint_scale = 1.0 if cf is None else cf
         out.append(
-            (1.0 / k)
+            (tier / k)
             * state.get("composition_known_factor", 1.0)
             * constraint_scale
         )

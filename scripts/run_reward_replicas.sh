@@ -64,11 +64,19 @@ if [ -n "$BANDGAP_GPU" ]; then
   if curl -sf --max-time 5 "http://127.0.0.1:$BAND_GAP_PORT/health" >/dev/null 2>&1; then
     say "band-gap already serving on :$BAND_GAP_PORT"
   else
-    CUDA_VISIBLE_DEVICES="$BANDGAP_GPU" nohup "$ENV_ROOT/mattersim/bin/python" \
-      scripts/band_gap_server.py --port "$BAND_GAP_PORT" --device cuda \
+    # Restart wrapper (round 11): the server exits 3 when it detects a poisoned
+    # CUDA context (scripts/band_gap_server.py); any other exit code ends the
+    # loop. --stop's pkill of band_gap_server.py therefore also ends the wrapper.
+    CUDA_VISIBLE_DEVICES="$BANDGAP_GPU" nohup bash -c '
+      while :; do
+        "$0" scripts/band_gap_server.py --port "$1" --device cuda
+        rc=$?; [ "$rc" -eq 3 ] || exit "$rc"
+        echo "[band-gap wrapper] $(date "+%F %T") server exited 3 (poisoned CUDA context) — restarting in 5 s"
+        sleep 5
+      done' "$ENV_ROOT/mattersim/bin/python" "$BAND_GAP_PORT" \
       > "$RUN_DIR/bandgap.log" 2>&1 &
     echo $! >> "$PIDFILE"
-    say "band-gap -> GPU $BANDGAP_GPU, port $BAND_GAP_PORT"
+    say "band-gap -> GPU $BANDGAP_GPU, port $BAND_GAP_PORT (restart-on-poison wrapper)"
   fi
   # A scaler measured on an empty GPU overcommits once the head is resident.
   for i in $(seq 0 $((REPLICAS-1))); do

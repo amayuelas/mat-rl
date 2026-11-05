@@ -1,0 +1,76 @@
+# ROUND 11 (2026-11-04): PROPERTY RL FROM THE GEMINI-4-ARGON COLD START — 9B ARM.
+#
+# GENERATED-BY-HAND COPY of qwen35_mt_argon_prop_r11.toml (the 4B arm; read its
+# header for every design decision) with exactly three differences:
+#   1. init:        runs/sft/qwen35_9b_mt_argon/weights/step_492
+#                   (configs/sft/qwen35_9b_mt_argon_cold_start.toml, the 9B lr-2e-5
+#                   recipe on the same Argon corpus as the 4B)
+#   2. output_dir:  runs/rl/qwen35_9b_mt_argon_prop_r11
+#   3. num_workers: 5 (host RAM — the 9B's fp32 optimizer state is ~154 GiB
+#                   pinned; 8 workers growing ~4 GiB/h between them is what the
+#                   OOM killer fed on in 9B v2. scripts/rl_memguard.sh guards it.)
+# Same 4+3+1 GPU layout, cp=2, full offload, seq 40960 / 4096 per turn, fp32,
+# weights-only ckpt — this is the 9B v2 memory layout that trained 230 steps.
+# Keep the two files in lockstep: a difference anywhere else breaks 9B-vs-4B.
+#
+# Launch: bash scripts/run_rl_argon_r11.sh 9b        (chain: scripts/chain_argon_r11.sh)
+#
+max_steps = 300
+seq_len = 40960
+
+output_dir = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_9b_mt_argon_prop_r11"
+
+[deployment]
+num_train_gpus = 4
+num_infer_gpus = 3
+
+[model]
+name = "/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_9b_mt_argon/weights/step_492"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 40960
+
+[orchestrator.renderer]
+name = "qwen3.5"
+preserve_thinking_between_tool_calls = true
+
+[trainer.ckpt]
+weights_only = true
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 512
+optimization_dtype = "float32"
+reduce_dtype = "float32"
+cp = 2
+cp_style = "ulysses"
+fsdp_cpu_offload = true
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 10
+keep_last = 3
+keep_interval = 50
+
+[orchestrator]
+batch_size = 128
+rollouts_per_example = 16
+oversampling_factor = 1.5
+
+[[orchestrator.pre_batch_filters]]
+type = "zero_advantage"
+enforce = true
+
+[orchestrator.train.sampling]
+max_completion_tokens = 4096
+temperature = 1.15
+
+[[orchestrator.train.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+num_workers = 5
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, formula_frac = 0.2, unconditional_frac = 0.1, band_gap_frac = 0.1, bulk_modulus_frac = 0.1, property_tools = true, rubric_weight_overrides = { group_diversity = 1.5, sun_marginal = 1.0, sun_bonus = 0.0, band_gap_target = 0.5, bulk_modulus_target = 0.5 }, honest_stability = true }

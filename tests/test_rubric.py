@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import pytest
@@ -390,3 +391,100 @@ async def test_mace_consistency_penalty(monkeypatch):
     state = {"valid": True, "structure": _na_cl(), "chgnet": {"formation_energy": 0.0}}
     pen = await stab.mace_consistency(state, mace=Mac())
     assert pen == -1.0
+
+
+# ---------------------------------------------------------------------------
+# Round 11: tiered S.U.N. credit and the held-out second opinion (both env-gated).
+
+
+def test_sun_tier_default_is_the_historical_boolean(monkeypatch):
+    monkeypatch.delenv("MATRL_SUN_TIER", raising=False)
+    assert stab._sun_tier(-0.05) == 1.0
+    assert stab._sun_tier(0.0) == 1.0
+    assert stab._sun_tier(0.05) == 1.0
+    assert stab._sun_tier(0.1) == 1.0          # historical `<=`
+    assert stab._sun_tier(0.11) == 0.0
+    assert stab._sun_tier(float("nan")) == 0.0
+
+
+def test_sun_tier_pays_full_at_hull_and_half_in_metastable_band(monkeypatch):
+    monkeypatch.setenv("MATRL_SUN_TIER", "1")
+    assert stab._sun_tier(-0.05) == 1.0
+    assert stab._sun_tier(0.0) == 1.0
+    assert stab._sun_tier(0.05) == 0.5
+    assert stab._sun_tier(0.1) == 0.0          # strict `<`, like the eval's metastable
+    assert stab._sun_tier(0.3) == 0.0
+
+
+@pytest.mark.asyncio
+async def test_honest_single_rewards_the_worse_of_two_hull_energies(monkeypatch):
+    class Engine:
+        async def relax_score(self, structure, **kwargs):
+            return {"formation_energy": -1.0, "e_above_hull": 0.0, "valid": True,
+                    "relaxed_structure": structure}
+
+    class Second:
+        async def score(self, structure):
+            return {"formation_energy": -0.5, "e_above_hull": 0.08, "valid": True}
+
+    monkeypatch.setattr(stab, "_second_opinion", lambda: Second())
+    state = {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}}
+    reward = await stab._honest_single(state, Engine(), False)
+    assert state["e_hull_reward"] == pytest.approx(0.08)
+    assert state["e_hull_components"] == {"engine": 0.0, "second": pytest.approx(0.08)}
+    assert state["chgnet"]["e_above_hull"] == 0.0            # engine's own reading kept
+    expected = 0.5 * math.exp(-0.08 / stab.TAU_SHARP_EV_PER_ATOM) + 0.5 / (1 + 0.08 / stab.TAU_SOFT_EV_PER_ATOM)
+    assert reward == pytest.approx(expected * stab._novelty_gate(state), rel=1e-6)
+
+
+@pytest.mark.asyncio
+async def test_honest_single_falls_back_to_engine_when_second_opinion_cannot_score(monkeypatch):
+    class Engine:
+        async def relax_score(self, structure, **kwargs):
+            return {"formation_energy": -1.0, "e_above_hull": 0.02, "valid": True,
+                    "relaxed_structure": structure}
+
+    class Second:
+        async def score(self, structure):
+            return {"e_above_hull": float("nan"), "valid": False,
+                    "failure_kind": "invalid_structure", "error_code": "unsupported_element"}
+
+    monkeypatch.setattr(stab, "_second_opinion", lambda: Second())
+    state = {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}}
+    await stab._honest_single(state, Engine(), False)
+    assert state["mlip2_missing"] is True
+    assert state["e_hull_reward"] == pytest.approx(0.02)
+
+
+@pytest.mark.asyncio
+async def test_honest_single_scores_zero_when_second_opinion_blows_up(monkeypatch):
+    class Engine:
+        async def relax_score(self, structure, **kwargs):
+            return {"formation_energy": -1.0, "e_above_hull": 0.0, "valid": True,
+                    "relaxed_structure": structure}
+
+    class Second:
+        async def score(self, structure):
+            return {"e_above_hull": -12.0, "valid": True}
+
+    monkeypatch.setattr(stab, "_second_opinion", lambda: Second())
+    monkeypatch.setenv("MATRL_HULL_FLOOR", "-1.0")
+    state = {"valid": True, "structure": _na_cl(), "novelty": {"max_sim": 0.0}}
+    assert await stab._honest_single(state, Engine(), False) == 0.0
+    assert state["hull_rejected_mlip2"] == -12.0
+
+
+@pytest.mark.asyncio
+async def test_marginal_bonus_uses_tier_on_reward_hull_energy(monkeypatch):
+    monkeypatch.setenv("MATRL_SUN_TIER", "1")
+    s1 = {"structure": _na_cl(), "chgnet": {"e_above_hull": 0.0}, "e_hull_reward": 0.0,
+          "novelty": {"max_sim": 0.0}}
+    s2 = {"structure": _na_cl(), "chgnet": {"e_above_hull": 0.0}, "e_hull_reward": 0.06,
+          "novelty": {"max_sim": 0.0}}
+    # Same structure twice -> one cluster of k=2: credit tier/k each.
+    out = await stab.sun_group_marginal_bonus([s1, s2])
+    assert out[0] == pytest.approx(1.0 / 2)
+    assert out[1] == pytest.approx(0.5 / 2)
+    monkeypatch.delenv("MATRL_SUN_TIER")
+    out = await stab.sun_group_marginal_bonus([s1, s2])
+    assert out == [pytest.approx(0.5), pytest.approx(0.5)]   # r9 behaviour: both "stable", 1/k

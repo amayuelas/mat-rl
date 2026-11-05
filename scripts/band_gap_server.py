@@ -83,16 +83,45 @@ def build_app(device: str):
     # local_mlip_server's _GPU_LOCK).
     lock = threading.Lock()
     counters = {"requests": 0, "structures": 0, "errors": 0, "wall_s": 0.0}
+    # CUDA-context poisoning (2026-09-12 post-mortem): a device-side assert
+    # from an unsupported element made EVERY later prediction fail for 55 RL
+    # steps while /health kept saying ready. The evaluator now refuses such
+    # elements before the GPU; this is the belt to that suspenders. Once an
+    # error looks like a poisoned context, /health answers 503 and the process
+    # exits with code 3 so the launcher's restart wrapper reloads a clean one.
+    poison = {"reason": None}
+    POISON_MARKERS = (
+        "device-side assert", "CUDA error", "AcceleratorError",
+        "illegal memory access", "CUBLAS_STATUS", "unspecified launch failure",
+    )
+
+    def _looks_poisoned(message: str) -> bool:
+        return any(m in message for m in POISON_MARKERS)
+
+    def _trip_poison(message: str) -> None:
+        if poison["reason"] is not None:
+            return
+        poison["reason"] = message
+        print(f"[band_gap_server] CUDA context poisoned: {message} — exiting 3 for restart",
+              flush=True)
+        # Let in-flight responses go out, then die; the wrapper restarts us.
+        threading.Timer(2.0, lambda: os._exit(3)).start()
 
     @app.get("/health")
-    async def health() -> dict:
-        return {
+    async def health():
+        body = {
             "backend": "bandgap-mattersim",
-            "ready": True,
+            "ready": poison["reason"] is None,
             "device": device,
             "load_s": round(load_s, 2),
             "checkpoint": str(checkpoint),
         }
+        if poison["reason"] is not None:
+            from fastapi.responses import JSONResponse
+
+            body["error"] = poison["reason"]
+            return JSONResponse(status_code=503, content=body)
+        return body
 
     @app.get("/stats")
     async def stats() -> dict:
@@ -136,7 +165,10 @@ def build_app(device: str):
                     gaps.append(float(evaluator.predict(structure)))
                 except Exception as exc:  # noqa: BLE001
                     gaps.append(None)
-                    errors[str(i)] = f"{type(exc).__name__}: {exc}"
+                    msg = f"{type(exc).__name__}: {exc}"
+                    errors[str(i)] = msg
+                    if _looks_poisoned(msg):
+                        _trip_poison(msg)
         wall_s = time.perf_counter() - t0
         counters["requests"] += 1
         counters["structures"] += len(cifs)
