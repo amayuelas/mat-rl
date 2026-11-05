@@ -1775,6 +1775,17 @@ class EquflashV2Backend(MLIPBackend):
             batcher.load_states(state)
             self._startup_log("TorchSim capacity probe finished", stage)
             self._print_probed_scaler()
+            # The probe grows torch's caching allocator to (nearly) the whole
+            # card; Warp allocates outside that cache, so the first warm-up
+            # relax died with "Failed to allocate 36 bytes" (r11 4B launch,
+            # 2026-11-05, orb-mpa + band-gap co-resident). Hand it back.
+            del state
+            import gc
+
+            gc.collect()
+            import torch
+
+            torch.cuda.empty_cache()
 
         # Construction alone does not execute EquFlash kernels, and a direct
         # model forward does not initialize TorchSim's optimizer/cell-filter
