@@ -3,6 +3,8 @@
 #
 #   bash scripts/run_rl_argon_r11.sh 4b          # configs/rl/qwen35_mt_argon_prop_r11.toml
 #   bash scripts/run_rl_argon_r11.sh 9b          # configs/rl/qwen35_9b_mt_argon_prop_r11.toml
+#   bash scripts/run_rl_argon_r11.sh 4b-plain    # ablation: r11 4B minus history / shared-discovery
+#                                                # feedback / group diversity (qwen35_mt_argon_prop_r11_plain.toml)
 #   bash scripts/run_rl_argon_r11.sh <arm> --stop
 #   RL_SKIP_SMOKE=1 ...                           # skip the 4-step smoke
 #   RL_PREFLIGHT_LAX=1 ...                        # warn instead of fail on disk/RAM
@@ -29,8 +31,13 @@ ARM="${1:?arm: 4b | 9b}"; shift || true
 case "$ARM" in
   4b) CFG=$REPO/configs/rl/qwen35_mt_argon_prop_r11.toml;    HF_MODEL=Qwen3.5-4B ;;
   9b) CFG=$REPO/configs/rl/qwen35_9b_mt_argon_prop_r11.toml; HF_MODEL=Qwen3.5-9B ;;
-  *) echo "unknown arm '$ARM' (want 4b | 9b)" >&2; exit 1 ;;
+  4b-plain) CFG=$REPO/configs/rl/qwen35_mt_argon_prop_r11_plain.toml; HF_MODEL=Qwen3.5-4B ;;
+  *) echo "unknown arm '$ARM' (want 4b | 9b | 4b-plain)" >&2; exit 1 ;;
 esac
+# Plain-RL ablation: switch off the three RL additions (see the config header).
+# Defaults (=1) reproduce r11 exactly for the 4b / 9b arms.
+if [ "$ARM" = 4b-plain ]; then PLAIN=0; else PLAIN=1; fi
+export MATRL_REP_MEMORY=$PLAIN MATRL_DUP_FEEDBACK=$PLAIN MATRL_GROUP_DEDUP=$PLAIN
 RL_TAG="argon_r11_${ARM}"
 RUNDIR=$(grep -m1 '^output_dir = ' "$CFG" | sed 's/.*= *"//; s/"$//')
 LOG=$REPO/runs/rl_${RL_TAG}.log
@@ -88,6 +95,13 @@ from matrl.rubrics import stability as s
 assert s._sun_tier(0.0) == 1.0 and s._sun_tier(0.05) == 0.5 and s._sun_tier(0.1) == 0.0
 assert callable(s._second_opinion)
 PY
+if [ "$ARM" = 4b-plain ]; then
+  grep -q 'group_diversity = 0.0' "$CFG" || fail "$CFG must set group_diversity = 0.0 for the plain arm"
+  .venv/bin/python - <<'PY' || fail "plain-RL flags not honoured by matrl (MATRL_REP_MEMORY / MATRL_GROUP_DEDUP)"
+from matrl.rubrics import stability as s
+assert s._repetition_memory() is None and not s._group_dedup_on()
+PY
+fi
 [ -d "$RUNDIR" ] && fail "$RUNDIR exists — move it first"
 (cd "$PRIME" && "$UV" run --no-sync rl @ "$CFG" --dry-run >/dev/null 2>&1) \
   || fail "config --dry-run failed: cd $PRIME && $UV run --no-sync rl @ $CFG --dry-run"
@@ -142,6 +156,7 @@ RL_ENV="CUDA_VISIBLE_DEVICES=$RL_GPUS HF_HOME=$HF_HOME PYTORCH_CUDA_ALLOC_CONF=e
   MATRL_MLIP_PORT=$MATRL_MLIP_PORT MATRL_MLIP_SCORE_URL=$MATRL_MLIP_SCORE_URL MATRL_MLIP_RELAX_URL=$MATRL_MLIP_RELAX_URL \
   MATRL_MLIP_EXPECT_BACKEND=equflashv2 MATRL_BAND_GAP_URL=$MATRL_BAND_GAP_URL \
   MATRL_MLIP2_SCORE_URL=$MATRL_MLIP2_SCORE_URL MATRL_MLIP2_EXPECT_BACKEND=$MATRL_MLIP2_EXPECT_BACKEND MATRL_SUN_TIER=1 \
+  MATRL_REP_MEMORY=$MATRL_REP_MEMORY MATRL_DUP_FEEDBACK=$MATRL_DUP_FEEDBACK MATRL_GROUP_DEDUP=$MATRL_GROUP_DEDUP \
   MATRL_XML_REASONING=0 MATRL_REFDB_CACHE_SIZE=$MATRL_REFDB_CACHE_SIZE MP_API_KEY=$MP_API_KEY"
 
 # ---- smoke: 4 steps into a throwaway dir -------------------------------------------

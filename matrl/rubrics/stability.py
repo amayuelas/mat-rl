@@ -299,6 +299,16 @@ async def mace_consistency(state, mace, **kwargs) -> float:
 # (periodic certification via scripts/dft_calibrate.py), not a second MLIP.
 HONEST_UNIQ_DUP_FACTOR = 0.05          # harsher than v6's 0.2
 COMPOSITION_KNOWN_FACTOR = 0.3         # polymorph of an on-hull composition earns less
+
+
+def _group_dedup_on() -> bool:
+    """Plain-RL ablation knob (2026-11). MATRL_GROUP_DEDUP=0 removes every
+    IN-GROUP duplicate price baked into the honest reward: the stability
+    dup gate (HONEST_UNIQ_DUP_FACTOR) and sun_group_marginal_bonus's 1/k split
+    of S.U.N. credit across a duplicate cluster. Pair with group_diversity = 0
+    in the config to strip all within-group diversity pressure. Default on, so
+    every existing config is bit-identical."""
+    return os.environ.get("MATRL_GROUP_DEDUP", "1") != "0"
 # Phase-1 (2026-07) measured constraint drift in both SFT students (~0.88 vs
 # teacher ~0.98), and S.U.N. pressure rewards drifting off the prompted
 # chemistry — the conditional-mode reward hack. Gate on the literal reading
@@ -652,9 +662,10 @@ async def stability_reward_honest(states, chgnet, **kwargs) -> list[float]:
     # IN-GROUP duplicates keep the gate: that is the 0.3%-of-pairs case, it is
     # cheap, and group_diversity already prices it.
     gate_on = os.environ.get("MATRL_REP_MEMORY_GATE", "1") != "0"
+    dedup_on = _group_dedup_on()
     out: list[float] = []
     for i, (base, key) in enumerate(zip(bases, keys)):
-        dup = key is not None and keys.count(key) > 1
+        dup = key is not None and keys.count(key) > 1 and dedup_on
         cross = rep_hits[i] if gate_on else False
         gate = HONEST_UNIQ_DUP_FACTOR if (dup or cross) else 1.0
         states[i]["uniq_stability_gate"] = gate
@@ -774,7 +785,7 @@ async def sun_group_marginal_bonus(states, **kwargs) -> list[float]:
         if tier == 0.0 or not (novel and fresh):
             out.append(0.0)
             continue
-        k = cluster_size[find(i)]
+        k = cluster_size[find(i)] if _group_dedup_on() else 1
         cf = state.get("constraint_factor")
         if cf is None:
             cf = _constraint_factor(state)
