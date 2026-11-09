@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Plain-RL ablation eval (user, 2026-11-09): once the 4b-plain arm
+# Plain-RL ablation eval (user, 2026-11-09): once the plain arm (scripts/run_rl_argon_r11_plain.sh)
 # (configs/rl/qwen35_mt_argon_prop_r11_plain.toml) finishes, evaluate its final
 # checkpoint (step 300) on mt id + ood + uncond — same protocol as
 # scripts/eval_argon_r11_4b_final.sh for the r11 4B arm.
@@ -22,7 +22,7 @@ until grep -qE "RL_ARGON_R11_4b-plain_(DONE|FAILED)|SMOKE FAILED" "$RLLOG" 2>/de
   sleep 60; waited=$((waited+60))
 done
 say "$(grep -E "RL_ARGON_R11_4b-plain_(DONE|FAILED)|SMOKE FAILED" "$RLLOG" | tail -1)"
-bash scripts/run_rl_argon_r11.sh 4b-plain --stop >/dev/null 2>&1 || true   # reward fleet + memguard down
+bash scripts/run_rl_argon_r11_plain.sh --stop >/dev/null 2>&1 || true   # reward fleet + memguard down
 
 [ -f "$W/config.json" ] || { say "FATAL no final weights at $W — not evaluating"; exit 1; }
 
