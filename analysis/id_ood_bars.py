@@ -29,7 +29,7 @@ from figstyle import INK2, INK3, MODEL, frame, rc, save  # noqa: E402
 # The three Qwen settings carry the model name so they read as stages of one model.
 MODELS = [("Qwen3.5-4B\nBase", "base-4b", "base"), ("Qwen3.5-4B\nSFT", "sft-mt-r9", "sft"),
           ("Qwen3.5-4B\nSFT+RL", "rl-mt-r9-200", "rl"),
-          ("Gemini\n3.1 Pro", "teacher-gemini31", "gemini"), ("GLM-5.3\nFlash", "glm53-flash", "glm"),
+          ("GLM-5.3\nFlash", "glm53-flash", "glm"), ("Gemini\n3.1 Pro", "teacher-gemini31", "gemini"),
           ("Gemini\n4 Argon", "gemini4argon", "gemini4")]
 TRACKS = [("mt_id", "In-domain"), ("mt_ood", "Out-of-domain")]
 PANELS = [("stable", 12.5), ("metastable", 42)]
