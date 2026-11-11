@@ -57,6 +57,7 @@ MODEL = {
     "base": "#8a8984",     # Base, grey
     "gemini": "#D55E00",   # Gemini 3.1 Pro, vermillion
     "glm": "#CC79A7",      # GLM-5.3 Flash, reddish purple
+    "gemini4": "#E69F00",  # Gemini 4 Argon, orange (sibling of Gemini 3.1's vermillion)
 }
 
 RC = {

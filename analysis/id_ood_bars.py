@@ -29,10 +29,11 @@ from figstyle import INK2, INK3, MODEL, frame, rc, save  # noqa: E402
 # The three Qwen settings carry the model name so they read as stages of one model.
 MODELS = [("Qwen3.5-4B\nBase", "base-4b", "base"), ("Qwen3.5-4B\nSFT", "sft-mt-r9", "sft"),
           ("Qwen3.5-4B\nSFT+RL", "rl-mt-r9-200", "rl"),
-          ("Gemini\n3.1 Pro", "teacher-gemini31", "gemini"), ("GLM-5.3\nFlash", "glm53-flash", "glm")]
+          ("Gemini\n3.1 Pro", "teacher-gemini31", "gemini"), ("GLM-5.3\nFlash", "glm53-flash", "glm"),
+          ("Gemini\n4 Argon", "gemini4argon", "gemini4")]
 TRACKS = [("mt_id", "In-domain"), ("mt_ood", "Out-of-domain")]
-PANELS = [("stable", 8.5), ("metastable", 25)]
-PAPER = {"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 6.5, "ytick.labelsize": 7.5,
+PANELS = [("stable", 12.5), ("metastable", 42)]
+PAPER = {"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 6, "ytick.labelsize": 7.5,
          "legend.fontsize": 7.5, "hatch.linewidth": 1.0}
 OOD_TINT = 0.6  # out-of-domain fill: the model hue mixed this far toward white
 OOD_HATCH = "///"
@@ -59,11 +60,11 @@ def mean_se(x, n_boot=2000, seed=0):
 
 # Qwen stages, a gap, then the frontier models.
 # Qwen labels ("Qwen3.5-4B") are the widest, so that group is spaced further apart.
-xs = np.array([0, 1.55, 3.1, 4.4, 5.5])
+xs = np.array([0, 1.56, 3.12, 4.45, 5.55, 6.68])
 width = 0.36
 for key, ymax in PANELS:
     with rc(**PAPER):
-        fig, ax = plt.subplots(figsize=(2.65, 2.1))
+        fig, ax = plt.subplots(figsize=(2.86, 2.1))
         for t, (track, label) in enumerate(TRACKS):
             stats = [mean_se(consensus_flags(run, track, key)) for _, run, _ in MODELS]
             colors = [MODEL[c] for _, _, c in MODELS]
@@ -75,10 +76,10 @@ for key, ymax in PANELS:
                    hatch=None if t == 0 else OOD_HATCH, edgecolor=colors if t else "none",
                    linewidth=0 if t == 0 else 0.8,
                    error_kw=dict(lw=0.6, capsize=1.5, capthick=0.6, ecolor=INK2))
-        ax.axvline(3.68, color=INK3, lw=0.5, ls=(0, (2, 2)))
+        ax.axvline(3.79, color=INK3, lw=0.5, ls=(0, (2, 2)))
         ax.set_xticks(xs, [m for m, _, _ in MODELS])
         ax.tick_params(axis="x", length=0, pad=2)
-        ax.set_xlim(-0.5, 5.85)
+        ax.set_xlim(-0.55, 7.05)
         ax.set_ylim(0, ymax)
         ax.set_ylabel("S.U.N. rate (%)")
         frame(ax, grid="y")
