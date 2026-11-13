@@ -26,11 +26,16 @@ from matplotlib.patches import Patch
 import matplotlib.colors  # noqa: E402
 from figstyle import INK2, INK3, MODEL, frame, rc, save  # noqa: E402
 
-# The three Qwen settings carry the model name so they read as stages of one model.
-MODELS = [("Qwen3.5-4B\nBase", "base-4b", "base"), ("Qwen3.5-4B\nSFT", "sft-mt-r9", "sft"),
-          ("Qwen3.5-4B\nSFT+RL", "rl-mt-r9-200", "rl"),
+# Qwen3.5-4B stages first: Base, then SFT and SFT+RL once per SFT teacher (the
+# teacher's episodes are the training data), then the frontier models. The Qwen
+# ticks carry only the stage; brackets under the axis name the data and the model.
+MODELS = [("Base", "base-4b", "base"),
+          ("SFT", "sft-mt-r9", "sft"), ("SFT+RL", "rl-mt-r9-200", "rl"),
+          ("SFT", "sft-mt-argon-4b", "sft"), ("SFT+RL", "rl-mt-argon-4b-300", "rl"),
           ("GLM-5.3\nFlash", "glm53-flash", "glm"), ("Gemini\n3.1 Pro", "teacher-gemini31", "gemini"),
           ("Gemini\n4 Argon", "gemini4argon", "gemini4")]
+# (first group, last group, label, row): row 0 sits right under the stage ticks.
+BRACKETS = [(1, 2, "3.1 Pro data", 0), (3, 4, "Argon data", 0), (0, 4, "Qwen3.5-4B", 1)]
 TRACKS = [("mt_id", "In-domain"), ("mt_ood", "Out-of-domain")]
 PANELS = [("stable", 12.5), ("metastable", 42)]
 PAPER = {"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 6, "ytick.labelsize": 7.5,
@@ -58,9 +63,9 @@ def mean_se(x, n_boot=2000, seed=0):
     return 100 * x.mean(), 100 * np.std(boots)
 
 
-# Qwen stages, a gap, then the frontier models.
-# Qwen labels ("Qwen3.5-4B") are the widest, so that group is spaced further apart.
-xs = np.array([0, 1.56, 3.12, 4.45, 5.55, 6.68])
+# Qwen stages (the two teacher pairs set slightly apart), a gap, then the frontier models.
+xs = np.array([0, 0.82, 1.76, 2.78, 3.72, 4.98, 6.1, 7.22])
+SPLIT = (xs[4] + xs[5]) / 2
 width = 0.36
 for key, ymax in PANELS:
     with rc(**PAPER):
@@ -76,10 +81,18 @@ for key, ymax in PANELS:
                    hatch=None if t == 0 else OOD_HATCH, edgecolor=colors if t else "none",
                    linewidth=0 if t == 0 else 0.8,
                    error_kw=dict(lw=0.6, capsize=1.5, capthick=0.6, ecolor=INK2))
-        ax.axvline(3.79, color=INK3, lw=0.5, ls=(0, (2, 2)))
+        ax.axvline(SPLIT, color=INK3, lw=0.5, ls=(0, (2, 2)))
         ax.set_xticks(xs, [m for m, _, _ in MODELS])
         ax.tick_params(axis="x", length=0, pad=2)
-        ax.set_xlim(-0.55, 7.05)
+        ax.set_xlim(-0.5, 7.72)
+        # Brackets under the Qwen ticks, in axes-fraction y so both panels match.
+        trans = ax.get_xaxis_transform()
+        for a, b, text, row in BRACKETS:
+            y = -0.115 - 0.105 * row
+            ax.plot([xs[a] - 0.38, xs[b] + 0.38], [y, y], color=INK3, lw=0.5, transform=trans,
+                    clip_on=False)
+            ax.text((xs[a] + xs[b]) / 2, y - 0.015, text, transform=trans, ha="center", va="top",
+                    fontsize=6, color=INK2)
         ax.set_ylim(0, ymax)
         ax.set_ylabel("S.U.N. rate (%)")
         frame(ax, grid="y")
