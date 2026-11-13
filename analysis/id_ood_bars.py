@@ -31,7 +31,7 @@ from figstyle import INK2, INK3, MODEL, frame, rc, save  # noqa: E402
 # ticks carry only the stage; brackets under the axis name the data and the model.
 MODELS = [("Base", "base-4b", "base"),
           ("SFT", "sft-mt-r9", "sft"), ("SFT+RL", "rl-mt-r9-200", "rl"),
-          ("SFT", "sft-mt-argon-4b", "sft"), ("SFT+RL", "rl-mt-argon-4b-300", "rl"),
+          ("SFT", "sft-mt-argon-4b", "sft_argon"), ("SFT+RL", "rl-mt-argon-4b-300", "rl_argon"),
           ("GLM-5.3\nFlash", "glm53-flash", "glm"), ("Gemini\n3.1 Pro", "teacher-gemini31", "gemini"),
           ("Gemini\n4 Argon", "gemini4argon", "gemini4")]
 # (first group, last group, label, row): row 0 sits right under the stage ticks.
@@ -42,6 +42,15 @@ PAPER = {"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 6, "ytick.label
          "legend.fontsize": 7.5, "hatch.linewidth": 1.0}
 OOD_TINT = 0.6  # out-of-domain fill: the model hue mixed this far toward white
 OOD_HATCH = "///"
+ARGON_SHADE = 0.42  # Argon-trained Qwen: the stage hue mixed this far toward black
+
+
+def shade(color, f=ARGON_SHADE):
+    return tuple(np.array(matplotlib.colors.to_rgb(color)) * (1 - f))
+
+
+# Same hue per training stage; the darker grade marks the Gemini 4 Argon SFT data.
+COLOR = {**MODEL, "sft_argon": shade(MODEL["sft"]), "rl_argon": shade(MODEL["rl"])}
 
 
 def tint(color, f=OOD_TINT):
@@ -72,7 +81,7 @@ for key, ymax in PANELS:
         fig, ax = plt.subplots(figsize=(2.86, 2.1))
         for t, (track, label) in enumerate(TRACKS):
             stats = [mean_se(consensus_flags(run, track, key)) for _, run, _ in MODELS]
-            colors = [MODEL[c] for _, _, c in MODELS]
+            colors = [COLOR[c] for _, _, c in MODELS]
             # In-domain solid; out-of-domain an opaque light tint of the same hue
             # with full-strength hatching and outline, so the hatch stays legible.
             ax.bar(xs + (t - 0.5) * width, [m for m, _ in stats], width * 0.9,
