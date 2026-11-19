@@ -739,6 +739,276 @@ Tracks:
 </details>
 
 
+## rl-mt-argon-4b-300
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_argon_prop_r11/weights/step_300` · **mode:** local · **run:** `runs/eval/rl-mt-argon-4b-300` · **generated:** 2026-11-10 · tracks ok: 3/3
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 753 | 34 (4.2%) | 43 (5.4%) | 41 (5.1%) | 35 (4.4%) |
+| `mt_ood` | 800 | 765 | 54 (6.8%) | 63 (7.9%) | 65 (8.1%) | 57 (7.1%) |
+| `mt_uncond` | 800 | 758 | 170 (21.2%) | 165 (20.6%) | 177 (22.1%) | 160 (20.0%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 4.2% | 4.4% | -0.1 pp |
+| `mt_ood` | 6.8% | 7.1% | -0.4 pp |
+| `mt_uncond` | 21.2% | 20.0% | +1.2 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 753 | 211 (26.4%) | 246 (30.8%) | 236 (29.5%) | 207 (25.9%) |
+| `mt_ood` | 800 | 765 | 202 (25.2%) | 228 (28.5%) | 223 (27.9%) | 200 (25.0%) |
+| `mt_uncond` | 800 | 758 | 419 (52.4%) | 423 (52.9%) | 427 (53.4%) | 420 (52.5%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 753 | 64 | 320 | 39 | 34 | 34 | 211 | 99% |
+| `mt_id` | orb-mpa | 753 | 72 | 363 | 47 | 43 | 43 | 246 | 99% |
+| `mt_id` | esen | 753 | 86 | 372 | 47 | 41 | 41 | 236 | 90% |
+| `mt_ood` | equflashv2 | 765 | 100 | 295 | 59 | 54 | 54 | 202 | 100% |
+| `mt_ood` | orb-mpa | 765 | 108 | 323 | 68 | 63 | 63 | 228 | 100% |
+| `mt_ood` | esen | 765 | 108 | 330 | 68 | 65 | 65 | 223 | 92% |
+| `mt_uncond` | equflashv2 | 758 | 358 | 697 | 171 | 170 | 170 | 419 | 100% |
+| `mt_uncond` | orb-mpa | 758 | 351 | 702 | 167 | 165 | 165 | 423 | 100% |
+| `mt_uncond` | esen | 758 | 372 | 706 | 179 | 177 | 177 | 427 | 99% |
+
+</details>
+
+
+## rl-mt-argon-4b-300-uncond10k
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_argon_prop_r11/weights/step_300` · **mode:** local · **run:** `runs/eval/rl-mt-argon-4b-300-uncond10k` · **generated:** 2026-11-11 · tracks ok: 1/1
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | 11008 | 10372 | 535 (4.9%) | 526 (4.8%) | 546 (5.0%) | 494 (4.5%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_uncond` | 4.9% | 4.5% | +0.4 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | 11008 | 10372 | 2048 (18.6%) | 2084 (18.9%) | 2094 (19.0%) | 2041 (18.5%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | equflashv2 | 10372 | 4599 | 9209 | 543 | 535 | 535 | 2048 | 100% |
+| `mt_uncond` | orb-mpa | 10372 | 4544 | 9275 | 539 | 526 | 526 | 2084 | 100% |
+| `mt_uncond` | esen | 10372 | 4752 | 9295 | 567 | 546 | 546 | 2094 | 99% |
+
+</details>
+
+
+## rl-mt-argon-4b-plain-300
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_argon_prop_r11_plain/weights/step_300` · **mode:** local · **run:** `runs/eval/rl-mt-argon-4b-plain-300` · **generated:** 2026-11-14 · tracks ok: 0/3
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 630 | 36 (4.5%) | 35 (4.4%) | 43 (5.4%) | 33 (4.1%) |
+| `mt_ood` | 800 | 628 | 56 (7.0%) | 64 (8.0%) | 65 (8.1%) | 59 (7.4%) |
+| `mt_uncond` | 800 | 626 | 64 (8.0%) | 64 (8.0%) | 65 (8.1%) | 64 (8.0%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 4.5% | 4.1% | +0.4 pp |
+| `mt_ood` | 7.0% | 7.4% | -0.4 pp |
+| `mt_uncond` | 8.0% | 8.0% | +0.0 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 630 | 185 (23.1%) | 198 (24.8%) | 197 (24.6%) | 183 (22.9%) |
+| `mt_ood` | 800 | 628 | 159 (19.9%) | 170 (21.2%) | 174 (21.8%) | 155 (19.4%) |
+| `mt_uncond` | 800 | 626 | 89 (11.1%) | 91 (11.4%) | 89 (11.1%) | 89 (11.1%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 630 | 64 | 336 | 39 | 36 | 36 | 185 | 100% |
+| `mt_id` | orb-mpa | 630 | 69 | 363 | 41 | 35 | 35 | 198 | 100% |
+| `mt_id` | esen | 630 | 86 | 368 | 48 | 43 | 43 | 197 | 93% |
+| `mt_ood` | equflashv2 | 628 | 123 | 310 | 59 | 56 | 56 | 159 | 100% |
+| `mt_ood` | orb-mpa | 628 | 139 | 328 | 67 | 64 | 64 | 170 | 100% |
+| `mt_ood` | esen | 628 | 141 | 342 | 67 | 65 | 65 | 174 | 97% |
+| `mt_uncond` | equflashv2 | 626 | 583 | 616 | 64 | 64 | 64 | 89 | 100% |
+| `mt_uncond` | orb-mpa | 626 | 584 | 619 | 64 | 64 | 64 | 91 | 100% |
+| `mt_uncond` | esen | 626 | 586 | 617 | 65 | 65 | 65 | 89 | 100% |
+
+</details>
+
+
+## rl-mt-argon-4b-plain-300-uncond10k
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_argon_prop_r11_plain/weights/step_300` · **mode:** local · **run:** `runs/eval/rl-mt-argon-4b-plain-300-uncond10k` · **generated:** 2026-11-16 · tracks ok: 1/1
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | 11008 | 8633 | 152 (1.4%) | 149 (1.4%) | 153 (1.4%) | 141 (1.3%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_uncond` | 1.4% | 1.3% | +0.1 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | 11008 | 8633 | 302 (2.7%) | 309 (2.8%) | 304 (2.8%) | 302 (2.7%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | equflashv2 | 8633 | 8011 | 8524 | 154 | 152 | 152 | 302 | 100% |
+| `mt_uncond` | orb-mpa | 8633 | 8019 | 8534 | 152 | 149 | 149 | 309 | 100% |
+| `mt_uncond` | esen | 8633 | 8057 | 8533 | 158 | 153 | 153 | 304 | 100% |
+
+</details>
+
+
+## rl-mt-argon-9b-300
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_9b_mt_argon_prop_r11_from210/weights/step_90` · **mode:** local · **run:** `runs/eval/rl-mt-argon-9b-300` · **generated:** 2026-11-16 · tracks ok: 2/2
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 606 | 39 (4.9%) | 36 (4.5%) | 41 (5.1%) | 34 (4.2%) |
+| `mt_ood` | 800 | 638 | 69 (8.6%) | 74 (9.2%) | 75 (9.4%) | 67 (8.4%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 4.9% | 4.2% | +0.6 pp |
+| `mt_ood` | 8.6% | 8.4% | +0.2 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 606 | 200 (25.0%) | 219 (27.4%) | 221 (27.6%) | 195 (24.4%) |
+| `mt_ood` | 800 | 638 | 200 (25.0%) | 211 (26.4%) | 212 (26.5%) | 194 (24.2%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 606 | 64 | 326 | 40 | 39 | 39 | 200 | 99% |
+| `mt_id` | orb-mpa | 606 | 63 | 348 | 39 | 36 | 36 | 219 | 100% |
+| `mt_id` | esen | 606 | 79 | 365 | 46 | 41 | 41 | 221 | 92% |
+| `mt_ood` | equflashv2 | 638 | 121 | 312 | 71 | 69 | 69 | 200 | 100% |
+| `mt_ood` | orb-mpa | 638 | 129 | 327 | 75 | 74 | 74 | 211 | 100% |
+| `mt_ood` | esen | 638 | 134 | 333 | 76 | 75 | 75 | 212 | 97% |
+
+</details>
+
+
+## rl-mt-argon-9b-300-uncond10k
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_9b_mt_argon_prop_r11_from210/weights/step_90` · **mode:** local · **run:** `runs/eval/rl-mt-argon-9b-300-uncond10k` · **generated:** 2026-11-17 · tracks ok: 1/1
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | 11008 | 6827 | 562 (5.1%) | 549 (5.0%) | 571 (5.2%) | 525 (4.8%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_uncond` | 5.1% | 4.8% | +0.3 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | 11008 | 6827 | 1607 (14.6%) | 1624 (14.8%) | 1628 (14.8%) | 1580 (14.4%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_uncond` | equflashv2 | 6827 | 3542 | 5986 | 573 | 562 | 562 | 1607 | 100% |
+| `mt_uncond` | orb-mpa | 6827 | 3514 | 6015 | 565 | 549 | 549 | 1624 | 100% |
+| `mt_uncond` | esen | 6827 | 3633 | 6037 | 590 | 571 | 571 | 1628 | 99% |
+
+</details>
+
+
 ## rl-mt-r9-150
 
 **Model:** `runs/rl/qwen35_mt_prop_r9/weights/step_150` · **mode:** local · **run:** `runs/eval/rl-mt-r9-150` · **generated:** 2026-09-23 · tracks ok: 2/2
@@ -941,6 +1211,98 @@ Tracks:
 </details>
 
 
+## sft-mt-argon-4b
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_mt_argon/weights/step_492` · **mode:** local · **run:** `runs/eval/sft-mt-argon-4b` · **generated:** 2026-11-04 · tracks ok: 2/2
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 718 | 42 (5.2%) | 38 (4.8%) | 39 (4.9%) | 33 (4.1%) |
+| `mt_ood` | 800 | 724 | 52 (6.5%) | 58 (7.2%) | 57 (7.1%) | 49 (6.1%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 5.2% | 4.1% | +1.1 pp |
+| `mt_ood` | 6.5% | 6.1% | +0.4 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 718 | 196 (24.5%) | 230 (28.8%) | 217 (27.1%) | 188 (23.5%) |
+| `mt_ood` | 800 | 724 | 172 (21.5%) | 195 (24.4%) | 191 (23.9%) | 164 (20.5%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 718 | 62 | 294 | 47 | 42 | 42 | 196 | 98% |
+| `mt_id` | orb-mpa | 718 | 63 | 344 | 45 | 38 | 38 | 230 | 97% |
+| `mt_id` | esen | 718 | 64 | 337 | 46 | 39 | 39 | 217 | 77% |
+| `mt_ood` | equflashv2 | 724 | 91 | 250 | 59 | 52 | 52 | 172 | 99% |
+| `mt_ood` | orb-mpa | 724 | 102 | 282 | 63 | 58 | 58 | 195 | 99% |
+| `mt_ood` | esen | 724 | 96 | 289 | 60 | 57 | 57 | 191 | 85% |
+
+</details>
+
+
+## sft-mt-argon-9b
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/sft/qwen35_9b_mt_argon/weights/step_492` · **mode:** local · **run:** `runs/eval/sft-mt-argon-9b` · **generated:** 2026-11-04 · tracks ok: 2/2
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 769 | 46 (5.8%) | 43 (5.4%) | 44 (5.5%) | 38 (4.8%) |
+| `mt_ood` | 800 | 774 | 57 (7.1%) | 66 (8.2%) | 64 (8.0%) | 60 (7.5%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_id` | 5.8% | 4.8% | +1.0 pp |
+| `mt_ood` | 7.1% | 7.5% | -0.4 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_id` | 800 | 769 | 218 (27.2%) | 246 (30.8%) | 221 (27.6%) | 207 (25.9%) |
+| `mt_ood` | 800 | 774 | 194 (24.2%) | 213 (26.6%) | 200 (25.0%) | 177 (22.1%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_id` | equflashv2 | 769 | 71 | 359 | 50 | 46 | 46 | 218 | 97% |
+| `mt_id` | orb-mpa | 769 | 76 | 402 | 49 | 43 | 43 | 246 | 98% |
+| `mt_id` | esen | 769 | 83 | 380 | 53 | 44 | 44 | 221 | 79% |
+| `mt_ood` | equflashv2 | 774 | 95 | 293 | 60 | 57 | 57 | 194 | 99% |
+| `mt_ood` | orb-mpa | 774 | 110 | 324 | 68 | 66 | 66 | 213 | 99% |
+| `mt_ood` | esen | 774 | 105 | 320 | 65 | 64 | 64 | 200 | 85% |
+
+</details>
+
+
 ## sft-mt-r9
 
 **Model:** `runs/sft/qwen35_mt_r9/weights/step_423` · **mode:** local · **run:** `runs/eval/sft-mt-r9` · **generated:** 2026-09-11 · tracks ok: 2/2
@@ -1029,6 +1391,216 @@ Tracks:
 | `mt_ood` | equflashv2 | 798 | 133 | 419 | 55 | 51 | 51 | 177 | 100% |
 | `mt_ood` | orb-mpa | 798 | 148 | 427 | 58 | 55 | 55 | 179 | 100% |
 | `mt_ood` | esen | 798 | 146 | 436 | 58 | 56 | 56 | 183 | 97% |
+
+</details>
+
+
+# MatRL eval results — protocol `plaidpp-500-v1`
+
+Regenerated by `evals/run.py report` — edit `evals/` or the raw JSON, never this file.
+Protocol: `evals/protocol.toml` (digest `f0e75e2e7247`). Legacy 200-step results: `results/RESULTS-legacy-200steps.md`.
+
+**Protocol in one line:** every structure relaxed 500 steps / fmax 0.02 (FIRE + FrechetCellFilter (positions + cell)) by each judge;
+E_hull against the frozen MP-2023-02 hull with MP2020 corrections; stable ≤ 0.0, metastable < 0.1;
+n = 100 prompts × 8 rollouts per track.
+
+## How to read this
+
+- **Single-turn and multi-turn are always separate.** Different environments; merging them is meaningless.
+- **`equflashv2` is the REFERENCE column, not a held-out judge.** It is the training reward — in-distribution by construction.
+- **`orb-mpa`, `esen` are held out**; the consensus is unanimous agreement between them only.
+- **The headline is the gap** between the reference and the held-out consensus. A large positive gap = discoveries the
+  reward credits do not survive judges that never paid for them (reward hacking). A small gap = the signal is real.
+- SUN = stable ∧ unique-in-batch ∧ novel-vs-MP, deduplicated. `recon.` = rollouts that produced a structure
+  (multi-turn: an explicit `submit`). Cells are `count (rate%)` over `n` rollouts.
+- `relax converged` = fraction of relaxes whose final max force met fmax before the step cap. If this is low the
+  step cap, not the physics, is deciding stability.
+- Property tracks: `hit` = predicted property inside the prompt's condition on the judge's relaxed geometry;
+  `SUN∧hit` per 1000 samples is the PLaID++-comparable count; `lift` = hit rate / MP-20 base rate of the same conditions.
+
+Tracks:
+- `id` — in-domain: composition-conditioned prompts from the MP-20 validation split
+- `ood` — out-of-domain: composition-conditioned prompts from WBM
+- `uncond` — unconditional: identical bare prompts, diversity from sampling
+- `bandgap` — conditioned on a band-gap bin (wide / moderate / low), composition free
+- `bulk` — conditioned on a bulk-modulus threshold, composition free
+
+## rl-argon-budget3
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_argon_prop_r11/weights/step_300` · **mode:** local · **run:** `runs/eval/rl-argon-budget3` · **generated:** 2026-11-11 · tracks ok: 1/1
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 780 | 45 (5.6%) | 50 (6.2%) | 47 (5.9%) | 39 (4.9%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_ood` | 5.6% | 4.9% | +0.8 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 780 | 152 (19.0%) | 190 (23.8%) | 170 (21.2%) | 143 (17.9%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 780 | 75 | 210 | 48 | 45 | 45 | 152 | 100% |
+| `mt_ood` | orb-mpa | 780 | 81 | 249 | 51 | 50 | 50 | 190 | 100% |
+| `mt_ood` | esen | 780 | 81 | 247 | 50 | 47 | 47 | 170 | 88% |
+
+</details>
+
+
+# MatRL eval results — protocol `plaidpp-500-v1`
+
+Regenerated by `evals/run.py report` — edit `evals/` or the raw JSON, never this file.
+Protocol: `evals/protocol.toml` (digest `ab2416de0921`). Legacy 200-step results: `results/RESULTS-legacy-200steps.md`.
+
+**Protocol in one line:** every structure relaxed 500 steps / fmax 0.02 (FIRE + FrechetCellFilter (positions + cell)) by each judge;
+E_hull against the frozen MP-2023-02 hull with MP2020 corrections; stable ≤ 0.0, metastable < 0.1;
+n = 100 prompts × 8 rollouts per track.
+
+## How to read this
+
+- **Single-turn and multi-turn are always separate.** Different environments; merging them is meaningless.
+- **`equflashv2` is the REFERENCE column, not a held-out judge.** It is the training reward — in-distribution by construction.
+- **`orb-mpa`, `esen` are held out**; the consensus is unanimous agreement between them only.
+- **The headline is the gap** between the reference and the held-out consensus. A large positive gap = discoveries the
+  reward credits do not survive judges that never paid for them (reward hacking). A small gap = the signal is real.
+- SUN = stable ∧ unique-in-batch ∧ novel-vs-MP, deduplicated. `recon.` = rollouts that produced a structure
+  (multi-turn: an explicit `submit`). Cells are `count (rate%)` over `n` rollouts.
+- `relax converged` = fraction of relaxes whose final max force met fmax before the step cap. If this is low the
+  step cap, not the physics, is deciding stability.
+- Property tracks: `hit` = predicted property inside the prompt's condition on the judge's relaxed geometry;
+  `SUN∧hit` per 1000 samples is the PLaID++-comparable count; `lift` = hit rate / MP-20 base rate of the same conditions.
+
+Tracks:
+- `id` — in-domain: composition-conditioned prompts from the MP-20 validation split
+- `ood` — out-of-domain: composition-conditioned prompts from WBM
+- `uncond` — unconditional: identical bare prompts, diversity from sampling
+- `bandgap` — conditioned on a band-gap bin (wide / moderate / low), composition free
+- `bulk` — conditioned on a bulk-modulus threshold, composition free
+
+## rl-argon-budget4
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_argon_prop_r11/weights/step_300` · **mode:** local · **run:** `runs/eval/rl-argon-budget4` · **generated:** 2026-11-11 · tracks ok: 1/1
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 765 | 43 (5.4%) | 54 (6.8%) | 50 (6.2%) | 43 (5.4%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_ood` | 5.4% | 5.4% | +0.0 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 765 | 159 (19.9%) | 191 (23.9%) | 187 (23.4%) | 162 (20.2%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 765 | 72 | 215 | 46 | 43 | 43 | 159 | 100% |
+| `mt_ood` | orb-mpa | 765 | 84 | 263 | 56 | 54 | 54 | 191 | 100% |
+| `mt_ood` | esen | 765 | 81 | 259 | 51 | 50 | 50 | 187 | 88% |
+
+</details>
+
+
+# MatRL eval results — protocol `plaidpp-500-v1`
+
+Regenerated by `evals/run.py report` — edit `evals/` or the raw JSON, never this file.
+Protocol: `evals/protocol.toml` (digest `d3ec141f9e53`). Legacy 200-step results: `results/RESULTS-legacy-200steps.md`.
+
+**Protocol in one line:** every structure relaxed 500 steps / fmax 0.02 (FIRE + FrechetCellFilter (positions + cell)) by each judge;
+E_hull against the frozen MP-2023-02 hull with MP2020 corrections; stable ≤ 0.0, metastable < 0.1;
+n = 100 prompts × 8 rollouts per track.
+
+## How to read this
+
+- **Single-turn and multi-turn are always separate.** Different environments; merging them is meaningless.
+- **`equflashv2` is the REFERENCE column, not a held-out judge.** It is the training reward — in-distribution by construction.
+- **`orb-mpa`, `esen` are held out**; the consensus is unanimous agreement between them only.
+- **The headline is the gap** between the reference and the held-out consensus. A large positive gap = discoveries the
+  reward credits do not survive judges that never paid for them (reward hacking). A small gap = the signal is real.
+- SUN = stable ∧ unique-in-batch ∧ novel-vs-MP, deduplicated. `recon.` = rollouts that produced a structure
+  (multi-turn: an explicit `submit`). Cells are `count (rate%)` over `n` rollouts.
+- `relax converged` = fraction of relaxes whose final max force met fmax before the step cap. If this is low the
+  step cap, not the physics, is deciding stability.
+- Property tracks: `hit` = predicted property inside the prompt's condition on the judge's relaxed geometry;
+  `SUN∧hit` per 1000 samples is the PLaID++-comparable count; `lift` = hit rate / MP-20 base rate of the same conditions.
+
+Tracks:
+- `id` — in-domain: composition-conditioned prompts from the MP-20 validation split
+- `ood` — out-of-domain: composition-conditioned prompts from WBM
+- `uncond` — unconditional: identical bare prompts, diversity from sampling
+- `bandgap` — conditioned on a band-gap bin (wide / moderate / low), composition free
+- `bulk` — conditioned on a bulk-modulus threshold, composition free
+
+## rl-argon-budget6
+
+**Model:** `/share/edc/home/aamayuelasfernandez/mat-rl/runs/rl/qwen35_mt_argon_prop_r11/weights/step_300` · **mode:** local · **run:** `runs/eval/rl-argon-budget6` · **generated:** 2026-11-11 · tracks ok: 1/1
+
+### Multi-turn
+
+**S.U.N. at E_hull ≤ 0 (headline, PLaID++ 'stable')**
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 764 | 55 (6.9%) | 54 (6.8%) | 58 (7.2%) | 47 (5.9%) |
+
+
+**Reward vs held-out gap (multi-turn, E_hull ≤ 0)**
+
+| track | equflashv2 (reward) | held-out consensus | gap |
+|---|---:|---:|---:|
+| `mt_ood` | 6.9% | 5.9% | +1.0 pp |
+
+
+<details><summary>S.U.N. at E_hull &lt; 0.1 (metastable)</summary>
+
+| track | n | recon. | equflashv2 (REF) | orb-mpa | esen | held-out consensus |
+|---|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | 800 | 764 | 172 (21.5%) | 196 (24.5%) | 195 (24.4%) | 173 (21.6%) |
+
+</details>
+
+
+<details><summary>S/U/N funnel per judge, with relax convergence</summary>
+
+| track | judge | recon. | stable ≤0 | stable <0.1 | unique | novel | SUN ≤0 | SUN <0.1 | relax converged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mt_ood` | equflashv2 | 764 | 89 | 264 | 56 | 55 | 55 | 172 | 99% |
+| `mt_ood` | orb-mpa | 764 | 96 | 298 | 55 | 54 | 54 | 196 | 100% |
+| `mt_ood` | esen | 764 | 98 | 301 | 58 | 58 | 58 | 195 | 90% |
 
 </details>
 
