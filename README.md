@@ -17,8 +17,14 @@ their band gap, and submits one.
 | SFT data from Gemini 3.1 Pro | [Qwen3.5-4B-MatRL-MT-SFT](https://huggingface.co/amayuelas/Qwen3.5-4B-MatRL-MT-SFT) | [Qwen3.5-4B-MatRL-MT-RL](https://huggingface.co/amayuelas/Qwen3.5-4B-MatRL-MT-RL) |
 | SFT data from Gemini 4 Argon | [Qwen3.5-4B-MatRL-MT-SFT-Argon](https://huggingface.co/amayuelas/Qwen3.5-4B-MatRL-MT-SFT-Argon) | [Qwen3.5-4B-MatRL-MT-RL-Argon](https://huggingface.co/amayuelas/Qwen3.5-4B-MatRL-MT-RL-Argon) |
 
-The Gemini 3.1 Pro episodes are at
-[amayuelas/matrl-sft-mt](https://huggingface.co/datasets/amayuelas/matrl-sft-mt).
+Data:
+
+- [matrl-sft-mt](https://huggingface.co/datasets/amayuelas/matrl-sft-mt): the 1,123 Gemini 3.1 Pro SFT episodes
+- [matrl-sft-mt-argon](https://huggingface.co/datasets/amayuelas/matrl-sft-mt-argon): the 1,312 Gemini 4 Argon SFT episodes
+- [matrl-structures](https://huggingface.co/datasets/amayuelas/matrl-structures): the generated structures, before and
+  after relaxation with each potential
+
+Everything is in one [Hugging Face collection](https://huggingface.co/collections/amayuelas/matrl-6b363e4c95c8d86d8256bf84).
 
 S.U.N. (stable, unique, novel) rate in %, in-domain (MP-20) / out-of-domain (WBM),
 800 episodes each. A structure is stable only if both Orb-v3 and eSEN agree.
@@ -111,6 +117,7 @@ collect new ones:
 
 ```bash
 hf download amayuelas/matrl-sft-mt --repo-type dataset --local-dir datasets/gemini31
+hf download amayuelas/matrl-sft-mt-argon --repo-type dataset --local-dir datasets/argon
 
 # or: 2,000 teacher episodes, filtered, balanced and cut to the context length
 bash scripts/run_reward_replicas.sh --replicas 6 --gpus 0,1,2,3,4,5 --with-bandgap 5
@@ -158,7 +165,7 @@ trained without a bulk-modulus signal. The Argon-data runs were not affected.
 
 "Plot data" means that the figure can be drawn from the files here, and "results only" that the
 final numbers are here; recomputing them needs the episodes or relaxed structures that
-`evals/run.py` writes. In `results/`, `sft-mt-r9` and `rl-mt-r9-200` are the Gemini 3.1 Pro
+`evals/run.py` writes (the relaxed structures are also in `matrl-structures`, in Parquet). In `results/`, `sft-mt-r9` and `rl-mt-r9-200` are the Gemini 3.1 Pro
 pair, and `sft-mt-argon-4b` and `rl-mt-argon-4b-300` the Gemini 4 Argon pair.
 
 MEGNet needs its own environment:
