@@ -137,7 +137,8 @@ class StabilityMultiTurnEnv(vf.StatefulToolEnv):
                     notes.append(
                         f"[Submit now] Only {remaining} turn(s) left. Submit "
                         "a Pb-free ABX3 candidate that has ALREADY completed "
-                        "evaluate_structure and predict_band_gap successfully. "
+                        "evaluate_structure and then predict_band_gap "
+                        "successfully. "
                         "The submit guard rejects missing evidence."
                     )
                 else:
@@ -248,8 +249,10 @@ def _format_multiturn_system_prompt(
             "For Pb-free-perovskite tasks only, submit is accepted only for "
             "a parsed Pb-free ternary ABX3 candidate that has already "
             "completed both evaluate_structure and predict_band_gap "
-            "successfully. Run those tools in an earlier tool round; do not "
-            "submit an unevaluated or unmeasured candidate.\n"
+            "successfully, in that order: the band gap must be predicted on "
+            "the relaxed structure that evaluate_structure produces. Run "
+            "those tools in an earlier tool round; do not submit an "
+            "unevaluated or unmeasured candidate.\n"
         )
     if suffix:
         prompt = f"{prompt.rstrip()}\n\n{suffix.strip()}\n"

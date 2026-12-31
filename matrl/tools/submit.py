@@ -92,6 +92,16 @@ def submission_rejection_reason(
             "Pb-free perovskite submission rejected: call predict_band_gap "
             "for this candidate successfully before submitting"
         )
+    # The gap must describe the same cell whose stability and novelty were
+    # measured. predict_band_gap reads the relaxed cell only once
+    # evaluate_structure has produced one; a gap taken earlier is for the
+    # unrelaxed proposal.
+    if evaluation.get("relaxed") and properties.get("band_gap_structure") != "relaxed":
+        return (
+            "Pb-free perovskite submission rejected: the band gap was "
+            "predicted before relaxation; call predict_band_gap again now "
+            "that evaluate_structure has relaxed this candidate"
+        )
     return None
 
 

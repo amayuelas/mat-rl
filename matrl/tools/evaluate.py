@@ -119,7 +119,9 @@ def make_evaluate_tool(
         try:
             sim, nearest = await ref_db.max_similarity(struct)
         except Exception as e:
-            sim, nearest = 0.0, None
+            # None, not 0.0: a failed lookup is "novelty unknown", and 0.0
+            # would read as "maximally novel" to the agent and to scoring.
+            sim, nearest = None, None
             chgnet_res = {**chgnet_res, "similarity_error": str(e)}
 
         hhi = round(hhi_from_structure(struct), 4)
@@ -128,7 +130,7 @@ def make_evaluate_tool(
         evaluations: dict[str, Any] = state.setdefault("evaluations", {})
         record = {
             **chgnet_res,
-            "max_similarity_to_known": float(sim),
+            "max_similarity_to_known": None if sim is None else float(sim),
             "nearest_known": nearest,
             "hhi": hhi,
         }
@@ -149,7 +151,12 @@ def make_evaluate_tool(
             "formation_energy": record.get("formation_energy"),
             "e_above_hull": record.get("e_above_hull"),
             "relaxed": bool(record.get("relaxed", False)),
-            "max_similarity_to_known": float(sim),
+            "max_similarity_to_known": record["max_similarity_to_known"],
+            **(
+                {"similarity_error": record["similarity_error"]}
+                if "similarity_error" in record
+                else {}
+            ),
             "nearest_known": nearest,
             "hhi": hhi,
             "evaluations_remaining": total_budget - state["evaluations_used"],

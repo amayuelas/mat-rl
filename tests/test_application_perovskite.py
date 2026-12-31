@@ -1,8 +1,7 @@
 """Lead-free perovskite application track: builder, constraint, metrics.
 
-No network, no matgl: references are injected and band gaps are faked. The
-surrogate itself is exercised by scripts/pb_free_perovskite_eval.py at run
-time (its worker runs in the isolated band-gap venv).
+No network, no MatterSim: references are injected and band gaps are faked.
+Scoring is exercised on synthetic transcripts shaped like vf-eval output.
 """
 
 from __future__ import annotations
@@ -19,13 +18,16 @@ from matrl.data.applications import (
 )
 from matrl.metrics.application import (
     band_gap_hit,
-    compute_application_metrics,
     is_abx3,
     is_pb_free,
+    replay_rollout,
+    summarize,
 )
 from matrl.metrics.sun import constraint_satisfied
 from matrl.rubrics.multiturn import submission_reward
+from matrl.tools.evaluate import make_evaluate_tool
 from matrl.tools.submit import make_submit_tool
+from matrl.wyckoff.serialize import structure_to_wyckoff_text
 
 _REFS = [
     {"formula": "CsPbI3", "band_gap": 1.50, "spacegroup_number": 221},
@@ -213,41 +215,178 @@ async def test_strict_application_trailing_submit_uses_same_guard():
     assert state["trailing_submit"] is True
 
 
-# --- aggregation -------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_application_submit_guard_requires_gap_on_relaxed_cell():
+    submit = make_submit_tool(strict_application_submit=True)
+    state = _submit_state(_perovskite())
+    state["evaluations"]["c0"] = {"e_above_hull": 0.03, "relaxed": True}
+    state["properties"]["c0"] = {"band_gap_ev": 1.42, "band_gap_structure": "proposed"}
+    out = await submit("c0", state=state)
+    assert out["submitted"] is False
+    assert "before relaxation" in out["reason"]
+
+    state["properties"]["c0"]["band_gap_structure"] = "relaxed"
+    out = await submit("c0", state=state)
+    assert out["submitted"] is True
 
 
-def test_compute_application_metrics_success_chain():
-    info = {
-        "target_type": "pb_free_perovskite",
-        "forbidden_elements": ["Pb"],
-        "target_band_gap": 1.50,
-        "band_gap_tolerance": 0.2,
-        "reference_formula": "CsPbI3",
-    }
-    structures = [
-        _perovskite("Cs", "Sn", "I"),   # pb-free, abx3, gap hit -> full success
-        _perovskite("Cs", "Pb", "I"),   # Pb: hard-constraint fail, gap irrelevant
-        _perovskite("Cs", "Sn", "Br"),  # pb-free, abx3, gap miss
-        _na_cl(),                        # pb-free, not abx3, gap hit -> gap_hit only
-        None,                            # not reconstructed
-    ]
-    gaps = [1.45, 1.50, 2.60, 1.60, None]
-    m = compute_application_metrics(structures, [info] * 5, gaps).as_dict()
-    assert m["n"] == 5
-    assert m["reconstructed"] == 4
-    assert m["pb_free"] == 3
-    assert m["abx3"] == 3
-    assert m["gap_scored"] == 4
-    # Pb-containing hit does NOT count; NaCl hit counts as gap_hit only.
-    assert m["gap_hit"] == 2
+class _Chg:
+    async def score(self, structure):
+        return {"formation_energy": -1.0, "e_above_hull": 0.02, "valid": True}
+
+
+class _BrokenRef:
+    async def max_similarity(self, structure):
+        raise RuntimeError("reference db down")
+
+
+@pytest.mark.asyncio
+async def test_failed_similarity_is_unknown_not_novel(monkeypatch):
+    monkeypatch.setenv("MATRL_EVALUATE_RELAX", "0")
+    evaluate = make_evaluate_tool(chgnet=_Chg(), ref_db=_BrokenRef(), budget=2)
+    state = _submit_state(_perovskite())
+    out = await evaluate("c0", state=state)
+    assert out["max_similarity_to_known"] is None
+    assert "reference db down" in out["similarity_error"]
+    assert state["evaluations"]["c0"]["max_similarity_to_known"] is None
+
+
+# --- transcript scoring -------------------------------------------------------
+
+_INFO = {
+    "target_type": "pb_free_perovskite",
+    "forbidden_elements": ["Pb"],
+    "target_band_gap": 1.50,
+    "band_gap_tolerance": 0.2,
+    "reference_formula": "CsPbI3",
+}
+
+
+class _Transcript:
+    """Builds a vf-eval-shaped completion: assistant tool calls (saved as a
+    string of JSON strings, like results.jsonl) and repr'd tool results."""
+
+    def __init__(self):
+        self.msgs: list[dict] = []
+        self._n = 0
+
+    def call(self, name, args, result=None):
+        self._n += 1
+        cid = f"call-{self._n}"
+        tc = json.dumps({"id": cid, "name": name, "arguments": json.dumps(args)})
+        self.msgs.append(
+            {"role": "assistant", "content": "", "tool_calls": repr([tc])}
+        )
+        if result is not None:
+            self.msgs.append(
+                {"role": "tool", "tool_call_id": cid, "content": repr(result)}
+            )
+        return self
+
+    def propose(self, cid, structure):
+        return self.call(
+            "propose_structure",
+            {"wyckoff_text": structure_to_wyckoff_text(structure)},
+            {"candidate_id": cid, "valid": True, "reason": None},
+        )
+
+    def evaluate(self, cid, e_hull=0.02, sim=0.5, **extra):
+        return self.call(
+            "evaluate_structure", {"candidate_id": cid},
+            {"candidate_id": cid, "e_above_hull": e_hull, "relaxed": True,
+             "max_similarity_to_known": sim, **extra},
+        )
+
+    def gap(self, cid, gap, structure="relaxed"):
+        return self.call(
+            "predict_band_gap", {"candidate_id": cid},
+            {"candidate_id": cid, "band_gap_ev": gap, "structure": structure},
+        )
+
+    def submit(self, cid, accepted=True, reason=None):
+        return self.call(
+            "submit", {"candidate_id": cid},
+            {"submitted": accepted, "candidate_id": cid, "reason": reason},
+        )
+
+
+def test_replay_full_success():
+    t = (_Transcript().propose("c0", _perovskite("Cs", "Sn", "I"))
+         .evaluate("c0").gap("c0", 1.45).submit("c0"))
+    row = replay_rollout(t.msgs, _INFO)
+    assert row["accepted"] and row["accepted_via"] == "tool"
+    assert row["formula"] == "CsSnI3"
+    assert row["abs_gap_error"] == pytest.approx(0.05)
+    assert row["full_success"] is True
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "failed"),
+    [
+        ({"e_hull": 0.1}, "stable"),          # threshold is strict
+        ({"sim": 0.9}, "novel"),              # threshold is strict
+        ({"sim": None, "similarity_error": "down"}, "novel"),
+    ],
+)
+def test_replay_thresholds(kwargs, failed):
+    t = (_Transcript().propose("c0", _perovskite("Cs", "Sn", "I"))
+         .evaluate("c0", **kwargs).gap("c0", 1.45).submit("c0"))
+    row = replay_rollout(t.msgs, _INFO)
+    assert row["accepted"] and row[failed] is False and row["full_success"] is False
+
+
+def test_replay_substitution_discards_old_measurements():
+    # Measure CsSnI3, substitute Sn -> Ge, then a trailing submit: the old
+    # measurements belong to another material, so the guard must refuse it.
+    t = (_Transcript().propose("c0", _perovskite("Cs", "Sn", "I"))
+         .evaluate("c0").gap("c0", 1.45))
+    t.call("substitute_element",
+           {"candidate_id": "c0", "site_index": 1, "new_element": "Ge"},
+           {"candidate_id": "c0", "valid": True, "reason": None,
+            "site_index": 1, "new_element": "Ge"})
+    t.call("submit", {"candidate_id": "c0"})  # final message, never executed
+    row = replay_rollout(t.msgs, _INFO)
+    assert row["accepted"] is False
+    assert any("evaluate_structure" in r for r in row["submit_rejections"])
+
+
+def test_replay_trailing_submit_with_evidence_is_accepted():
+    t = (_Transcript().propose("c0", _perovskite("Cs", "Sn", "I"))
+         .evaluate("c0").gap("c0", 1.45))
+    t.call("submit", {"candidate_id": "c0"})
+    row = replay_rollout(t.msgs, _INFO)
+    assert row["accepted_via"] == "trailing" and row["full_success"] is True
+
+
+def test_replay_never_backfills_without_submission():
+    t = (_Transcript().propose("c0", _perovskite("Cs", "Sn", "I"))
+         .evaluate("c0").gap("c0", 1.45)
+         .submit("c0", accepted=False, reason="nope"))
+    t.msgs.append({"role": "assistant", "content": "done"})
+    row = replay_rollout(t.msgs, _INFO)
+    assert row["accepted"] is False and row["full_success"] is False
+    assert row["submit_rejections"] == ["nope"]
+
+
+def test_summarize_rates_over_all_rollouts():
+    ok = (_Transcript().propose("c0", _perovskite("Cs", "Sn", "I"))
+          .evaluate("c0").gap("c0", 1.45).submit("c0"))
+    miss = (_Transcript().propose("c0", _perovskite("Cs", "Sn", "Br"))
+            .evaluate("c0").gap("c0", 2.0).submit("c0"))
+    none = _Transcript().propose("c0", _perovskite("Cs", "Pb", "I"))
+    none.call("evaluate_structure", {"candidate_id": "c0"},
+              {"error": "stability scoring failed", "evaluations_remaining": 5})
+    rows = [replay_rollout(t.msgs, _INFO) for t in (ok, miss, none)]
+    m = summarize(rows, [True, True, False])
+    assert m["rollouts"] == 3 and m["completed"] == 2 and m["accepted"] == 2
+    assert m["gap_hit_rate"] == pytest.approx(1 / 3, abs=1e-4)
     assert m["full_success"] == 1
-    assert m["full_success_rate"] == pytest.approx(0.2)
-    per = m["per_reference"]["CsPbI3"]
-    assert per["n"] == 5 and per["full_success"] == 1
-    # |ΔEg| over scored rows: 0.05, 0.0, 1.1, 0.1 -> median of sorted [0,.05,.1,1.1]
-    assert m["abs_gap_err_median"] == pytest.approx(0.1)
+    assert m["median_abs_gap_error"] == pytest.approx(0.275)  # median(0.05, 0.5)
+    assert m["proposal_pb_free_rate"] == pytest.approx(2 / 3, abs=1e-4)
+    assert m["tool_errors"] == {"evaluate_structure": 1}
+    assert m["per_reference"]["CsPbI3"]["rollouts"] == 3
 
 
-def test_metrics_tolerate_empty_run():
-    m = compute_application_metrics([], [], []).as_dict()
-    assert m["n"] == 0 and m["full_success_rate"] is None
+def test_summarize_empty_run():
+    m = summarize([], [])
+    assert m["rollouts"] == 0 and m["full_success_rate"] is None

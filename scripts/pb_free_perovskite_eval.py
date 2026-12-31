@@ -1,221 +1,145 @@
 #!/usr/bin/env python
-"""Application eval: lead-free perovskite discovery (band-gap matched, no Pb).
+"""Application eval: Pb-free perovskite discovery, scored per the protocol.
 
-Objective: candidates whose predicted band gap falls within ±tolerance
-(default 0.2 eV) of a known Pb-containing perovskite's gap, while containing
-no lead. Reports, per run and per reference target: reconstruction rate,
-Pb-free rate (hard constraint), ABX3-stoichiometry rate, |ΔEg| stats, and the
-success rates (gap hit; full success = Pb-free ∧ ABX3 ∧ gap hit). S.U.N. on
-the same rollouts comes from scripts/sun_from_eval.py as usual.
-
-Band gaps come from matgl's pretrained MEGNet-BandGap-mfi-MP-2019.4.1 (PBE
-fidelity), which lives in its own venv (bash scripts/setup_band_gap_env.sh —
-matgl pins its own torch; same isolation pattern as the MLIP backends). This
-script shells out to that venv via its --worker mode. Reference targets are
-scored by the SAME surrogate so systematic bias cancels in the difference —
-never mix surrogate candidate gaps with DFT reference numbers.
+Scores multi-turn rollouts of the ``pb_free_perovskite`` track against
+docs/PB_FREE_PEROVSKITE_PROTOCOL.md. Everything is read from the saved
+transcripts — the ``evaluate_structure`` and ``predict_band_gap`` results the
+agent obtained in-episode — so the candidate gaps are on the same MatterSim
+scale (weights/band_gap.pt) as the reference targets and nothing is
+re-predicted. See matrl.metrics.application.replay_rollout for how a
+submission and its evidence are recovered.
 
 Usage:
-  # one-time: build the reference table (targets for the eval prompts)
-  .venv/bin/python scripts/pb_free_perovskite_eval.py --build-refs
+  # score one or more runs (results.jsonl files, or dirs searched recursively)
+  .venv/bin/python scripts/pb_free_perovskite_eval.py \\
+      runs/smoke-pb-free-perovskite-strict --out runs/smoke-pb-free-perovskite-strict/app
 
-  # score eval runs (same st:/mt: specs as sun_from_eval)
-  .venv/bin/python scripts/pb_free_perovskite_eval.py mt:runs/eval-X/mt_app
+  # rebuild the reference table from a running band-gap server
+  MATRL_BAND_GAP_URL=http://127.0.0.1:8306/band_gap \\
+      .venv/bin/python scripts/pb_free_perovskite_eval.py --build-refs
 
-  # tolerance sweep is free — gaps are computed once
-  .venv/bin/python scripts/pb_free_perovskite_eval.py --tolerance 0.5 mt:...
+--out writes summary.json (the minimum report) and candidates.jsonl (one row
+per rollout: formula, e_above_hull, similarity, predicted gap, target, abs
+error, and why it failed).
 """
 
 from __future__ import annotations
 
 import argparse
-import glob
+import asyncio
 import json
-import os
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-FIDELITY_PBE = 0  # MEGNet-mfi state index for the PBE fidelity
+sys.path.insert(0, str(REPO_ROOT))
 
 
-# ------------------------------------------------------------- worker ------
-# Runs INSIDE the band-gap venv (matgl + pymatgen only; no matrl imports).
+def find_results(specs: list[str]) -> list[Path]:
+    paths: list[Path] = []
+    for spec in specs:
+        p = Path(spec)
+        if p.is_file():
+            paths.append(p)
+        elif p.is_dir():
+            found = sorted(p.rglob("results.jsonl"))
+            if not found:
+                raise SystemExit(f"no results.jsonl under {p}")
+            paths.extend(found)
+        else:
+            raise SystemExit(f"not found: {p}")
+    return paths
 
 
-def worker_main(payload_path: str) -> None:
-    import matgl  # noqa: PLC0415
-    import torch  # noqa: PLC0415
-    from pymatgen.core import Structure  # noqa: PLC0415
-
-    payload = json.loads(Path(payload_path).read_text())
-    model = matgl.load_model(payload.get("model", "MEGNet-BandGap-mfi-MP-2019.4.1"))
-    state = torch.tensor([int(payload.get("fidelity", FIDELITY_PBE))])
-    gaps: list[float | None] = []
-    for cif in payload["cifs"]:
-        if not cif:
-            gaps.append(None)
-            continue
+def _info(row: dict) -> dict:
+    info = row.get("info")
+    if isinstance(info, str):
         try:
-            s = Structure.from_str(cif, fmt="cif")
-            gaps.append(float(model.predict_structure(s, state_attr=state)))
-        except Exception as e:  # noqa: BLE001 — one bad cell must not kill the batch
-            print(f"worker: prediction failed: {str(e)[:200]}", file=sys.stderr)
-            gaps.append(None)
-    print(json.dumps({"gaps": gaps}))
+            info = json.loads(info)
+        except json.JSONDecodeError:
+            info = {}
+    return info if isinstance(info, dict) else {}
 
 
-# ------------------------------------------------------------- driver ------
+def score(paths: list[Path], tolerance: float | None) -> tuple[dict, list[dict]]:
+    from matrl.metrics.application import replay_rollout, summarize
 
-
-def bandgap_python() -> str:
-    p = os.environ.get("MATRL_BANDGAP_PYTHON") or str(
-        REPO_ROOT / ".mlip-envs" / "bandgap" / "bin" / "python"
-    )
-    if not os.access(p, os.X_OK):
-        raise SystemExit(
-            f"band-gap venv python not found: {p}\n"
-            "build it once: bash scripts/setup_band_gap_env.sh "
-            "(or set MATRL_BANDGAP_PYTHON)"
-        )
-    return p
-
-
-def predict_gaps(cifs: list[str | None]) -> list[float | None]:
-    """Score CIFs through the band-gap venv; returns aligned gaps (eV)."""
-    if not cifs:
-        return []
-    with tempfile.NamedTemporaryFile(
-        "w", suffix=".json", delete=False, dir=os.environ.get("TMPDIR")
-    ) as f:
-        json.dump({"cifs": cifs, "fidelity": FIDELITY_PBE}, f)
-        payload = f.name
-    try:
-        out = subprocess.run(
-            [bandgap_python(), os.path.abspath(__file__), "--worker", payload],
-            capture_output=True, text=True, timeout=3600, check=True,
-        )
-        return json.loads(out.stdout.strip().splitlines()[-1])["gaps"]
-    except subprocess.CalledProcessError as e:
-        raise SystemExit(
-            f"band-gap worker failed (exit {e.returncode}):\n{e.stderr[-2000:]}"
-        ) from e
-    finally:
-        os.unlink(payload)
+    rows, completed = [], []
+    for path in paths:
+        for line in path.open():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            info = _info(r)
+            if info.get("target_type") != "pb_free_perovskite":
+                continue
+            if tolerance is not None:
+                info["band_gap_tolerance"] = tolerance
+            out = replay_rollout(r.get("completion") or [], info)
+            out["source"] = str(path)
+            out["example_id"] = r.get("example_id")
+            rows.append(out)
+            completed.append(bool(r.get("is_completed", True)) and not r.get("error"))
+    if not rows:
+        raise SystemExit("no pb_free_perovskite rollouts found")
+    return summarize(rows, completed), rows
 
 
 def build_refs(out_path: Path) -> None:
-    """ReferenceDB structures -> surrogate gaps -> cached reference table."""
-    import asyncio
-
+    """ReferenceDB structures -> MatterSim gaps (via the band-gap server)."""
     import matrl  # noqa: F401  (.env autoload)
     from matrl.data.applications import (
         PB_PEROVSKITE_REFERENCE_FORMULAS,
         PEROVSKITE_SPACEGROUP_PREFERENCE,
     )
     from matrl.evaluators.reference_db import build_ref_db
+    from matrl.evaluators.remote_band_gap import RemoteBandGapEvaluator
 
-    async def _fetch():
+    async def _run():
         db = build_ref_db()
-        picked = []
+        evaluator = RemoteBandGapEvaluator()
+        evaluator.check_server()
+        refs = []
         for formula in PB_PEROVSKITE_REFERENCE_FORMULAS:
             rows = [r for r in await db.lookup(formula) if r.get("structure")]
             if not rows:
-                print(f"[refs] {formula}: no reference structures found", file=sys.stderr)
+                print(f"[refs] {formula}: no reference structures", file=sys.stderr)
                 continue
             row = next(
                 (r for spg in PEROVSKITE_SPACEGROUP_PREFERENCE
                  for r in rows if r.get("spacegroup_number") == spg),
                 rows[0],
             )
-            picked.append((formula, row))
-        return picked
+            gap = (await evaluator.score(row["structure"]))["band_gap_ev"]
+            refs.append({
+                "formula": formula,
+                "band_gap": round(float(gap), 6),
+                "mp_id": row.get("mp_id"),
+                "spacegroup_number": row.get("spacegroup_number"),
+                "gap_scale": "MatterSim fine-tuned head: weights/band_gap.pt",
+            })
+        return refs
 
-    picked = asyncio.run(_fetch())
-    cifs = [row["structure"].to(fmt="cif") for _, row in picked]
-    print(f"[refs] scoring {len(cifs)} reference structures with the surrogate ...")
-    gaps = predict_gaps(cifs)
-    refs = [
-        {
-            "formula": formula,
-            "band_gap": round(gap, 3) if gap is not None else None,
-            "mp_id": row.get("mp_id"),
-            "spacegroup_number": row.get("spacegroup_number"),
-            "gap_scale": "MEGNet-BandGap-mfi PBE (surrogate)",
-        }
-        for (formula, row), gap in zip(picked, gaps)
-    ]
+    refs = asyncio.run(_run())
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps({"references": refs}, indent=2))
+    out_path.write_text(json.dumps({"references": refs}, indent=2) + "\n")
     print(json.dumps({"references": refs}, indent=2))
     print(f"[refs] wrote {out_path}")
 
 
-def score_runs(specs: list[str], tolerance: float | None) -> None:
-    import matrl  # noqa: F401
-    from matrl.metrics.application import compute_application_metrics
-
-    sys.path.insert(0, str(REPO_ROOT / "scripts"))
-    from sun_from_eval import reconstruct_mt, reconstruct_st  # noqa: PLC0415
-
-    summary = {}
-    for spec in specs:
-        kind, run_dir = spec.split(":", 1)
-        path = sorted(glob.glob(f"{run_dir}/evals/*/*/results.jsonl"))[-1]
-        rows = [json.loads(line) for line in open(path)]
-        if kind == "st":
-            structs = [reconstruct_st(r.get("completion") or []) for r in rows]
-        else:
-            structs = [reconstruct_mt(r.get("completion") or []) for r in rows]
-        infos = []
-        for r in rows:
-            info = r.get("info")
-            if isinstance(info, str):
-                try:
-                    info = json.loads(info)
-                except json.JSONDecodeError:
-                    info = {}
-            infos.append(info if isinstance(info, dict) else {})
-        if tolerance is not None:
-            for info in infos:
-                info["band_gap_tolerance"] = tolerance
-
-        cifs = []
-        for s in structs:
-            try:
-                cifs.append(s.to(fmt="cif") if s is not None else None)
-            except Exception:  # noqa: BLE001
-                cifs.append(None)
-        print(f"[{spec}] predicting band gaps for "
-              f"{sum(1 for c in cifs if c)} structures ...")
-        gaps = predict_gaps(cifs)
-
-        m = compute_application_metrics(structs, infos, gaps).as_dict()
-        name = run_dir.rstrip("/").split("runs/")[-1]
-        summary[name] = m
-        print(name, "->", json.dumps(m), flush=True)
-    print("\n=== FINAL ===")
-    print(json.dumps(summary, indent=2))
-
-
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("specs", nargs="*", help="run specs like mt:runs/eval-X/mt_app")
-    p.add_argument("--build-refs", action="store_true",
-                   help="build + cache the reference band-gap table, then exit")
-    p.add_argument("--refs-out", default=None,
-                   help="reference table path (default: cache/applications/...)")
+    p.add_argument("specs", nargs="*", help="results.jsonl files or run dirs")
+    p.add_argument("--out", default=None,
+                   help="dir for summary.json + candidates.jsonl")
     p.add_argument("--tolerance", type=float, default=None,
                    help="override the per-row band-gap tolerance (eV)")
-    p.add_argument("--worker", metavar="PAYLOAD_JSON",
-                   help=argparse.SUPPRESS)  # internal: runs inside bandgap venv
+    p.add_argument("--build-refs", action="store_true",
+                   help="rebuild the reference table from the band-gap server")
+    p.add_argument("--refs-out", default=None,
+                   help="reference table path (default: cache/applications/...)")
     args = p.parse_args()
 
-    if args.worker:
-        worker_main(args.worker)
-        return
     if args.build_refs:
         from matrl.data.applications import default_reference_table_path
 
@@ -223,8 +147,18 @@ def main() -> None:
                    else default_reference_table_path())
         return
     if not args.specs:
-        p.error("give run specs (mt:runs/...) or --build-refs")
-    score_runs(args.specs, args.tolerance)
+        p.error("give results.jsonl files / run dirs, or --build-refs")
+
+    summary, rows = score(find_results(args.specs), args.tolerance)
+    print(json.dumps(summary, indent=2))
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        with (out / "candidates.jsonl").open("w") as f:
+            for r in rows:
+                f.write(json.dumps(r) + "\n")
+        print(f"wrote {out}/summary.json and {out}/candidates.jsonl")
 
 
 if __name__ == "__main__":

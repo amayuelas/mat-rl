@@ -92,11 +92,20 @@ export MACE_DEVICE=cpu
   }'
 ```
 
-Inspect the generated `results.jsonl`. An accepted submission must be Pb-free,
-ternary ABX3, and have earlier successful `evaluate_structure` and
-`predict_band_gap` records. Scientific success additionally requires
-`e_above_hull < 0.1`, similarity below `0.9`, and absolute gap error at most
-`0.2 eV`.
+An accepted submission must be Pb-free, ternary ABX3, and have earlier
+successful `evaluate_structure` and then `predict_band_gap` records (the gap
+must be predicted on the relaxed structure). Scientific success additionally
+requires `e_above_hull < 0.1`, similarity below `0.9`, and absolute gap error
+at most `0.2 eV`. Score the run:
+
+```bash
+.venv/bin/python scripts/pb_free_perovskite_eval.py \
+  runs/smoke-pb-free-perovskite-strict \
+  --out runs/smoke-pb-free-perovskite-strict/app
+```
+
+`summary.json` is the protocol's minimum report; `candidates.jsonl` has one
+row per rollout.
 
 For a six-rollout pilot, set `pb_free_perovskite_eval_n` to `2`,
 `--num-examples` to `6`, and use a new output directory.

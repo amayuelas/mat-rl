@@ -2,23 +2,19 @@
 
 Objective (2026-07, project decision): identify candidate materials whose
 predicted band gaps match those of known lead-containing perovskites, under
-the strict constraint that candidates contain NO lead. Success metric: band
-gap within ±``tolerance`` eV of the reference target (plus the standard
-S.U.N. metrics on the same rollouts).
+the strict constraint that candidates contain NO lead. Success criteria and
+the minimum report: docs/PB_FREE_PEROVSKITE_PROTOCOL.md.
 
-Band-gap scale: both the reference targets and the generated candidates are
-scored with the SAME surrogate (matgl ``MEGNet-BandGap-mfi-MP-2019.4.1``,
-PBE fidelity — see ``scripts/pb_free_perovskite_eval.py``). Same-model
-differences cancel the surrogate's systematic bias, which is what makes a
-±0.2 eV tolerance meaningful; the surrogate's ABSOLUTE error vs DFT is
-~0.3 eV, so never compare a surrogate candidate gap against a DFT reference
-number directly. Additional properties (e.g. optical absorption) are out of
-scope: they are not represented in the MP-20 training data.
+Band-gap scale: the reference targets and the candidates are both predicted
+by the same MatterSim head (``weights/band_gap.pt``, served by
+scripts/band_gap_server.py) — the candidates in-episode through
+``predict_band_gap``. Same-model differences cancel the predictor's
+systematic bias, which is what makes a ±0.2 eV tolerance meaningful; never
+compare a predicted candidate gap against a DFT or experimental number.
 
-Reference table: built once by ``scripts/pb_free_perovskite_eval.py
---build-refs`` (ReferenceDB structures -> surrogate gaps) and cached as JSON;
-``build_pb_free_perovskite_eval_set`` reads the cache so dataset construction
-needs neither network nor the matgl venv.
+Reference table: cached JSON, rebuilt with ``scripts/pb_free_perovskite_eval.py
+--build-refs`` against a running band-gap server, so dataset construction
+needs neither network nor MatterSim.
 """
 
 from __future__ import annotations
@@ -35,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 # Known Pb-containing perovskites used as band-gap targets: the inorganic
 # halide trio (CsPbX3, the photovoltaic family — inorganic analogs of
-# MAPbX3), spanning ~1.5-2.3 eV on the surrogate-PBE scale. The oxide
+# MAPbX3), spanning ~1.4-2.2 eV on the MatterSim scale. The oxide
 # ferroelectrics (PbTiO3/PbZrO3) are absent from the reference DB snapshot
 # (checked 2026-07: 198/105 Pb-Ti-O / Pb-Zr-O chemsys rows, zero exact
 # formula matches) — add explicit reference rows if you need them.
@@ -49,7 +45,7 @@ PB_PEROVSKITE_REFERENCE_FORMULAS = [
 # the reference DB. Cubic aristotype (Pm-3m, 221) FIRST: every CsPbX3 has
 # one, it is unambiguously the perovskite arrangement (Pnma 62 also matches
 # the non-perovskite delta phase of CsPbI3), and the resulting targets order
-# physically (I 1.50 < Br 2.16 < Cl 2.28 eV). Recorded in the reference
+# physically (I 1.41 < Br 1.74 < Cl 2.20 eV). Recorded in the reference
 # table so the choice is auditable.
 PEROVSKITE_SPACEGROUP_PREFERENCE = (221, 62, 140, 99, 127)
 
@@ -80,7 +76,8 @@ def load_reference_table(path: str | Path | None = None) -> list[dict[str, Any]]
         raise FileNotFoundError(
             f"Pb-perovskite reference table not found: {p}. Build it once with\n"
             "  .venv/bin/python scripts/pb_free_perovskite_eval.py --build-refs\n"
-            "(needs the band-gap venv: bash scripts/setup_band_gap_env.sh)"
+            "(needs a band-gap server: scripts/band_gap_server.py, with "
+            "MATRL_BAND_GAP_URL pointing at it)"
         )
     refs = json.loads(p.read_text())["references"]
     ok = [r for r in refs if r.get("band_gap") is not None]
@@ -97,7 +94,7 @@ def build_pb_free_perovskite_eval_set(
 ) -> Dataset:
     """Eval track: ``n_per_reference`` identical prompts per reference target.
 
-    ``references`` rows need ``formula`` and ``band_gap`` (eV, surrogate-PBE
+    ``references`` rows need ``formula`` and ``band_gap`` (eV, MatterSim
     scale); omitted -> the cached table. Like the unconditional track, all
     within-target diversity comes from sampling; ``seed`` is recorded in
     ``info`` only.
