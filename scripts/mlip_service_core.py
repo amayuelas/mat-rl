@@ -1,13 +1,10 @@
 """Framework-free core of the MLIP scoring/relaxation service.
 
-Extracted from scripts/modal_mlip_server.py so the same backend code can run
-either inside Modal containers (scripts/modal_mlip_server.py, the thin
-wrapper) or on a bare cluster GPU behind a plain FastAPI/uvicorn process
-(scripts/local_mlip_server.py). This module imports NO modal and NO fastapi:
-only stdlib at import time; heavy deps (ase, torch, torch-sim, orb-models,
-fairchem) are imported lazily inside methods, exactly as before.
+Holds the backend code served by scripts/local_mlip_server.py. Only the stdlib
+is imported at import time; heavy deps (ase, torch, torch-sim, orb-models,
+fairchem) are imported lazily inside methods.
 
-Request/response contract (unchanged from the Modal service):
+Request/response contract:
 
   serve_score({"cifs": [...]})
       -> {"backend", "energies_ev": [float|None,...], "errors": {"<i>": msg},
@@ -468,7 +465,7 @@ class _RelaxDispatcher:
 
 
 def _hf_download(repo: str, filename: str, token: str | None) -> str:
-    """hf_hub_download with a direct-URL fallback (mirrors modal_bench_mlips.py)."""
+    """hf_hub_download with a direct-URL fallback."""
     import huggingface_hub
     from huggingface_hub import hf_hub_download
 
@@ -494,8 +491,8 @@ def _hf_download(repo: str, filename: str, token: str | None) -> str:
 
         url = f"https://huggingface.co/{repo}/resolve/main/{filename}"
         # Under Modal this resolves to /root/.cache/huggingface (the mounted
-        # volume) exactly as before; on a cluster export HF_HOME so it lands
-        # on /share instead of the local disk.
+        # volume) exactly as before; on a cluster export HF_HOME to choose
+        # where it lands.
         cache_root = os.environ.get(
             "HF_HOME", os.path.expanduser("~/.cache/huggingface")
         )

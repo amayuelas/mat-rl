@@ -21,7 +21,7 @@ Deployment (one-time venv, then launch on a reserved GPU):
     uv pip install --python .mlip-envs/mattersim/bin/python \
         "mattersim>=1.2.3" fastapi uvicorn
 
-    export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
+    export HF_HOME=/path/to/huggingface-cache
     CUDA_VISIBLE_DEVICES=6 .mlip-envs/mattersim/bin/python \
         scripts/band_gap_server.py --port 8306
 

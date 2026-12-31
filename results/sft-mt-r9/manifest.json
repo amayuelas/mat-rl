@@ -1,6 +1,6 @@
 {
   "name": "sft-mt-r9",
-  "model": "runs/sft/qwen35_mt_r9/weights/step_423",
+  "model": "amayuelas/Qwen3.5-4B-MatRL-MT-SFT",
   "mode": "local",
   "protocol": {
     "name": "plaidpp-500-v1",

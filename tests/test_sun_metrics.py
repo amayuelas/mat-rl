@@ -35,8 +35,8 @@ def test_sun_duplicate_collapses_count():
     ]
     m = compute_sun_metrics(records, train_structures=[])
     assert m.n_stable == 2
-    assert m.n_unique == 0
-    assert m.n_sun == 0
+    assert m.n_unique == 1  # one representative per duplicate class
+    assert m.n_sun == 1
 
 
 def test_unstable_excluded():

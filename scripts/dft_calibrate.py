@@ -76,10 +76,10 @@ def _load_dotenv(path: Path) -> None:
 
 _load_dotenv(ROOT / ".env")
 
-# QE / pseudopotential infrastructure (same as qe_validate.py).
-PSEUDO_DIR = Path("/share/edc/home/aamayuelasfernandez/pseudos/sssp")
-QE = Path("/share/edc/home/aamayuelasfernandez/qe-env/bin")
-SSSP = json.load(open("/share/edc/home/aamayuelasfernandez/pseudos/sssp.json"))
+# QE / pseudopotential infrastructure (set these for your installation).
+PSEUDO_DIR = Path(os.environ.get("SSSP_DIR", ROOT / "pseudos" / "sssp"))
+QE = Path(os.environ.get("QE_BIN", ROOT / "qe-env" / "bin"))
+SSSP = json.loads(PSEUDO_DIR.with_suffix(".json").read_text())
 MAGNETIC = {"Ni": 0.5, "Ce": 0.5, "Fe": 0.5, "Co": 0.5, "Mn": 0.5, "Cr": 0.5}
 # f-electron lanthanides/actinides + more 3d/5f metals: treat as spin-polarized
 # for convergence (they dominate the RL model's output and fail non-magnetic).

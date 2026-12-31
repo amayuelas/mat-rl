@@ -5,12 +5,12 @@ predicted band gaps match those of known lead-containing perovskites, under
 the strict constraint that candidates contain NO lead. Success criteria and
 the minimum report: docs/PB_FREE_PEROVSKITE_PROTOCOL.md.
 
-Band-gap scale: the reference targets and the candidates are both predicted
-by the same MatterSim head (``weights/band_gap.pt``, served by
-scripts/band_gap_server.py) — the candidates in-episode through
-``predict_band_gap``. Same-model differences cancel the predictor's
-systematic bias, which is what makes a ±0.2 eV tolerance meaningful; never
-compare a predicted candidate gap against a DFT or experimental number.
+Band-gap scale: candidates are predicted in-episode by the MatterSim head
+(``weights/band_gap.pt``, served by scripts/band_gap_server.py). The cached
+reference table is the one of the reported run and holds MEGNet predictions;
+rebuild it with ``--build-refs`` to put the targets on the MatterSim scale, so
+that the predictor's systematic bias cancels in the difference. Never compare a
+predicted gap against a DFT or experimental number.
 
 Reference table: cached JSON, rebuilt with ``scripts/pb_free_perovskite_eval.py
 --build-refs`` against a running band-gap server, so dataset construction
@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 # Known Pb-containing perovskites used as band-gap targets: the inorganic
 # halide trio (CsPbX3, the photovoltaic family — inorganic analogs of
-# MAPbX3), spanning ~1.4-2.2 eV on the MatterSim scale. The oxide
+# MAPbX3), spanning ~1.5-2.3 eV (MEGNet) or ~1.4-2.2 eV (MatterSim). The oxide
 # ferroelectrics (PbTiO3/PbZrO3) are absent from the reference DB snapshot
 # (checked 2026-07: 198/105 Pb-Ti-O / Pb-Zr-O chemsys rows, zero exact
 # formula matches) — add explicit reference rows if you need them.

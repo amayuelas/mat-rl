@@ -145,8 +145,7 @@ FORMULA_TEMPLATE = (
 )
 # Unconditional mode: no composition constraint. Deliberately does NOT condition
 # on atom count (a diffusion-model artifact — the LLM choosing its own cell is
-# part of what we measure). Feeds the mSUN / PLaID++ / Park&Walsh comparison;
-# see plans/matrl_eval_conditioning_plan.md §5.
+# part of what we measure). Feeds the mSUN / PLaID++ / Park&Walsh comparison.
 UNCONDITIONAL_TEMPLATE = (
     "Propose a thermodynamically stable, novel inorganic crystal structure. "
     "Maximum 20 atoms per primitive cell."

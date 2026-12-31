@@ -27,7 +27,7 @@ protocol numbers, so they are labelled as such.
 Runs in the plotting venv (.viz-venv: pymatgen, ase, pyxtal, matplotlib,
 ovito), not the eval venv; OVITO wants a writable HOME on the share:
 
-  HOME=/share/edc/home/aamayuelasfernandez .viz-venv/bin/python scripts/plot_trajectory.py \
+  .viz-venv/bin/python scripts/plot_trajectory.py \
       --run rl-mt-r9-200 --track mt_id --rollout 508
   .viz-venv/bin/python scripts/plot_trajectory.py --summary rl-mt-r9-200
 

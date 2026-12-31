@@ -1,6 +1,6 @@
 {
   "name": "rl-mt-r9-200",
-  "model": "runs/rl/qwen35_mt_prop_r9/weights/step_200",
+  "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
   "mode": "local",
   "protocol": {
     "name": "plaidpp-500-v1",

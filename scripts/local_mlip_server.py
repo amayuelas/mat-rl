@@ -1,8 +1,6 @@
-"""Local (no-Modal) MLIP scoring/relaxation server: FastAPI + uvicorn.
+"""MLIP scoring/relaxation server: FastAPI + uvicorn.
 
-Serves the same backends and the exact same request/response contract as the
-Modal service (scripts/modal_mlip_server.py), but as a plain long-running
-process on a host you control — e.g. a cluster node with a reserved GPU.
+A plain long-running process on a host with a GPU.
 All backend logic comes from scripts/mlip_service_core.py.
 
 Endpoints:
@@ -20,22 +18,20 @@ Endpoints:
 Backend policy (see README "MLIP backends"): equflashv2 serves the RL
 training reward; orb-mpa + eqv3 + esen serve as held-out test judges, so no
 judge shares weights or training data with the reward model. Launch the whole
-fleet — one backend per GPU — with scripts/run_mlip_servers.sh, and time them
-against each other with scripts/bench_mlip_servers.py.
+fleet — one backend per GPU — with scripts/run_mlip_servers.sh.
 
 The model loads ONCE at startup and stays in GPU memory; requests are
-served from the warm process (mirror of Modal's @modal.enter semantics).
+served from the warm process.
 
-Cluster (no Modal) deployment
------------------------------
-1. One-time per backend, build an isolated venv mirroring the Modal image
-   pins (venvs should live on /share, not /local — see the script):
+Deployment
+----------
+1. One-time per backend, build an isolated venv:
 
        bash scripts/setup_local_mlip_env.sh orb-mpa
 
 2. Launch on the reserved GPU (either pinning style works):
 
-       export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
+       export HF_HOME=/path/to/huggingface-cache
        CUDA_VISIBLE_DEVICES=7 .mlip-envs/orb-mpa/bin/python \
            scripts/local_mlip_server.py --backend orb-mpa --port 8300
        # or: --device cuda:7 without CUDA_VISIBLE_DEVICES

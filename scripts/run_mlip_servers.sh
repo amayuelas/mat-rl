@@ -42,8 +42,8 @@
 #
 # Each backend runs in its own venv (scripts/setup_local_mlip_env.sh builds
 # them; conflicting torch/fairchem pins never share a process). Servers are
-# nohup'd, logs + pids under $MLIP_RUN_DIR (default: runs/mlip-servers, on
-# /share per CLAUDE.md). The script waits for /health before returning, so a
+# nohup'd, logs + pids under $MLIP_RUN_DIR (default:
+# runs/mlip-servers). The script waits for /health before returning, so a
 # successful exit means every requested backend is loaded and serving.
 
 set -euo pipefail
@@ -52,7 +52,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_ROOT="${MLIP_ENV_ROOT:-$REPO_ROOT/.mlip-envs}"
 RUN_DIR="${MLIP_RUN_DIR:-$REPO_ROOT/runs/mlip-servers}"
 HOST="${MLIP_HOST:-127.0.0.1}"
-WAIT_S="${MLIP_WAIT_S:-2400}"  # 2026-09-11: a slow /projects day made the torch_sim import alone take >20 min (job 21921331); 900 s turned that into a failed job
+WAIT_S="${MLIP_WAIT_S:-2400}"  # importing torch_sim from a slow shared filesystem can take over 20 min
 
 # backend:port defaults — keep in sync with sun_from_eval.DEFAULT_TEST_JUDGES.
 declare -A PORTS=(
@@ -214,7 +214,7 @@ for i in "${!TAG_ARR[@]}"; do
   TAGGPU_ARR+=("${GPU_ARR[$((i % ${#GPU_ARR[@]}))]}")
 done
 
-: "${HF_HOME:=/share/edc/home/aamayuelasfernandez/HUGGINGFACE}"
+: "${HF_HOME:=$HOME/.cache/huggingface}"
 export HF_HOME
 # uv-managed Pythons ship without the system CA path wired up, so the
 # checkpoint downloads (urllib in mlip_service_core) fail cert verification
@@ -223,26 +223,26 @@ if [ -z "${SSL_CERT_FILE:-}" ]; then
   export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
 fi
 
-# This host is RHEL 8: system g++ is 8.5, too old to build what torch inductor
+# On RHEL 8 the system g++ is 8.5, too old to build what torch inductor
 # generates. orb-mpa (torch 2.13) calls torch.compile inside /relax, so with
 # the system compiler every structure that triggers a fresh compile comes back
 # `CppCompileError` — and the server returns HTTP 200 with those in the errors
 # dict, so it looks healthy while silently failing most structures (observed
 # 2026-07-31: ok=121 / err=256 in one judging pass, while eqv3 on the same
-# structures had zero errors). Point inductor at the gcc12 shim on /share.
+# structures had zero errors). Point inductor at a gcc 12 shim.
 # Bonus: with a working compiler orb-mpa relax went p50 11.2s -> 0.4s.
-# MATRL_GCC12_HOME lets a cluster wrapper (scripts/delta_mlip.sh) point this at
-# its own build; the /share path is the legacy cluster's default.
-GCC12_SHIM="${MATRL_GCC12_HOME:-/share/edc/home/aamayuelasfernandez/gcc12-build}/shim"
+# setup_local_mlip_env.sh builds one when it needs it; MATRL_GCC12_HOME overrides.
+GCC12_SHIM="${MATRL_GCC12_HOME:-$ENV_ROOT/gcc12-build}/shim"
 if [ -x "$GCC12_SHIM/g++" ]; then
   export PATH="$GCC12_SHIM:$PATH"
   export CC="${CC:-$GCC12_SHIM/gcc}" CXX="${CXX:-$GCC12_SHIM/g++}"
 else
+  [ "$(g++ -dumpversion 2>/dev/null | cut -d. -f1)" -ge 11 ] 2>/dev/null || {
   echo "WARNING: $GCC12_SHIM/g++ missing — inductor will fall back to the" >&2
   echo "         system g++ $(g++ -dumpversion 2>/dev/null), which fails for orb-mpa" >&2
+  }
 fi
-# Keep compile caches on /share (CLAUDE.md: /local is evicted).
-: "${XDG_CACHE_HOME:=/share/edc/home/aamayuelasfernandez/.cache}"
+: "${XDG_CACHE_HOME:=$HOME/.cache}"
 : "${TORCHINDUCTOR_CACHE_DIR:=$XDG_CACHE_HOME/torchinductor}"
 : "${TRITON_CACHE_DIR:=$XDG_CACHE_HOME/triton}"
 export XDG_CACHE_HOME TORCHINDUCTOR_CACHE_DIR TRITON_CACHE_DIR

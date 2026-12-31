@@ -77,12 +77,28 @@ def row_info(row: dict) -> dict | None:
     return info if isinstance(info, dict) else None
 
 
+def _structure_for(args: tuple[list, str, bool]):
+    completion, lineage, submit_fallback = args
+    s = recon.reconstruct(lineage, completion, submit_fallback=submit_fallback)
+    return None if recon.pathological(s) else s
+
+
 def structures_for(rows: list[dict], lineage: str, submit_fallback: bool) -> list:
-    out = []
-    for r in rows:
-        s = recon.reconstruct(lineage, r.get("completion") or [], submit_fallback=submit_fallback)
-        out.append(None if recon.pathological(s) else s)
-    return out
+    """Reconstruct one structure per rollout, in rollout order.
+
+    Pure CPU (pymatgen from_spacegroup, ~2.3 s per MT rollout), so a
+    10k-rollout track took ~7 h serially (2026-09-25) with the judge GPUs
+    idle. Fanned over processes; pool.map preserves order.
+    """
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
+
+    jobs = [(r.get("completion") or [], lineage, submit_fallback) for r in rows]
+    workers = min(32, max(1, (os.cpu_count() or 1) // 2), len(jobs))
+    if workers <= 1 or len(jobs) < 64:
+        return [_structure_for(j) for j in jobs]
+    with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork")) as pool:
+        return list(pool.map(_structure_for, jobs, chunksize=16))
 
 
 # ---------------------------------------------------------------------------
@@ -788,7 +804,13 @@ async def judge_run(
         log(f"  wrote {target.relative_to(REPO)}")
 
         sr = result.get("submit_rate")
-        if track.is_multi_turn and sr is not None and sr < FALLBACK_BELOW_SUBMIT_RATE:
+        if reference_only and track.is_multi_turn and sr is not None and sr < FALLBACK_BELOW_SUBMIT_RATE:
+            # Reference-only runs are quick internal comparisons. The diagnostic
+            # fallback relaxes every non-submitting rollout again (764/800 at a
+            # 2-turn budget) and OOMed the shared reward GPU mid-ablation
+            # (2026-09-16); it is never the reported number anyway.
+            log(f"  submit rate {sr:.2f} < {FALLBACK_BELOW_SUBMIT_RATE}: fallback pass SKIPPED (reference-only run)")
+        elif track.is_multi_turn and sr is not None and sr < FALLBACK_BELOW_SUBMIT_RATE:
             log(f"  submit rate {sr:.2f} < {FALLBACK_BELOW_SUBMIT_RATE}: adding last-proposed fallback pass (diagnostic)")
             fb = await judge_track(track, rows, ref, heldout, protocol, submit_fallback=True, band_gap_url=band_gap_url, log=log)
             (out / "raw" / f"{tname}_fb.json").write_text(json.dumps(fb, indent=1))

@@ -1,0 +1,50 @@
+{
+  "base-4b": {
+    "run": "base-4b",
+    "episodes": 800,
+    "calls": {
+      "retrieve_materials": 1.82375,
+      "propose_structure": 5.935,
+      "substitute_element": 0.01375,
+      "check_novelty": 1.17375,
+      "evaluate_structure": 1.1725,
+      "predict_band_gap": 0,
+      "calculate_bulk_modulus": 0,
+      "submit": 0.35375
+    },
+    "total": 10.48125,
+    "turns": 9.65125
+  },
+  "sft-mt-r9": {
+    "run": "sft-mt-r9",
+    "episodes": 800,
+    "calls": {
+      "retrieve_materials": 5.36,
+      "propose_structure": 4.7775,
+      "substitute_element": 0.03125,
+      "check_novelty": 2.3225,
+      "evaluate_structure": 2.7675,
+      "predict_band_gap": 0,
+      "calculate_bulk_modulus": 0,
+      "submit": 1.04375
+    },
+    "total": 16.305,
+    "turns": 9.84125
+  },
+  "rl-mt-r9-200": {
+    "run": "rl-mt-r9-200",
+    "episodes": 800,
+    "calls": {
+      "retrieve_materials": 2.14375,
+      "propose_structure": 11.15,
+      "substitute_element": 0.02125,
+      "check_novelty": 5.815,
+      "evaluate_structure": 6.81375,
+      "predict_band_gap": 0,
+      "calculate_bulk_modulus": 0,
+      "submit": 1.0125
+    },
+    "total": 26.9575,
+    "turns": 8.84875
+  }
+}

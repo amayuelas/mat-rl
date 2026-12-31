@@ -1,6 +1,5 @@
 """Tests for the unconditional prompt mode and the eval-plan metric additions
-(structural novelty split, constraint satisfaction).
-See plans/matrl_eval_conditioning_plan.md §5, §3."""
+(structural novelty split, constraint satisfaction)."""
 
 from __future__ import annotations
 

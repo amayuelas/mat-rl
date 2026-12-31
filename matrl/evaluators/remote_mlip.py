@@ -1,4 +1,4 @@
-"""Remote MLIP scoring over HTTP (Modal service in scripts/modal_mlip_server.py).
+"""Remote MLIP scoring over HTTP (scripts/local_mlip_server.py).
 
 Duck-types the CHGNetEvaluator interface (``score`` / ``relax_score``) so the
 stability envs can swap it in without touching the rubric. The service returns

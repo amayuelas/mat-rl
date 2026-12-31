@@ -1,0 +1,71 @@
+# RL from the Gemini 4 Argon SFT model. Produces Qwen3.5-4B-MatRL-MT-RL-Argon.
+# The launcher also sets, for this config, the two reward changes of this run:
+#   MATRL_SUN_TIER=1        discovery credit is halved for 0 < E_hull < 0.1 eV/atom
+#   MATRL_MLIP2_SCORE_URL   the stability term uses the worse of the EquFlashV2 and
+#                           Orb-v3 hull energies on the relaxed structure
+#
+# bash scripts/run_rl.sh configs/rl/4b_argon.toml
+# Relative paths are resolved against the repository root by the launcher.
+
+max_steps = 300
+seq_len = 40960
+
+output_dir = "runs/rl/4b_argon"
+
+[deployment]
+num_train_gpus = 4
+num_infer_gpus = 3
+
+[model]
+name = "runs/sft/4b_argon/weights/step_492"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 40960
+
+[orchestrator.renderer]
+name = "qwen3.5"
+preserve_thinking_between_tool_calls = true
+
+[trainer.ckpt]
+# This model class cannot resume from a full checkpoint (no optimizer state for
+# the vision tower), so only the weights are written.
+weights_only = true
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 512
+# At lr 1e-6 a bf16 optimizer rounds every update away.
+optimization_dtype = "float32"
+reduce_dtype = "float32"
+cp = 2
+cp_style = "ulysses"
+fsdp_cpu_offload = true
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 10
+keep_last = 3
+keep_interval = 50
+
+[orchestrator]
+batch_size = 128
+rollouts_per_example = 16
+oversampling_factor = 1.5
+
+[[orchestrator.pre_batch_filters]]
+type = "zero_advantage"
+enforce = true
+
+[orchestrator.train.sampling]
+max_completion_tokens = 4096
+temperature = 1.15
+
+[[orchestrator.train.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+num_workers = 8
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, formula_frac = 0.2, unconditional_frac = 0.1, band_gap_frac = 0.1, bulk_modulus_frac = 0.1, property_tools = true, rubric_weight_overrides = { group_diversity = 1.5, sun_marginal = 1.0, sun_bonus = 0.0, band_gap_target = 0.5, bulk_modulus_target = 0.5 }, honest_stability = true }

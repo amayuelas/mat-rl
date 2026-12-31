@@ -1,0 +1,84 @@
+{
+  "arms": {
+    "rl-mt-r9-200": {
+      "run": "rl-mt-r9-200",
+      "track": "mt_ood",
+      "episodes": 800,
+      "evals_per_episode": 4.53125,
+      "buckets": {
+        "stable": {
+          "n": 140,
+          "p_submit": 0.6428571428571429
+        },
+        "metastable": {
+          "n": 204,
+          "p_submit": 0.35784313725490197
+        },
+        "unstable": {
+          "n": 1687,
+          "p_submit": 0.2021339656194428
+        }
+      }
+    },
+    "sft-mt-r9": {
+      "run": "sft-mt-r9",
+      "track": "mt_ood",
+      "episodes": 800,
+      "evals_per_episode": 1.12625,
+      "buckets": {
+        "stable": {
+          "n": 56,
+          "p_submit": 0.4107142857142857
+        },
+        "metastable": {
+          "n": 64,
+          "p_submit": 0.21875
+        },
+        "unstable": {
+          "n": 609,
+          "p_submit": 0.11822660098522167
+        }
+      }
+    },
+    "teacher-gemini31": {
+      "run": "teacher-gemini31",
+      "track": "mt_ood",
+      "episodes": 800,
+      "evals_per_episode": 2.2525,
+      "buckets": {
+        "stable": {
+          "n": 170,
+          "p_submit": 0.6647058823529411
+        },
+        "metastable": {
+          "n": 270,
+          "p_submit": 0.22962962962962963
+        },
+        "unstable": {
+          "n": 745,
+          "p_submit": 0.14228187919463087
+        }
+      }
+    }
+  },
+  "base": {
+    "run": "base-4b",
+    "track": "mt_ood",
+    "episodes": 800,
+    "evals_per_episode": 0.07375,
+    "buckets": {
+      "stable": {
+        "n": 0,
+        "p_submit": null
+      },
+      "metastable": {
+        "n": 1,
+        "p_submit": 0.0
+      },
+      "unstable": {
+        "n": 57,
+        "p_submit": 0.08771929824561403
+      }
+    }
+  }
+}

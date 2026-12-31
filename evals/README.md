@@ -19,7 +19,7 @@ bash scripts/run_mlip_servers.sh --backends equflashv2,orb-mpa,esen,bandgap --gp
 .venv/bin/python evals/run.py tracks --tracks id,ood,bulk --lineage mt
 
 # 2. generate (local vLLM model or API model)
-.venv/bin/python evals/run.py generate rl-mt-r9 --model runs/rl/qwen35_mt_r9/weights/step_200 \
+.venv/bin/python evals/run.py generate rl-mt-r9 --model amayuelas/Qwen3.5-4B-MatRL-MT-RL \
     --tracks id,ood,uncond,bandgap,bulk --lineage mt --gpus 0,1 --detach
 .venv/bin/python evals/run.py generate teacher --model gemini-3.1-pro-preview --mode gemini --detach
 # OpenRouter models; --sampling-args is recorded in the manifest (not the protocol stamp).
@@ -162,11 +162,6 @@ evals/
   run.py          CLI
 tests/test_evals_*.py
 ```
-
-Legacy pipeline (200-step protocol; produced everything in
-`results/RESULTS-legacy-200steps.md`): `scripts/eval_pipeline.sh`,
-`run_eval_grid.sh`, `judge_parallel_generic.sh`, `sun_from_eval.py`,
-`build_results_tables.py`. Kept for reproduction, not for new evals.
 
 ## Cost
 

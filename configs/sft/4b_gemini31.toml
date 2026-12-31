@@ -1,0 +1,44 @@
+# SFT of Qwen3.5-4B on the Gemini 3.1 Pro episodes (1,123 traces, 3 epochs).
+# Produces Qwen3.5-4B-MatRL-MT-SFT.
+#
+# bash scripts/run_sft.sh configs/sft/4b_gemini31.toml
+# Relative paths are resolved against the repository root by the launcher.
+
+max_steps = 423
+
+output_dir = "runs/sft/4b_gemini31"
+
+[deployment]
+num_gpus = 4
+
+[renderer]
+name = "qwen3.5"
+preserve_thinking_between_tool_calls = true
+
+[model]
+name = "Qwen/Qwen3.5-4B"
+attn = "flash_attention_2"
+cp = 2
+cp_style = "ulysses"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 16384
+fsdp_cpu_offload = true
+
+[model.ac]
+freq = 1
+
+[model.ac_offloading]
+pin_memory = false
+max_inflight_activations = 2
+
+[ckpt]
+interval = 141   # ~one checkpoint per epoch
+
+[data]
+name = "datasets/gemini31"
+seq_len = 16384
+batch_size = 8
+
+[optim]
+lr = 2e-5

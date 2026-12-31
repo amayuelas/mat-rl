@@ -2,14 +2,25 @@
 
 ## Targets
 
-All gaps use the same tracked MatterSim head (`weights/band_gap.pt`). Do not
-mix them with experimental, DFT, or legacy MEGNet values.
+`cache/applications/pb_perovskite_refs.json` holds the target gap of each lead
+reference. The table in the repository is the one used in the reported run
+(3 x 512 episodes). Its values are **MEGNet** predictions, while the agent's
+tool and the scoring of the candidates use the MatterSim head
+(`weights/band_gap.pt`). The two models differ on the references themselves:
 
-| Reference | Target gap | Accepted interval |
+| Reference | Target used (MEGNet) | Same structure, MatterSim head |
 |---|---:|---:|
-| CsPbI3 | 1.410437 eV | 1.210–1.610 eV |
-| CsPbBr3 | 1.743295 eV | 1.543–1.943 eV |
-| CsPbCl3 | 2.204570 eV | 2.005–2.405 eV |
+| CsPbI3 | 1.500 eV | 1.410 eV |
+| CsPbBr3 | 2.156 eV | 1.743 eV |
+| CsPbCl3 | 2.282 eV | 2.205 eV |
+
+For a new study, put the targets on the scale of the tool, so that the
+systematic error of the predictor cancels in the difference:
+
+```bash
+MATRL_BAND_GAP_URL=http://127.0.0.1:8306/band_gap \
+    .venv/bin/python scripts/pb_free_perovskite_eval.py --build-refs
+```
 
 ## Full-success criteria
 
@@ -27,7 +38,7 @@ A candidate counts only when it:
 and novelty thresholds remain reported outcomes. Only the submission the
 guard accepted is scored: a rollout without one fails every criterion and is
 never backfilled with its best-evaluated candidate.
-CHGNet and MatterSim are screening surrogates, not evidence of experimental
+EquFlashV2 and MatterSim are screening surrogates, not evidence of experimental
 synthesizability.
 
 ## Minimum report

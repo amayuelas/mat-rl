@@ -1,0 +1,549 @@
+{
+ "generated": "2026-09-25T14:42:50",
+ "reference_judge": "equflashv2",
+ "label": "the Gemini 3.1 Pro teacher",
+ "arms": {
+  "2": {
+   "run": "abl-turns-T2-gemini31",
+   "tracks": {
+    "mt_ood": {
+     "n": 800,
+     "reconstructed": 115,
+     "submit_rate": 0.7675,
+     "stable_SUN": 9,
+     "metastable_SUN": 30,
+     "stable_count": 11,
+     "unique": 11,
+     "novel": 9,
+     "relax_converged": 0.9912,
+     "rollouts": {
+      "n": 800,
+      "turns_mean": 1.96,
+      "turns_max": 2,
+      "hit_budget_frac": 0.974,
+      "evals_mean": 0.5,
+      "tool_calls_mean": 6.1,
+      "submit_call_frac": 0.767
+     }
+    }
+   },
+   "manifest": {
+    "name": "abl-turns-T2-gemini31",
+    "model": "gemini-3.1-pro-preview",
+    "mode": "gemini",
+    "protocol": {
+     "name": "plaidpp-500-v1",
+     "digest": "0dcefd9e7f38",
+     "protocol": {
+      "protocol": {
+       "name": "plaidpp-500-v1"
+      },
+      "judges": {
+       "reference": "equflashv2",
+       "heldout": [
+        "orb-mpa",
+        "esen"
+       ],
+       "optional": [
+        "eqv3"
+       ]
+      },
+      "relax": {
+       "steps": 500,
+       "fmax": 0.02,
+       "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+       "stable_ev_per_atom": 0.0,
+       "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+       "n_prompts": 100,
+       "rollouts_per_prompt": 8,
+       "max_tokens": 4096,
+       "max_tokens_api": 16384,
+       "max_concurrency_api": 32
+      },
+      "multi_turn": {
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "tracks": {
+       "ood": {
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+       },
+       "bandgap": {
+        "condition": "ladder"
+       },
+       "bulk": {
+        "condition": 325.0
+       }
+      },
+      "property": {
+       "band_gap_backend": "bandgap",
+       "base_rates": {
+        "band_gap": {
+         "wide": 0.302,
+         "moderate": 0.501,
+         "low": 0.165
+        },
+        "bulk_modulus": {
+         "150": 0.254,
+         "200": 0.086,
+         "300": 0.011,
+         "325": 0.008
+        }
+       }
+      }
+     }
+    },
+    "started": "2026-09-17T14:24:48",
+    "thinking": true,
+    "xml_reasoning": false,
+    "n_prompts": 100,
+    "rollouts_per_prompt": 8,
+    "max_concurrent": 64,
+    "sampling_args": null,
+    "max_turns": 2,
+    "env_overrides": null,
+    "finished": "2026-09-17T14:52:05",
+    "tracks": {
+     "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 1637.0,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+       "max_turns": 2,
+       "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt",
+      "n_prompts": 100,
+      "rollouts_per_prompt": 8,
+      "row_offset": 0,
+      "max_turns": 2,
+      "env_overrides": null,
+      "generated_in": "abl-turns-T2-gemini31--lane-0"
+     }
+    },
+    "merged_from": [
+     "abl-turns-T2-gemini31--lane-0"
+    ]
+   },
+   "model": "gemini-3.1-pro-preview",
+   "max_turns_recorded": 2,
+   "env_overrides": null
+  },
+  "5": {
+   "run": "abl-turns-T5-gemini31",
+   "tracks": {
+    "mt_ood": {
+     "n": 800,
+     "reconstructed": 795,
+     "submit_rate": 0.9975,
+     "stable_SUN": 32,
+     "metastable_SUN": 125,
+     "stable_count": 100,
+     "unique": 37,
+     "novel": 32,
+     "relax_converged": 0.9987,
+     "rollouts": {
+      "n": 800,
+      "turns_mean": 5,
+      "turns_max": 5,
+      "hit_budget_frac": 1.0,
+      "evals_mean": 2.01,
+      "tool_calls_mean": 12.1,
+      "submit_call_frac": 0.998
+     }
+    }
+   },
+   "manifest": {
+    "name": "abl-turns-T5-gemini31",
+    "model": "gemini-3.1-pro-preview",
+    "mode": "gemini",
+    "protocol": {
+     "name": "plaidpp-500-v1",
+     "digest": "0dcefd9e7f38",
+     "protocol": {
+      "protocol": {
+       "name": "plaidpp-500-v1"
+      },
+      "judges": {
+       "reference": "equflashv2",
+       "heldout": [
+        "orb-mpa",
+        "esen"
+       ],
+       "optional": [
+        "eqv3"
+       ]
+      },
+      "relax": {
+       "steps": 500,
+       "fmax": 0.02,
+       "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+       "stable_ev_per_atom": 0.0,
+       "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+       "n_prompts": 100,
+       "rollouts_per_prompt": 8,
+       "max_tokens": 4096,
+       "max_tokens_api": 16384,
+       "max_concurrency_api": 32
+      },
+      "multi_turn": {
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "tracks": {
+       "ood": {
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+       },
+       "bandgap": {
+        "condition": "ladder"
+       },
+       "bulk": {
+        "condition": 325.0
+       }
+      },
+      "property": {
+       "band_gap_backend": "bandgap",
+       "base_rates": {
+        "band_gap": {
+         "wide": 0.302,
+         "moderate": 0.501,
+         "low": 0.165
+        },
+        "bulk_modulus": {
+         "150": 0.254,
+         "200": 0.086,
+         "300": 0.011,
+         "325": 0.008
+        }
+       }
+      }
+     }
+    },
+    "started": "2026-09-17T14:58:57",
+    "thinking": true,
+    "xml_reasoning": false,
+    "n_prompts": 100,
+    "rollouts_per_prompt": 8,
+    "max_concurrent": 64,
+    "sampling_args": null,
+    "max_turns": 5,
+    "env_overrides": null,
+    "finished": "2026-09-17T15:47:13",
+    "tracks": {
+     "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 2895.8,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+       "max_turns": 5,
+       "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt",
+      "n_prompts": 100,
+      "rollouts_per_prompt": 8,
+      "row_offset": 0,
+      "max_turns": 5,
+      "env_overrides": null,
+      "generated_in": "abl-turns-T5-gemini31--lane-0"
+     }
+    },
+    "merged_from": [
+     "abl-turns-T5-gemini31--lane-0"
+    ]
+   },
+   "model": "gemini-3.1-pro-preview",
+   "max_turns_recorded": 5,
+   "env_overrides": null
+  },
+  "10": {
+   "run": "teacher-gemini31",
+   "tracks": {
+    "mt_ood": {
+     "n": 800,
+     "reconstructed": 798,
+     "submit_rate": 0.9975,
+     "stable_SUN": 51,
+     "metastable_SUN": 177,
+     "stable_count": 133,
+     "unique": 55,
+     "novel": 51,
+     "relax_converged": 0.9987,
+     "rollouts": {
+      "n": 800,
+      "turns_mean": 9.58,
+      "turns_max": 10,
+      "hit_budget_frac": 0.812,
+      "evals_mean": 3.98,
+      "tool_calls_mean": 22.4,
+      "submit_call_frac": 0.998
+     }
+    }
+   },
+   "manifest": {
+    "name": "teacher-gemini31",
+    "model": "gemini-3.1-pro-preview",
+    "mode": "gemini",
+    "protocol": {
+     "name": "plaidpp-500-v1",
+     "digest": "0dcefd9e7f38",
+     "protocol": {
+      "protocol": {
+       "name": "plaidpp-500-v1"
+      },
+      "judges": {
+       "reference": "equflashv2",
+       "heldout": [
+        "orb-mpa",
+        "esen"
+       ],
+       "optional": [
+        "eqv3"
+       ]
+      },
+      "relax": {
+       "steps": 500,
+       "fmax": 0.02,
+       "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+       "stable_ev_per_atom": 0.0,
+       "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+       "n_prompts": 100,
+       "rollouts_per_prompt": 8,
+       "max_tokens": 4096,
+       "max_tokens_api": 16384,
+       "max_concurrency_api": 32
+      },
+      "multi_turn": {
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "tracks": {
+       "ood": {
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+       },
+       "bandgap": {
+        "condition": "ladder"
+       },
+       "bulk": {
+        "condition": 325.0
+       }
+      },
+      "property": {
+       "band_gap_backend": "bandgap",
+       "base_rates": {
+        "band_gap": {
+         "wide": 0.302,
+         "moderate": 0.501,
+         "low": 0.165
+        },
+        "bulk_modulus": {
+         "150": 0.254,
+         "200": 0.086,
+         "300": 0.011,
+         "325": 0.008
+        }
+       }
+      }
+     }
+    },
+    "started": "2026-09-14T11:22:19",
+    "tracks": {
+     "mt_id": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 3974.6,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "family": "id",
+      "lineage": "mt"
+     },
+     "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 4435.4,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt"
+     }
+    },
+    "thinking": true,
+    "xml_reasoning": false,
+    "n_prompts": 100,
+    "rollouts_per_prompt": 8,
+    "max_concurrent": 64,
+    "finished": "2026-09-14T13:42:29"
+   },
+   "model": "gemini-3.1-pro-preview",
+   "max_turns_recorded": null,
+   "env_overrides": null
+  },
+  "20": {
+   "run": "abl-turns-T20-gemini31",
+   "tracks": {
+    "mt_ood": {
+     "n": 800,
+     "reconstructed": 798,
+     "submit_rate": 0.9975,
+     "stable_SUN": 53,
+     "metastable_SUN": 177,
+     "stable_count": 169,
+     "unique": 56,
+     "novel": 53,
+     "relax_converged": 1.0,
+     "rollouts": {
+      "n": 800,
+      "turns_mean": 16.86,
+      "turns_max": 20,
+      "hit_budget_frac": 0.506,
+      "evals_mean": 5.55,
+      "tool_calls_mean": 32.4,
+      "submit_call_frac": 0.998
+     }
+    }
+   },
+   "manifest": {
+    "name": "abl-turns-T20-gemini31",
+    "model": "gemini-3.1-pro-preview",
+    "mode": "gemini",
+    "protocol": {
+     "name": "plaidpp-500-v1",
+     "digest": "0dcefd9e7f38",
+     "protocol": {
+      "protocol": {
+       "name": "plaidpp-500-v1"
+      },
+      "judges": {
+       "reference": "equflashv2",
+       "heldout": [
+        "orb-mpa",
+        "esen"
+       ],
+       "optional": [
+        "eqv3"
+       ]
+      },
+      "relax": {
+       "steps": 500,
+       "fmax": 0.02,
+       "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+       "stable_ev_per_atom": 0.0,
+       "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+       "n_prompts": 100,
+       "rollouts_per_prompt": 8,
+       "max_tokens": 4096,
+       "max_tokens_api": 16384,
+       "max_concurrency_api": 32
+      },
+      "multi_turn": {
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "tracks": {
+       "ood": {
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+       },
+       "bandgap": {
+        "condition": "ladder"
+       },
+       "bulk": {
+        "condition": 325.0
+       }
+      },
+      "property": {
+       "band_gap_backend": "bandgap",
+       "base_rates": {
+        "band_gap": {
+         "wide": 0.302,
+         "moderate": 0.501,
+         "low": 0.165
+        },
+        "bulk_modulus": {
+         "150": 0.254,
+         "200": 0.086,
+         "300": 0.011,
+         "325": 0.008
+        }
+       }
+      }
+     }
+    },
+    "started": "2026-09-17T16:00:39",
+    "thinking": true,
+    "xml_reasoning": false,
+    "n_prompts": 100,
+    "rollouts_per_prompt": 8,
+    "max_concurrent": 64,
+    "sampling_args": null,
+    "max_turns": 20,
+    "env_overrides": null,
+    "finished": "2026-09-17T17:24:53",
+    "tracks": {
+     "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 5054.4,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+       "max_turns": 20,
+       "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt",
+      "n_prompts": 100,
+      "rollouts_per_prompt": 8,
+      "row_offset": 0,
+      "max_turns": 20,
+      "env_overrides": null,
+      "generated_in": "abl-turns-T20-gemini31--lane-0"
+     }
+    },
+    "merged_from": [
+     "abl-turns-T20-gemini31--lane-0"
+    ]
+   },
+   "model": "gemini-3.1-pro-preview",
+   "max_turns_recorded": 20,
+   "env_overrides": null
+  }
+ }
+}

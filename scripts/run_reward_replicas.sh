@@ -16,7 +16,7 @@
 #   set -a; . runs/reward_replicas.env; set +a       # in the consuming shell
 #   bash scripts/run_reward_replicas.sh --stop
 set -uo pipefail
-REPO=/share/edc/home/aamayuelasfernandez/mat-rl
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
 ENV_ROOT="${MLIP_ENV_ROOT:-$REPO/.mlip-envs}"
 RUN_DIR="${MLIP_RUN_DIR:-$REPO/runs/mlip-servers}"
@@ -50,11 +50,11 @@ read -r -a GPU_ARR <<< "$GPUS"
 [ "${#GPU_ARR[@]}" -ge "$REPLICAS" ] || {
   echo "need $REPLICAS GPUs, got ${#GPU_ARR[@]}" >&2; exit 1; }
 
-export HF_HOME="${HF_HOME:-/share/edc/home/aamayuelasfernandez/HUGGINGFACE}"
-export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/pki/tls/certs/ca-bundle.crt}"
+export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+[ -n "${SSL_CERT_FILE:-}" ] || { [ -f /etc/pki/tls/certs/ca-bundle.crt ] && export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt; } || true
 # APPEND, never truncate: a second invocation that adds replicas to an
 # already-serving set must not forget the first set, or --stop leaves the
-# older replicas squatting their GPUs (bit the r9 chain, 2026-08-30).
+# older replicas squatting their GPUs.
 touch "$PIDFILE"
 
 # Band-gap head FIRST when co-located: it loads in ~8 s, so it is resident
@@ -107,8 +107,8 @@ for i in $(seq 0 $((REPLICAS-1))); do
 done
 if [ -n "$BANDGAP_GPU" ]; then
   # DEADLINE, like the replica loop above. Without one this waited forever:
-  # on 2026-09-03 the band-gap venv's interpreter was a symlink into /local,
-  # which had been evicted, so the server died instantly with "No such file or
+  # on 2026-09-03 the band-gap venv's interpreter was a dangling symlink,
+  # so the server died instantly with "No such file or
   # directory" and the RL launcher sat here for 31 minutes reporting nothing.
   # A hang that looks identical to a slow load is the worst failure shape.
   deadline=$((SECONDS+WAIT_S))

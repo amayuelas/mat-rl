@@ -1,0 +1,57 @@
+# RL from the Gemini 3.1 Pro SFT model. Produces Qwen3.5-4B-MatRL-MT-RL.
+#
+# bash scripts/run_rl.sh configs/rl/4b_gemini31.toml
+# Relative paths are resolved against the repository root by the launcher.
+
+max_steps = 200
+seq_len = 16384
+
+output_dir = "runs/rl/4b_gemini31"
+
+[deployment]
+num_train_gpus = 3
+num_infer_gpus = 4
+
+[model]
+name = "runs/sft/4b_gemini31/weights/step_423"
+
+[inference]
+gpu_memory_utilization = 0.85
+
+[inference.model]
+max_model_len = 32768
+
+[orchestrator.renderer]
+name = "qwen3.5"
+preserve_thinking_between_tool_calls = true
+
+[trainer.model]
+fused_lm_head_token_chunk_size = 512
+fsdp_cpu_offload = true
+
+[trainer.model.ac]
+freq = 1
+
+[ckpt]
+interval = 10
+keep_last = 3
+keep_interval = 50
+
+[orchestrator]
+batch_size = 128
+rollouts_per_example = 16
+oversampling_factor = 1.5
+
+[[orchestrator.pre_batch_filters]]
+type = "zero_advantage"
+enforce = true
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048
+temperature = 1.15
+
+[[orchestrator.train.env]]
+id = "matrl-multiturn"
+name = "matrl-multiturn-stability"
+num_workers = 8
+args = { max_eval_rows = 500, max_turns = 10, max_evaluations = 8, formula_frac = 0.2, unconditional_frac = 0.1, band_gap_frac = 0.1, bulk_modulus_frac = 0.1, property_tools = true, rubric_weight_overrides = { group_diversity = 1.5, sun_marginal = 1.0, sun_bonus = 0.0, band_gap_target = 0.5, bulk_modulus_target = 0.5 }, honest_stability = true }

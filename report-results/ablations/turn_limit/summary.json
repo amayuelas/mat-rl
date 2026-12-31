@@ -1,0 +1,547 @@
+{
+ "generated": "2026-09-25T14:42:47",
+ "reference_judge": "equflashv2",
+ "label": "the final RL model",
+ "arms": {
+  "2": {
+   "run": "abl-turns-T2",
+   "tracks": {
+    "mt_ood": {
+     "n": 800,
+     "reconstructed": 40,
+     "submit_rate": 0.2275,
+     "stable_SUN": 1,
+     "metastable_SUN": 3,
+     "stable_count": 1,
+     "unique": 1,
+     "novel": 1,
+     "relax_converged": 1.0,
+     "rollouts": {
+      "n": 800,
+      "turns_mean": 2,
+      "turns_max": 2,
+      "hit_budget_frac": 1.0,
+      "evals_mean": 0.39,
+      "tool_calls_mean": 5.4,
+      "submit_call_frac": 0.228
+     }
+    }
+   },
+   "manifest": {
+    "name": "abl-turns-T2",
+    "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
+    "mode": "local",
+    "protocol": {
+     "name": "plaidpp-500-v1",
+     "digest": "0dcefd9e7f38",
+     "protocol": {
+      "protocol": {
+       "name": "plaidpp-500-v1"
+      },
+      "judges": {
+       "reference": "equflashv2",
+       "heldout": [
+        "orb-mpa",
+        "esen"
+       ],
+       "optional": [
+        "eqv3"
+       ]
+      },
+      "relax": {
+       "steps": 500,
+       "fmax": 0.02,
+       "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+       "stable_ev_per_atom": 0.0,
+       "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+       "n_prompts": 100,
+       "rollouts_per_prompt": 8,
+       "max_tokens": 4096,
+       "max_tokens_api": 16384,
+       "max_concurrency_api": 32
+      },
+      "multi_turn": {
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "tracks": {
+       "ood": {
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+       },
+       "bandgap": {
+        "condition": "ladder"
+       },
+       "bulk": {
+        "condition": 325.0
+       }
+      },
+      "property": {
+       "band_gap_backend": "bandgap",
+       "base_rates": {
+        "band_gap": {
+         "wide": 0.302,
+         "moderate": 0.501,
+         "low": 0.165
+        },
+        "bulk_modulus": {
+         "150": 0.254,
+         "200": 0.086,
+         "300": 0.011,
+         "325": 0.008
+        }
+       }
+      }
+     }
+    },
+    "started": "2026-09-16T16:08:36",
+    "thinking": true,
+    "xml_reasoning": false,
+    "n_prompts": 100,
+    "rollouts_per_prompt": 8,
+    "max_concurrent": null,
+    "sampling_args": null,
+    "max_turns": 2,
+    "env_overrides": null,
+    "finished": "2026-09-16T16:35:42",
+    "tracks": {
+     "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 1484.1,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+       "max_turns": 2,
+       "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt",
+      "n_prompts": 100,
+      "rollouts_per_prompt": 8,
+      "row_offset": 0,
+      "max_turns": 2,
+      "env_overrides": null,
+      "generated_in": "abl-turns-T2--lane-0"
+     }
+    },
+    "merged_from": [
+     "abl-turns-T2--lane-0"
+    ]
+   },
+   "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
+   "max_turns_recorded": 2,
+   "env_overrides": null
+  },
+  "5": {
+   "run": "abl-turns-T5",
+   "tracks": {
+    "mt_ood": {
+     "n": 800,
+     "reconstructed": 798,
+     "submit_rate": 0.9975,
+     "stable_SUN": 25,
+     "metastable_SUN": 95,
+     "stable_count": 40,
+     "unique": 26,
+     "novel": 25,
+     "relax_converged": 0.9912,
+     "rollouts": {
+      "n": 800,
+      "turns_mean": 5.0,
+      "turns_max": 5,
+      "hit_budget_frac": 0.998,
+      "evals_mean": 2.32,
+      "tool_calls_mean": 12.1,
+      "submit_call_frac": 0.998
+     }
+    }
+   },
+   "manifest": {
+    "name": "abl-turns-T5",
+    "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
+    "mode": "local",
+    "protocol": {
+     "name": "plaidpp-500-v1",
+     "digest": "0dcefd9e7f38",
+     "protocol": {
+      "protocol": {
+       "name": "plaidpp-500-v1"
+      },
+      "judges": {
+       "reference": "equflashv2",
+       "heldout": [
+        "orb-mpa",
+        "esen"
+       ],
+       "optional": [
+        "eqv3"
+       ]
+      },
+      "relax": {
+       "steps": 500,
+       "fmax": 0.02,
+       "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+       "stable_ev_per_atom": 0.0,
+       "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+       "n_prompts": 100,
+       "rollouts_per_prompt": 8,
+       "max_tokens": 4096,
+       "max_tokens_api": 16384,
+       "max_concurrency_api": 32
+      },
+      "multi_turn": {
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "tracks": {
+       "ood": {
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+       },
+       "bandgap": {
+        "condition": "ladder"
+       },
+       "bulk": {
+        "condition": 325.0
+       }
+      },
+      "property": {
+       "band_gap_backend": "bandgap",
+       "base_rates": {
+        "band_gap": {
+         "wide": 0.302,
+         "moderate": 0.501,
+         "low": 0.165
+        },
+        "bulk_modulus": {
+         "150": 0.254,
+         "200": 0.086,
+         "300": 0.011,
+         "325": 0.008
+        }
+       }
+      }
+     }
+    },
+    "started": "2026-09-16T16:35:53",
+    "thinking": true,
+    "xml_reasoning": false,
+    "n_prompts": 100,
+    "rollouts_per_prompt": 8,
+    "max_concurrent": 48,
+    "sampling_args": null,
+    "max_turns": 5,
+    "env_overrides": null,
+    "finished": "2026-09-16T17:51:21",
+    "tracks": {
+     "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 4425.9,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+       "max_turns": 5,
+       "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt",
+      "n_prompts": 100,
+      "rollouts_per_prompt": 8,
+      "row_offset": 0,
+      "max_turns": 5,
+      "env_overrides": null,
+      "generated_in": "abl-turns-T5--lane-0"
+     }
+    },
+    "merged_from": [
+     "abl-turns-T5--lane-0"
+    ]
+   },
+   "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
+   "max_turns_recorded": 5,
+   "env_overrides": null
+  },
+  "10": {
+   "run": "abl-turns-T10",
+   "tracks": {
+    "mt_ood": {
+     "n": 800,
+     "reconstructed": 799,
+     "submit_rate": 0.99875,
+     "stable_SUN": 59,
+     "metastable_SUN": 172,
+     "stable_count": 87,
+     "unique": 60,
+     "novel": 59,
+     "relax_converged": 0.9912,
+     "rollouts": {
+      "n": 800,
+      "turns_mean": 8.9,
+      "turns_max": 10,
+      "hit_budget_frac": 0.446,
+      "evals_mean": 6.83,
+      "tool_calls_mean": 27.4,
+      "submit_call_frac": 0.999
+     }
+    }
+   },
+   "manifest": {
+    "name": "abl-turns-T10",
+    "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
+    "mode": "local",
+    "protocol": {
+     "name": "plaidpp-500-v1",
+     "digest": "0dcefd9e7f38",
+     "protocol": {
+      "protocol": {
+       "name": "plaidpp-500-v1"
+      },
+      "judges": {
+       "reference": "equflashv2",
+       "heldout": [
+        "orb-mpa",
+        "esen"
+       ],
+       "optional": [
+        "eqv3"
+       ]
+      },
+      "relax": {
+       "steps": 500,
+       "fmax": 0.02,
+       "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+       "stable_ev_per_atom": 0.0,
+       "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+       "n_prompts": 100,
+       "rollouts_per_prompt": 8,
+       "max_tokens": 4096,
+       "max_tokens_api": 16384,
+       "max_concurrency_api": 32
+      },
+      "multi_turn": {
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "tracks": {
+       "ood": {
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+       },
+       "bandgap": {
+        "condition": "ladder"
+       },
+       "bulk": {
+        "condition": 325.0
+       }
+      },
+      "property": {
+       "band_gap_backend": "bandgap",
+       "base_rates": {
+        "band_gap": {
+         "wide": 0.302,
+         "moderate": 0.501,
+         "low": 0.165
+        },
+        "bulk_modulus": {
+         "150": 0.254,
+         "200": 0.086,
+         "300": 0.011,
+         "325": 0.008
+        }
+       }
+      }
+     }
+    },
+    "started": "2026-09-16T16:36:13",
+    "thinking": true,
+    "xml_reasoning": false,
+    "n_prompts": 100,
+    "rollouts_per_prompt": 8,
+    "max_concurrent": 48,
+    "sampling_args": null,
+    "max_turns": 10,
+    "env_overrides": null,
+    "finished": "2026-09-16T19:12:24",
+    "tracks": {
+     "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 9259.6,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt",
+      "n_prompts": 100,
+      "rollouts_per_prompt": 8,
+      "row_offset": 0,
+      "max_turns": 10,
+      "env_overrides": null,
+      "generated_in": "abl-turns-T10--lane-0"
+     }
+    },
+    "merged_from": [
+     "abl-turns-T10--lane-0"
+    ]
+   },
+   "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
+   "max_turns_recorded": 10,
+   "env_overrides": null
+  },
+  "20": {
+   "run": "abl-turns-T20",
+   "tracks": {
+    "mt_ood": {
+     "n": 800,
+     "reconstructed": 798,
+     "submit_rate": 0.9975,
+     "stable_SUN": 55,
+     "metastable_SUN": 171,
+     "stable_count": 81,
+     "unique": 55,
+     "novel": 55,
+     "relax_converged": 0.9862,
+     "rollouts": {
+      "n": 800,
+      "turns_mean": 9.71,
+      "turns_max": 20,
+      "hit_budget_frac": 0.001,
+      "evals_mean": 7.68,
+      "tool_calls_mean": 30.5,
+      "submit_call_frac": 0.998
+     }
+    }
+   },
+   "manifest": {
+    "name": "abl-turns-T20",
+    "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
+    "mode": "local",
+    "protocol": {
+     "name": "plaidpp-500-v1",
+     "digest": "0dcefd9e7f38",
+     "protocol": {
+      "protocol": {
+       "name": "plaidpp-500-v1"
+      },
+      "judges": {
+       "reference": "equflashv2",
+       "heldout": [
+        "orb-mpa",
+        "esen"
+       ],
+       "optional": [
+        "eqv3"
+       ]
+      },
+      "relax": {
+       "steps": 500,
+       "fmax": 0.02,
+       "optimizer": "FIRE + FrechetCellFilter (positions + cell)"
+      },
+      "stability": {
+       "stable_ev_per_atom": 0.0,
+       "metastable_ev_per_atom": 0.1
+      },
+      "sampling": {
+       "n_prompts": 100,
+       "rollouts_per_prompt": 8,
+       "max_tokens": 4096,
+       "max_tokens_api": 16384,
+       "max_concurrency_api": 32
+      },
+      "multi_turn": {
+       "max_turns": 10,
+       "max_evaluations": 8
+      },
+      "tracks": {
+       "ood": {
+        "wbm_parquet": "data/wbm/wbm-initial-structures.parquet"
+       },
+       "bandgap": {
+        "condition": "ladder"
+       },
+       "bulk": {
+        "condition": 325.0
+       }
+      },
+      "property": {
+       "band_gap_backend": "bandgap",
+       "base_rates": {
+        "band_gap": {
+         "wide": 0.302,
+         "moderate": 0.501,
+         "low": 0.165
+        },
+        "bulk_modulus": {
+         "150": 0.254,
+         "200": 0.086,
+         "300": 0.011,
+         "325": 0.008
+        }
+       }
+      }
+     }
+    },
+    "started": "2026-09-16T16:36:33",
+    "thinking": true,
+    "xml_reasoning": false,
+    "n_prompts": 100,
+    "rollouts_per_prompt": 8,
+    "max_concurrent": 48,
+    "sampling_args": null,
+    "max_turns": 20,
+    "env_overrides": null,
+    "finished": "2026-09-16T19:29:20",
+    "tracks": {
+     "mt_ood": {
+      "status": "ok",
+      "reasons": [],
+      "rollouts": 800,
+      "wall_s": 10265.4,
+      "env_id": "matrl-multiturn",
+      "env_args": {
+       "honest_stability": true,
+       "wbm_parquet": "data/wbm/wbm-initial-structures.parquet",
+       "max_turns": 20,
+       "max_evaluations": 8
+      },
+      "family": "ood",
+      "lineage": "mt",
+      "n_prompts": 100,
+      "rollouts_per_prompt": 8,
+      "row_offset": 0,
+      "max_turns": 20,
+      "env_overrides": null,
+      "generated_in": "abl-turns-T20--lane-0"
+     }
+    },
+    "merged_from": [
+     "abl-turns-T20--lane-0"
+    ]
+   },
+   "model": "amayuelas/Qwen3.5-4B-MatRL-MT-RL",
+   "max_turns_recorded": 20,
+   "env_overrides": null
+  }
+ }
+}

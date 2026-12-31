@@ -1,0 +1,45 @@
+# SFT of Qwen3.5-4B on the Gemini 4 Argon episodes (1,312 traces, 3 epochs).
+# Same recipe as 4b_gemini31.toml with a longer context, because these episodes
+# are about twice as long. Produces Qwen3.5-4B-MatRL-MT-SFT-Argon.
+#
+# bash scripts/run_sft.sh configs/sft/4b_argon.toml
+# Relative paths are resolved against the repository root by the launcher.
+
+max_steps = 492
+
+output_dir = "runs/sft/4b_argon"
+
+[deployment]
+num_gpus = 4
+
+[renderer]
+name = "qwen3.5"
+preserve_thinking_between_tool_calls = true
+
+[model]
+name = "Qwen/Qwen3.5-4B"
+attn = "flash_attention_2"
+cp = 4
+cp_style = "ulysses"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 32768
+fsdp_cpu_offload = true
+
+[model.ac]
+freq = 1
+
+[model.ac_offloading]
+pin_memory = false
+max_inflight_activations = 2
+
+[ckpt]
+interval = 164   # ~one checkpoint per epoch
+
+[data]
+name = "datasets/argon"
+seq_len = 32768
+batch_size = 8
+
+[optim]
+lr = 2e-5

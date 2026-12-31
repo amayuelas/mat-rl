@@ -31,12 +31,13 @@ from evals.protocol import REPO, Protocol
 from evals.tracks import Track
 
 RUNS_ROOT = REPO / "runs" / "eval"
-HF_HOME = "/share/edc/home/aamayuelasfernandez/HUGGINGFACE"
+HF_HOME = os.environ.get("HF_HOME") or str(Path.home() / ".cache" / "huggingface")
 VF_EVAL = REPO / ".venv" / "bin" / "vf-eval"
 # vLLM lives in the prime-rl venv, not the matrl one (conflicting pins).
 VLLM = Path(
     os.environ.get(
-        "MATRL_VLLM_BIN", "/share/edc/home/aamayuelasfernandez/prime-rl-upgrade/.venv/bin/vllm"
+        "MATRL_VLLM_BIN",
+        str(Path(os.environ.get("PRIME_RL_ROOT") or REPO.parent / "prime-rl") / ".venv" / "bin" / "vllm"),
     )
 )
 MIN_ROLLOUT_FRAC = 0.9

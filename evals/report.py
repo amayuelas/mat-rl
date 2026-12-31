@@ -5,7 +5,7 @@ directories carrying a protocol.json are included, grouped by protocol, so a
 table never mixes relax protocols. Legacy (200-step) results stay in
 results/RESULTS-legacy-200steps.md.
 
-Reporting convention (memory: results-reporting-convention):
+Reporting convention:
   - single-turn and multi-turn are ALWAYS separate tables
   - one column per judge; the training reward is labelled REF, never held out
   - held-out consensus = unanimous over the held-out judges

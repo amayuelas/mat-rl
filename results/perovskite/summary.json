@@ -1,0 +1,101 @@
+{
+  "rollouts": 1536,
+  "completed": 1536,
+  "accepted": 1532,
+  "accepted_trailing": 1,
+  "accepted_rate": 0.9974,
+  "pb_free_rate": 0.9857,
+  "abx3_rate": 0.8802,
+  "stability_rate": 0.3548,
+  "novelty_rate": 0.7396,
+  "gap_hit_rate": 0.0684,
+  "full_success": 24,
+  "full_success_rate": 0.0156,
+  "median_abs_gap_error": 1.2775,
+  "proposal_pb_free_rate": 0.9938,
+  "submit_rejections": 15,
+  "similarity_errors": 0,
+  "tool_errors": {
+    "evaluate_structure": 1508,
+    "predict_band_gap": 136,
+    "check_novelty": 131,
+    "calculate_bulk_modulus": 4
+  },
+  "per_reference": {
+    "CsPbI3": {
+      "target_band_gap": 1.5,
+      "rollouts": 512,
+      "completed": 512,
+      "accepted": 512,
+      "accepted_trailing": 1,
+      "accepted_rate": 1.0,
+      "pb_free_rate": 0.9902,
+      "abx3_rate": 0.9219,
+      "stability_rate": 0.4609,
+      "novelty_rate": 0.7461,
+      "gap_hit_rate": 0.0684,
+      "full_success": 7,
+      "full_success_rate": 0.0137,
+      "median_abs_gap_error": 1.0554,
+      "proposal_pb_free_rate": 0.9955,
+      "submit_rejections": 4,
+      "similarity_errors": 0,
+      "tool_errors": {
+        "evaluate_structure": 680,
+        "predict_band_gap": 67,
+        "check_novelty": 15,
+        "calculate_bulk_modulus": 1
+      }
+    },
+    "CsPbBr3": {
+      "target_band_gap": 2.156,
+      "rollouts": 512,
+      "completed": 512,
+      "accepted": 511,
+      "accepted_trailing": 0,
+      "accepted_rate": 0.998,
+      "pb_free_rate": 0.9863,
+      "abx3_rate": 0.873,
+      "stability_rate": 0.2891,
+      "novelty_rate": 0.7344,
+      "gap_hit_rate": 0.0527,
+      "full_success": 2,
+      "full_success_rate": 0.0039,
+      "median_abs_gap_error": 1.4613,
+      "proposal_pb_free_rate": 0.9941,
+      "submit_rejections": 5,
+      "similarity_errors": 0,
+      "tool_errors": {
+        "evaluate_structure": 405,
+        "check_novelty": 52,
+        "calculate_bulk_modulus": 1,
+        "predict_band_gap": 25
+      }
+    },
+    "CsPbCl3": {
+      "target_band_gap": 2.282,
+      "rollouts": 512,
+      "completed": 512,
+      "accepted": 509,
+      "accepted_trailing": 0,
+      "accepted_rate": 0.9941,
+      "pb_free_rate": 0.9805,
+      "abx3_rate": 0.8457,
+      "stability_rate": 0.3145,
+      "novelty_rate": 0.7383,
+      "gap_hit_rate": 0.084,
+      "full_success": 15,
+      "full_success_rate": 0.0293,
+      "median_abs_gap_error": 1.3724,
+      "proposal_pb_free_rate": 0.9924,
+      "submit_rejections": 6,
+      "similarity_errors": 0,
+      "tool_errors": {
+        "evaluate_structure": 423,
+        "check_novelty": 64,
+        "calculate_bulk_modulus": 2,
+        "predict_band_gap": 44
+      }
+    }
+  }
+}

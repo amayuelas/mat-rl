@@ -1,0 +1,218 @@
+{
+ "SFT": {
+  "run": "sft-mt-r9",
+  "evals_per_episode": 2.7675,
+  "curve": [
+   {
+    "k": 1,
+    "evals": 2.77,
+    "stable": 3.62,
+    "metastable": 11.5
+   },
+   {
+    "k": 2,
+    "evals": 5.54,
+    "stable": 5.89,
+    "metastable": 17.18
+   },
+   {
+    "k": 3,
+    "evals": 8.3,
+    "stable": 7.55,
+    "metastable": 21.02
+   },
+   {
+    "k": 4,
+    "evals": 11.07,
+    "stable": 8.99,
+    "metastable": 23.97
+   },
+   {
+    "k": 5,
+    "evals": 13.84,
+    "stable": 10.34,
+    "metastable": 26.41
+   },
+   {
+    "k": 6,
+    "evals": 16.61,
+    "stable": 11.64,
+    "metastable": 28.61
+   },
+   {
+    "k": 7,
+    "evals": 19.37,
+    "stable": 12.88,
+    "metastable": 30.75
+   },
+   {
+    "k": 8,
+    "evals": 22.14,
+    "stable": 14.0,
+    "metastable": 33.0
+   }
+  ]
+ },
+ "RL": {
+  "run": "rl-mt-r9-200",
+  "evals_per_episode": 6.81375,
+  "curve": [
+   {
+    "k": 1,
+    "evals": 6.81,
+    "stable": 5.38,
+    "metastable": 20.12
+   },
+   {
+    "k": 2,
+    "evals": 13.63,
+    "stable": 8.71,
+    "metastable": 28.57
+   },
+   {
+    "k": 3,
+    "evals": 20.44,
+    "stable": 11.25,
+    "metastable": 34.54
+   },
+   {
+    "k": 4,
+    "evals": 27.25,
+    "stable": 13.3,
+    "metastable": 38.99
+   },
+   {
+    "k": 5,
+    "evals": 34.07,
+    "stable": 14.95,
+    "metastable": 42.41
+   },
+   {
+    "k": 6,
+    "evals": 40.88,
+    "stable": 16.25,
+    "metastable": 45.11
+   },
+   {
+    "k": 7,
+    "evals": 47.7,
+    "stable": 17.25,
+    "metastable": 47.25
+   },
+   {
+    "k": 8,
+    "evals": 54.51,
+    "stable": 18.0,
+    "metastable": 49.0
+   }
+  ]
+ },
+ "Gemini 3.1 Pro": {
+  "run": "teacher-gemini31",
+  "evals_per_episode": 3.98375,
+  "curve": [
+   {
+    "k": 1,
+    "evals": 3.98,
+    "stable": 6.0,
+    "metastable": 20.62
+   },
+   {
+    "k": 2,
+    "evals": 7.97,
+    "stable": 9.5,
+    "metastable": 27.04
+   },
+   {
+    "k": 3,
+    "evals": 11.95,
+    "stable": 12.18,
+    "metastable": 30.98
+   },
+   {
+    "k": 4,
+    "evals": 15.94,
+    "stable": 14.34,
+    "metastable": 34.01
+   },
+   {
+    "k": 5,
+    "evals": 19.92,
+    "stable": 16.02,
+    "metastable": 36.54
+   },
+   {
+    "k": 6,
+    "evals": 23.9,
+    "stable": 17.29,
+    "metastable": 38.68
+   },
+   {
+    "k": 7,
+    "evals": 27.89,
+    "stable": 18.25,
+    "metastable": 40.5
+   },
+   {
+    "k": 8,
+    "evals": 31.87,
+    "stable": 19.0,
+    "metastable": 42.0
+   }
+  ]
+ },
+ "GLM-5.3 Flash": {
+  "run": "glm53-flash",
+  "evals_per_episode": 2.73125,
+  "curve": [
+   {
+    "k": 1,
+    "evals": 2.73,
+    "stable": 2.0,
+    "metastable": 10.25
+   },
+   {
+    "k": 2,
+    "evals": 5.46,
+    "stable": 3.36,
+    "metastable": 16.11
+   },
+   {
+    "k": 3,
+    "evals": 8.19,
+    "stable": 4.55,
+    "metastable": 20.5
+   },
+   {
+    "k": 4,
+    "evals": 10.93,
+    "stable": 5.7,
+    "metastable": 24.2
+   },
+   {
+    "k": 5,
+    "evals": 13.66,
+    "stable": 6.82,
+    "metastable": 27.5
+   },
+   {
+    "k": 6,
+    "evals": 16.39,
+    "stable": 7.93,
+    "metastable": 30.54
+   },
+   {
+    "k": 7,
+    "evals": 19.12,
+    "stable": 9.0,
+    "metastable": 33.38
+   },
+   {
+    "k": 8,
+    "evals": 21.85,
+    "stable": 10.0,
+    "metastable": 36.0
+   }
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+# SFT of Qwen3.5-9B on the Gemini 4 Argon episodes. Same recipe as 4b_argon.toml.
+# Not part of the released models.
+#
+# bash scripts/run_sft.sh configs/sft/9b_argon.toml
+# Relative paths are resolved against the repository root by the launcher.
+
+max_steps = 492
+
+output_dir = "runs/sft/9b_argon"
+
+[deployment]
+num_gpus = 8
+
+[renderer]
+name = "qwen3.5"
+preserve_thinking_between_tool_calls = true
+
+[model]
+name = "Qwen/Qwen3.5-9B"
+attn = "flash_attention_2"
+cp = 4
+cp_style = "ulysses"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+seq_len = 32768
+
+fsdp_cpu_offload = false
+
+[model.ac]
+freq = 1
+
+[ckpt]
+interval = 164   # ~one checkpoint per epoch
+
+[data]
+name = "datasets/argon"
+seq_len = 32768
+batch_size = 8
+
+[optim]
+lr = 2e-5

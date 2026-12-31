@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a per-backend uv venv for the local (no-Modal) MLIP server.
+# Build a per-backend uv venv for the MLIP server.
 #
 # Usage:
 #   bash scripts/setup_local_mlip_env.sh <backend> [backend ...]
@@ -8,23 +8,16 @@
 #   # the matrl fleet: training reward + the three held-out test judges
 #   bash scripts/setup_local_mlip_env.sh equflashv2 orb-mpa eqv3 esen
 #
-# Pins EXACTLY mirror the corresponding modal.Image in
-# scripts/modal_mlip_server.py (which itself mirrors modal_bench_mlips.py):
+# Pins per backend:
 #   orb / orb-mpa : py3.12, torch-sim-atomistic[orb]==0.6.0
 #   eqv3          : py3.11, torch 2.7.1 + equiformer_v3 fork (editable) + PyG
 #   eqv2 / esen   : py3.11, torch 2.4.0+cu121, fairchem-core==1.10.0 (PLaID pins)
 #   equflashv2    : py3.12, Samsung GGNN repo pins (torch 2.9.1+cu126)
 #
-# Cluster notes (see CLAUDE.md: never write big things to /local):
-#   - Venvs + the git clone go under MLIP_ENV_ROOT (default: <repo>/.mlip-envs,
-#     which on the cluster lives on /share since the repo does). If your repo
-#     is on /local, set MLIP_ENV_ROOT to somewhere under
-#     /share/edc/home/aamayuelasfernandez/.
-#   - Before launching the server, export
-#       HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
-#     so model checkpoints cache on /share; MP_API_KEY (hull cache) comes
-#     from the matrl .env as usual; eqv2/esen/eqv3 also need HF_TOKEN for
-#     gated HF repos.
+# Notes:
+#   - Venvs and git clones go under MLIP_ENV_ROOT (default: <repo>/.mlip-envs).
+#   - Set HF_HOME to choose where checkpoints are cached. MP_API_KEY comes from
+#     .env; eqv2/esen/eqv3 also need HF_TOKEN, because their repos are gated.
 #   - Requires `uv` on PATH (https://docs.astral.sh/uv/).
 
 set -euo pipefail
@@ -138,11 +131,10 @@ case "$BACKEND" in
     # prebuilt wheels cannot load (validated end-to-end on this cluster).
     if ! "$PY" -c "import torch_scatter" >/dev/null 2>&1; then
       echo "==> torch_scatter wheel unusable (old glibc?) — rebuilding from source"
-      command -v conda >/dev/null || CONDA="/local/home/aamayuelasfernandez/anaconda3/bin/conda"
       CONDA="${CONDA:-conda}"
-      export CONDA_PKGS_DIRS="${CONDA_PKGS_DIRS:-/share/edc/home/aamayuelasfernandez/conda-pkgs}"
-      CUDA_TC="${MATRL_CUDA126_HOME:-/share/edc/home/aamayuelasfernandez/cuda126-build}"
-      GCC_TC="${MATRL_GCC12_HOME:-/share/edc/home/aamayuelasfernandez/gcc12-build}"
+      export CONDA_PKGS_DIRS="${CONDA_PKGS_DIRS:-$ENV_ROOT/conda-pkgs}"
+      CUDA_TC="${MATRL_CUDA126_HOME:-$ENV_ROOT/cuda126-build}"
+      GCC_TC="${MATRL_GCC12_HOME:-$ENV_ROOT/gcc12-build}"
       if [ ! -x "$CUDA_TC/bin/nvcc" ]; then
         "$CONDA" create -y -p "$CUDA_TC" --override-channels \
           -c nvidia/label/cuda-12.6.3 -c defaults \
@@ -200,7 +192,7 @@ cat <<EOF
 
 Launch (reserved GPU example — pin via CUDA_VISIBLE_DEVICES or --device):
 
-  export HF_HOME=/share/edc/home/aamayuelasfernandez/HUGGINGFACE
+  export HF_HOME=/path/to/huggingface-cache
   CUDA_VISIBLE_DEVICES=7 $ENV_DIR/bin/python \\
       $REPO_ROOT/scripts/local_mlip_server.py --backend $BACKEND --port 8300
 

@@ -1,0 +1,68 @@
+[
+  {
+    "judge": "esen",
+    "n": 10000,
+    "stable": {
+      "count": 3237,
+      "unique_classes": 318,
+      "sun_mp20": 302,
+      "sun_fullmp": 291
+    },
+    "metastable_excl": {
+      "count": 2851,
+      "unique_classes": 881,
+      "sun_mp20": 805,
+      "sun_fullmp": 769
+    },
+    "le0.1": {
+      "count": 6088,
+      "unique_classes": 1199,
+      "sun_mp20": 1107,
+      "sun_fullmp": 1060
+    }
+  },
+  {
+    "judge": "orb-mpa",
+    "n": 10000,
+    "stable": {
+      "count": 2820,
+      "unique_classes": 276,
+      "sun_mp20": 269,
+      "sun_fullmp": 257
+    },
+    "metastable_excl": {
+      "count": 2833,
+      "unique_classes": 884,
+      "sun_mp20": 805,
+      "sun_fullmp": 768
+    },
+    "le0.1": {
+      "count": 5653,
+      "unique_classes": 1080,
+      "sun_mp20": 997,
+      "sun_fullmp": 956
+    }
+  },
+  {
+    "judge": "equflashv2",
+    "n": 10000,
+    "stable": {
+      "count": 2162,
+      "unique_classes": 248,
+      "sun_mp20": 244,
+      "sun_fullmp": 240
+    },
+    "metastable_excl": {
+      "count": 2660,
+      "unique_classes": 803,
+      "sun_mp20": 734,
+      "sun_fullmp": 701
+    },
+    "le0.1": {
+      "count": 4822,
+      "unique_classes": 959,
+      "sun_mp20": 888,
+      "sun_fullmp": 853
+    }
+  }
+]

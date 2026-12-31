@@ -63,25 +63,24 @@ def test_judge_track_counts_and_consensus(monkeypatch):
 
     assert res["n"] == 4 and res["reconstructed"] == 3 and res["submit_rate"] == 1.0
     j = res["judges"]
-    # ref: idx 0 and 2 stable at <=0 but duplicates -> unique fails for both -> SUN 0;
-    # at <0.1 idx 1 also stable and unique -> SUN 1
+    # Uniqueness keeps the first member of a duplicate class, so of the two
+    # copies (idx 0 and 2) idx 0 is the representative.
+    # ref: idx 0 stable at <=0 -> SUN 1; at <0.1 idx 1 also counts -> SUN 2
     assert j["equflashv2"]["role"] == "reference"
-    assert j["equflashv2"]["stable"]["stable"] == 2 and j["equflashv2"]["stable"]["SUN"] == 0
-    assert j["equflashv2"]["metastable"]["stable"] == 3 and j["equflashv2"]["metastable"]["SUN"] == 1
-    # orb-mpa: idx 0,2 stable (dupes) -> SUN 0 at both thresholds
-    assert j["orb-mpa"]["stable"]["SUN"] == 0 and j["orb-mpa"]["metastable"]["SUN"] == 0
-    # esen: idx 0 is stable but uniqueness is judged against the WHOLE batch
-    # (PLaID semantics), so its unstable duplicate idx 2 still disqualifies
-    # it -> SUN 0 at <=0; at <0.1 idx 1 (KBr) is stable, unique, novel -> 1
-    assert j["esen"]["stable"]["SUN"] == 0 and j["esen"]["metastable"]["SUN"] == 1
-    assert j["esen"]["stable"]["stable"] == 1 and j["esen"]["stable"]["unique"] == 0
-    assert j["esen"]["metastable"]["sun_flags"] == "010-"
+    assert j["equflashv2"]["stable"]["stable"] == 2 and j["equflashv2"]["stable"]["SUN"] == 1
+    assert j["equflashv2"]["metastable"]["stable"] == 3 and j["equflashv2"]["metastable"]["SUN"] == 2
+    # orb-mpa: only idx 0 counts, at both thresholds (idx 1 is at 0.2)
+    assert j["orb-mpa"]["stable"]["SUN"] == 1 and j["orb-mpa"]["metastable"]["SUN"] == 1
+    # esen: idx 2 is unstable, idx 0 still represents the class
+    assert j["esen"]["stable"]["SUN"] == 1 and j["esen"]["metastable"]["SUN"] == 2
+    assert j["esen"]["stable"]["stable"] == 1 and j["esen"]["stable"]["unique"] == 1
+    assert j["esen"]["metastable"]["sun_flags"] == "110-"
     assert j["esen"]["relax"] == {"relaxed": 3, "with_final_fmax": 3, "converged": 3, "hit_step_cap": 0,
                                   "converged_frac": 1.0, "nsteps_p50": 50, "nsteps_max": 50}
     c = res["consensus"]
     assert c["judges"] == ["orb-mpa", "esen"]
-    assert c["stable"] == {"SUN_unanimous": 0, "SUN_majority": 0, "SUN_any": 0}
-    assert c["metastable"] == {"SUN_unanimous": 0, "SUN_majority": 0, "SUN_any": 1}
+    assert c["stable"] == {"SUN_unanimous": 1, "SUN_majority": 1, "SUN_any": 1}
+    assert c["metastable"] == {"SUN_unanimous": 1, "SUN_majority": 1, "SUN_any": 2}
     assert "property" not in c and "property" not in j["esen"]
     assert "suppressed" not in j["esen"]
 

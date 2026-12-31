@@ -12,9 +12,9 @@
 # instances of this were found on 2026-09-06, both after the fact:
 #
 #   * bulk_modulus_target_reward: "elastic fit failed: No module named
-#     'atomistics'" — 2143 failures in the 4B r9 run (the one published to
-#     HF), 654 in r9b, 377 in the 9B. `atomistics` is declared in mat-rl's
-#     pyproject, but the ENV SERVER runs from prime-rl-upgrade's venv, where
+#     'atomistics'" — 2143 failures in the RL run of Qwen3.5-4B-MatRL-MT-RL.
+#     `atomistics` is declared in this repository's
+#     pyproject, but the ENV SERVER runs from prime-rl's venv, where
 #     it had never been installed. The bulk-modulus reward had therefore
 #     never worked, in any RL run this project has done.
 #   * band_gap_target_reward: "CUDA error: out of memory" — the band-gap head
@@ -27,11 +27,9 @@
 # Wire it into any RL launcher's preflight. It costs seconds; the failures it
 # catches cost days.
 set -uo pipefail
-# Paths derive from the script location so the same file works on the old
-# cluster (/share/edc) and on Delta (/projects/bhoc); PRIME_RL_ROOT overrides.
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PRIME="${PRIME_RL_ROOT:-$(dirname "$REPO")/prime-rl-upgrade}"
-UV="${UV:-$HOME/.uv-latest/uv}"; [ -x "$UV" ] || UV="$REPO/.mlip-envs-delta/.uv-bootstrap/bin/uv"
+PRIME="${PRIME_RL_ROOT:-$(dirname "$REPO")/prime-rl}"
+UV="${UV:-uv}"
 QUIET="${1:-}"
 cd "$REPO"
 rc=0
