@@ -1,6 +1,8 @@
 ---
 license: apache-2.0
 base_model: amayuelas/Qwen3.5-4B-MatRL-MT-SFT-Argon
+datasets:
+- amayuelas/matrl-sft-mt-argon
 library_name: transformers
 pipeline_tag: text-generation
 tags:

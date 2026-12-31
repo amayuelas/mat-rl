@@ -1,6 +1,8 @@
 ---
 license: apache-2.0
 base_model: Qwen/Qwen3.5-4B
+datasets:
+- amayuelas/matrl-sft-mt-argon
 library_name: transformers
 pipeline_tag: text-generation
 tags:
@@ -13,7 +15,8 @@ tags:
 
 # Qwen3.5-4B-MatRL-MT-SFT-Argon
 
-`Qwen/Qwen3.5-4B` fine-tuned on 1,312 multi-turn tool-use episodes from Gemini 4 Argon,
+`Qwen/Qwen3.5-4B` fine-tuned on 1,312 multi-turn tool-use episodes from Gemini 4 Argon
+([`amayuelas/matrl-sft-mt-argon`](https://huggingface.co/datasets/amayuelas/matrl-sft-mt-argon)),
 collected in the MatRL crystal-discovery environment. The SFT stage teaches the
 agent to use the tools and to carry a search through to a final submission; the
 RL stage continues from here ([`amayuelas/Qwen3.5-4B-MatRL-MT-RL-Argon`](https://huggingface.co/amayuelas/Qwen3.5-4B-MatRL-MT-RL-Argon)).
