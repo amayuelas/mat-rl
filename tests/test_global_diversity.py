@@ -120,6 +120,7 @@ def test_shared_across_processes(tmp_path):
     duplication survive three rounds of countermeasures.
     """
     import subprocess
+    import sys
 
     db = str(tmp_path / "shared.sqlite")
     prog = (
@@ -131,7 +132,7 @@ def test_shared_across_processes(tmp_path):
         "s=Structure(Lattice.cubic(3.3),['Na','Cl'],[[0,0,0],[0.5,0.5,0.5]]);"
         "print(json.dumps(asyncio.run(gd.global_diversity_reward([{'structure':s}]))))"
     )
-    exe = str(REPO / ".venv" / "bin" / "python")
+    exe = sys.executable
     a = subprocess.run([exe, "-c", prog], capture_output=True, text=True, timeout=300)
     b = subprocess.run([exe, "-c", prog], capture_output=True, text=True, timeout=300)
     assert a.returncode == 0, a.stderr[-2000:]

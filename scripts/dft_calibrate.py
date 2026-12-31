@@ -79,7 +79,6 @@ _load_dotenv(ROOT / ".env")
 # QE / pseudopotential infrastructure (set these for your installation).
 PSEUDO_DIR = Path(os.environ.get("SSSP_DIR", ROOT / "pseudos" / "sssp"))
 QE = Path(os.environ.get("QE_BIN", ROOT / "qe-env" / "bin"))
-SSSP = json.loads(PSEUDO_DIR.with_suffix(".json").read_text())
 MAGNETIC = {"Ni": 0.5, "Ce": 0.5, "Fe": 0.5, "Co": 0.5, "Mn": 0.5, "Cr": 0.5}
 # f-electron lanthanides/actinides + more 3d/5f metals: treat as spin-polarized
 # for convergence (they dominate the RL model's output and fail non-magnetic).
@@ -203,6 +202,8 @@ def write_pw_input(name: str, s: Structure, workdir: Path, calc: str = "vc-relax
                    robust: bool = False) -> Path:
     from pymatgen.io.pwscf import PWInput
     els = sorted({str(e) for e in s.composition.elements})
+    # SSSP metadata, next to the pseudopotential directory: <SSSP_DIR>.json
+    SSSP = json.loads(PSEUDO_DIR.with_suffix(".json").read_text())
     ecutwfc = max(SSSP[e]["cutoff_wfc"] for e in els)
     ecutrho = max(SSSP[e]["cutoff_rho"] for e in els)
     pseudo = {e: SSSP[e]["filename"] for e in els}

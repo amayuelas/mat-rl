@@ -230,3 +230,9 @@ __marimo__/
 
 .DS_Store
 .claude/
+
+# Figures drawn by analysis/ and ablations/
+/analysis/figures/
+/report-results/**/*.pdf
+/report-results/**/*.png
+/ablations/perovskite/perovskite_*
